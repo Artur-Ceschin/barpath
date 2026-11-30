@@ -20,7 +20,7 @@ async function finishToday(token: string, effort = "ok") {
 
 describe("auth", () => {
   it("every app route requires a login", async () => {
-    for (const [m, p] of [["GET", "/api/today"], ["PUT", "/api/baseline"], ["POST", "/api/plan"], ["POST", "/api/workouts"], ["GET", "/api/history"]])
+    for (const [m, p] of [["GET", "/api/today"], ["PUT", "/api/baseline"], ["POST", "/api/plan"], ["POST", "/api/workouts"], ["GET", "/api/history"], ["PUT", "/api/session"]])
       expect((await call(m!, p!, { body: {} })).status).toBe(401);
   });
 });
@@ -117,6 +117,36 @@ describe("workouts", () => {
     await setPlan(b.user.id, "pro");
     expect((await call("GET", "/api/history", { token: b.token })).body.workouts).toHaveLength(0);
     expect((await call("GET", "/api/today", { token: b.token })).body.stats.total).toBe(0);
+  });
+});
+
+describe("session progress", () => {
+  it("saves sets so the session resumes, and clears them on finish", async () => {
+    const { token, user } = await signup();
+    const today = (await call("GET", "/api/today", { token })).body;
+    expect(today.progress).toBeNull();
+    const first = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7], []] } });
+    expect(first.status).toBe(200);
+    const again = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7, 8], []] } });
+    expect(again.body.startedAt).toBe(first.body.startedAt); // start time survives later saves
+    const resumed = (await call("GET", "/api/today", { token })).body.progress;
+    expect(resumed.sets).toEqual([[8, 7, 8], []]);
+    const item = await db().get(`USER#${user.id}`, `SESSION#${today.week.start}#0`);
+    expect(item!.ttl).toBeGreaterThan(Date.now() / 1000);
+
+    const done = await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[8, 7, 8], [20]], effort: "ok" } });
+    expect(done.body.workout).toMatchObject({ reps: 43, held: 0, sets: 4 });
+    expect(await db().get(`USER#${user.id}`, `SESSION#${today.week.start}#0`)).toBeUndefined();
+  });
+
+  it("rejects bad shapes and stale days, and stays private", async () => {
+    const a = await signup();
+    const b = await signup();
+    await call("GET", "/api/today", { token: a.token });
+    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[1, 1, 1, 1, 1], []] } })).status).toBe(400);
+    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 2, sets: [[], []] } })).status).toBe(409);
+    await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[8], []] } });
+    expect((await call("GET", "/api/today", { token: b.token })).body.progress).toBeNull();
   });
 });
 

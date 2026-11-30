@@ -22,6 +22,9 @@
     <symbol id="i-trend" viewBox="0 0 20 20"><path d="M3 14l5-5 3 3 6-6M12 6h5v5" /></symbol>
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+    <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 4.5v11l9-5.5z" /></symbol>
+    <symbol id="i-minus" viewBox="0 0 18 18"><path d="M4 9h10" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 18 18"><path d="M4 9h10M9 4v10" /></symbol>
   </svg>
 
   <!-- ============================================================ LANDING -->
@@ -184,21 +187,13 @@
 
       <div class="cols">
         <div>
-          <div id="t-coach" class="coach hidden" role="status"><span class="kicker kicker-sm">Next time</span><ul id="t-coach-list"></ul></div>
-          <div class="ex-list" id="t-list" aria-live="polite">
-            <span class="skeleton skeleton-block" style="margin-block:22px"></span>
-            <span class="skeleton skeleton-block"></span>
-          </div>
-          <div class="finish hidden" id="t-finish">
-            <div class="feel">
-              <span class="muted" id="feel-label">How did it feel?</span>
-              <div class="chips" role="radiogroup" aria-labelledby="feel-label">
-                <button type="button" class="chip" role="radio" data-effort="easy">Easy</button>
-                <button type="button" class="chip" role="radio" data-effort="ok">Ok</button>
-                <button type="button" class="chip" role="radio" data-effort="hard">Hard</button>
-              </div>
-            </div>
-            <button type="button" class="btn-primary-lg" id="t-done">Finish workout</button>
+          <ol class="ex-list" id="t-list" aria-live="polite">
+            <li class="skeleton skeleton-block" style="margin-block:22px"></li>
+            <li class="skeleton skeleton-block"></li>
+          </ol>
+          <div class="start-bar hidden" id="t-start-bar">
+            <p class="meta" id="t-start-note"></p>
+            <button type="button" class="btn-primary-lg" id="t-start"><svg class="ico ico-fill"><use href="#i-play" /></svg><span id="t-start-label">Start workout</span></button>
           </div>
           <div class="empty-state hidden" id="t-weekdone">
             <h3 class="display" style="font-size:36px">Week done.</h3>
@@ -245,6 +240,72 @@
     </nav>
   </div>
 
+  <!-- ======================================================= GUIDED SESSION -->
+  <section id="session" class="session hidden" role="dialog" aria-modal="true" aria-label="Workout in progress">
+    <header class="s-bar">
+      <div class="s-bar-left">
+        <button type="button" class="s-close" id="s-close" aria-label="Pause workout"><svg class="ico"><use href="#i-close" /></svg></button>
+        <span class="meta s-desk">Pause · resume today</span>
+      </div>
+      <b class="s-clock num" id="s-clock" role="timer" aria-label="Elapsed time">0:00</b>
+      <span class="s-count" id="s-count"></span>
+    </header>
+    <div class="s-progress" id="s-progress" aria-hidden="true"></div>
+
+    <div class="s-phase s-set" id="ph-set">
+      <div class="s-head"><span class="kicker" id="ps-kicker"></span><h2 class="s-name" id="ps-name"></h2></div>
+      <div class="s-target"><b class="num" id="ps-target"></b><div><span class="s-unit" id="ps-unit"></span><span class="meta" id="ps-last"></span></div></div>
+      <div class="s-fig" id="ps-fig"><span class="kicker kicker-sm s-tempo" id="ps-tempo"></span></div>
+      <div class="s-cue"><span class="kicker kicker-sm">Form</span><p id="ps-cue"></p></div>
+      <div class="s-log">
+        <span class="muted s-mob" id="ps-log-label">Reps done</span>
+        <div class="stepper" role="group" aria-labelledby="ps-log-label">
+          <button type="button" id="ps-minus" aria-label="Less"><svg class="ico"><use href="#i-minus" /></svg></button>
+          <output class="num" id="ps-value" aria-live="polite"></output>
+          <button type="button" id="ps-plus" aria-label="More"><svg class="ico"><use href="#i-plus" /></svg></button>
+        </div>
+        <button type="button" class="btn-primary-lg" id="ps-done">Set done</button>
+      </div>
+    </div>
+
+    <div class="s-phase s-rest hidden" id="ph-rest">
+      <div class="s-col">
+        <span class="kicker kicker-sm">Rest · breathe through your nose</span>
+        <b class="s-countdown num" id="pr-left" role="timer">0:00</b>
+        <div class="s-restbar"><i id="pr-bar"></i></div>
+        <div class="s-pair">
+          <button type="button" class="btn btn-outline" id="pr-more">+15s</button>
+          <button type="button" class="btn btn-outline" id="pr-skip">Skip rest</button>
+        </div>
+      </div>
+      <div class="s-next s-col">
+        <span class="kicker kicker-sm">Up next</span>
+        <div class="s-next-row"><div class="s-thumb" id="pr-thumb"></div><div><strong id="pr-name"></strong><span class="meta" id="pr-info"></span></div></div>
+      </div>
+    </div>
+
+    <div class="s-phase s-done hidden" id="ph-done">
+      <div class="s-col">
+        <div><span class="kicker kicker-sm" id="pd-kicker"></span><h2 class="s-title">Work<br />done.</h2></div>
+        <div class="s-summary">
+          <div><b class="num accent" id="pd-sets"></b><span class="meta">sets</span></div>
+          <div><b class="num" id="pd-reps"></b><span class="meta" id="pd-reps-label">reps</span></div>
+          <div><b class="num" id="pd-time"></b><span class="meta">time</span></div>
+        </div>
+        <div class="s-feel">
+          <span class="muted" id="pd-feel-label">How did it feel?</span>
+          <div class="chips" role="radiogroup" aria-labelledby="pd-feel-label">
+            <button type="button" class="chip" role="radio" data-effort="easy">Easy</button>
+            <button type="button" class="chip" role="radio" data-effort="ok">Ok</button>
+            <button type="button" class="chip" role="radio" data-effort="hard">Hard</button>
+          </div>
+        </div>
+        <div class="coach hidden" id="pd-next" role="status"><span class="kicker kicker-sm">Next time</span><ul id="pd-next-list"></ul></div>
+      </div>
+      <div class="s-col s-foot"><button type="button" class="btn-primary-lg" id="pd-save">Save workout</button></div>
+    </div>
+  </section>
+
   <script src="/_sdk.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
@@ -253,7 +314,7 @@
     const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-    let me = null, today = null, session = null, effort = "ok", rest = null, restTimer = null, pendingPro = false;
+    let me = null, today = null, pendingPro = false;
 
     // ---------------------------------------------------------------- auth
     let authMode = "signup";
@@ -308,16 +369,79 @@
       catch (e) { App.toast(e.message, "error"); }
     };
 
-    // ---------------------------------------------------------------- today
-    const sessionKey = () => `bp_session_${today.week.start}_${today.dayIndex}`;
-    function saveSession() { store.set(sessionKey(), session); }
+    // ---------------------------------------------------------------- figures
+    // Each exercise is two poses of a stick athlete (viewBox 240×180, floor at y=172).
+    // Pose = [head x,y, shoulder, elbow, hand, hip, knee, foot]. SVG <animate> morphs a → b → a;
+    // `k` is the share of the loop spent going a → b (tempo), `dur` the loop length in seconds.
+    const BAR = (y) => `M70 ${y}H178M170 ${y}V172`;
+    const HANG = [119,58, 120,72, 122,51, 124,30, 120,124, 121,148, 114,166];
+    const CHIN = [118,20, 118,40, 134,50, 124,30, 118,92, 120,124, 118,156];
+    const PUSH_UP = [186,124, 170,130, 171,150, 172,170, 100,149, 65,158, 30,168];
+    const FIGURES = {
+      "australian-row": { props: "M96 66H228M214 66V172", grip: true, a: [168,120, 150,126, 149,96, 148,66, 92,146, 63,156, 34,166], b: [162,84, 146,94, 122,80, 144,66, 90,130, 62,148, 34,166], k: 0.3, dur: 3.2, tempo: "Pull fast · 2s down" },
+      "negative-pullup": { props: BAR(30), grip: true, a: CHIN, b: HANG, k: 0.8, dur: 6, tempo: "Jump up · 5s down" },
+      "pullup": { props: BAR(30), grip: true, a: HANG, b: CHIN, k: 0.35, dur: 3, tempo: "Dead hang · chest to bar" },
+      "weighted-pullup": { props: BAR(30), grip: true, a: HANG, b: CHIN, k: 0.4, dur: 3.4, tempo: "Strict reps · full hang" },
+      "muscle-up": { props: "M60 64H190", floor: false, grip: true, a: [118,54, 118,74, 134,84, 124,64, 118,126, 120,150, 118,172], b: [121,10, 122,26, 123,45, 124,64, 124,78, 126,106, 124,134], k: 0.45, dur: 3.4, tempo: "Pull high · lean over · press" },
+      "incline-pushup": { props: "M146 130H206M152 130V172M200 130V172", grip: true, a: [166,88, 150,96, 151,113, 152,130, 90,133, 60,151, 30,170], b: [162,112, 146,118, 132,124, 152,130, 88,144, 59,157, 30,170], k: 0.55, dur: 2.6, tempo: "2s down · press up" },
+      "pushup": { a: PUSH_UP, b: [184,150, 168,156, 152,163, 172,170, 99,162, 64,165, 30,168], k: 0.55, dur: 2.6, tempo: "2s down · press up" },
+      "diamond-pushup": { a: PUSH_UP, b: [184,150, 168,156, 160,166, 172,170, 99,162, 64,165, 30,168], k: 0.55, dur: 2.8, tempo: "Elbows tight · 2s down" },
+      "pike-pushup": { a: [161,138, 150,128, 155,149, 160,170, 110,92, 85,131, 60,170], b: [166,158, 156,148, 146,160, 160,170, 110,94, 85,132, 60,170], k: 0.55, dur: 2.8, tempo: "Hips high · head forward" },
+      "wall-handstand": { props: "M206 4V172", a: [178,146, 180,128, 179,149, 178,170, 184,76, 187,50, 190,24], b: [180,146, 182,128, 180,149, 178,170, 187,76, 190,50, 193,24], k: 0.5, dur: 3, tempo: "Push tall · ribs in" },
+      "dead-bug": { a: [166,156, 150,160, 150,140, 150,118, 98,160, 92,130, 70,128], b: [166,156, 150,160, 170,150, 192,152, 98,160, 72,152, 46,160], k: 0.5, dur: 3.2, tempo: "Slow · exhale as you reach" },
+      "hollow-body-hold": { a: [160,142, 148,150, 168,144, 190,138, 100,160, 72,154, 46,146], b: [160,144, 148,152, 168,146, 190,140, 100,160, 72,156, 46,149], k: 0.5, dur: 3, tempo: "Low back down · hold" },
+      "hanging-knee-raise": { props: BAR(30), grip: true, a: HANG, b: [119,58, 120,72, 122,51, 124,30, 122,124, 146,106, 140,134], k: 0.4, dur: 2.8, tempo: "No swing · lower slow" },
+      "tuck-front-lever": { props: "M60 40H190", grip: true, a: [104,84, 120,84, 121,62, 120,40, 168,86, 140,74, 162,98], b: [104,86, 120,86, 121,63, 120,40, 168,88, 140,76, 162,100], k: 0.5, dur: 3, tempo: "Straight arms · back level" },
+    };
+    const NS = "http://www.w3.org/2000/svg";
+    const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    const bodyD = (p) => `M${p[2]} ${p[3]}L${p[8]} ${p[9]}L${p[10]} ${p[11]}L${p[12]} ${p[13]}`;
+    const armD = (p) => `M${p[2]} ${p[3]}L${p[4]} ${p[5]}L${p[6]} ${p[7]}`;
+    const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    function exerciseMeta(it) {
-      const amount = it.unit === "s" ? `${it.target}s hold` : `${it.target}`;
-      return [`${it.sets} × ${amount}`, it.note, `rest ${it.rest}s`].filter(Boolean).join(" · ");
+    function figure(id) {
+      const f = FIGURES[id];
+      const svg = svgEl("svg", { viewBox: "0 0 240 180", class: "fig", "aria-hidden": "true" });
+      if (!f) return svg;
+      if (f.floor !== false) svg.append(svgEl("path", { d: "M8 172H232", class: "fig-floor" }));
+      if (f.props) svg.append(svgEl("path", { d: f.props, class: "fig-prop" }));
+      const animate = (el, attr, a, b) => el.append(svgEl("animate", {
+        attributeName: attr, values: `${a};${b};${a}`, keyTimes: `0;${f.k};1`, dur: `${f.dur}s`,
+        repeatCount: "indefinite", calcMode: "spline", keySplines: "0.45 0 0.55 1;0.45 0 0.55 1",
+      }));
+      const pose = (p, cls, moving) => {
+        const g = svgEl("g", { class: cls });
+        const parts = [
+          [svgEl("path", { d: bodyD(p), class: "fig-torso" }), "d", bodyD],
+          [svgEl("path", { d: armD(p), class: "fig-arm" }), "d", armD],
+        ];
+        for (const [el, attr, fn] of parts) { if (moving) animate(el, attr, fn(f.a), fn(f.b)); g.append(el); }
+        const head = svgEl("circle", { cx: p[0], cy: p[1], r: 11, class: "fig-head" });
+        if (moving) { animate(head, "cx", f.a[0], f.b[0]); animate(head, "cy", f.a[1], f.b[1]); }
+        g.append(head);
+        if (f.grip) {
+          const grip = svgEl("circle", { cx: p[6], cy: p[7], r: 4.5, class: "fig-grip" });
+          if (moving) { animate(grip, "cx", f.a[6], f.b[6]); animate(grip, "cy", f.a[7], f.b[7]); }
+          g.append(grip);
+        }
+        return g;
+      };
+      // Reduced motion: a still frame of the end position with a faint ghost of the start (as in Paper).
+      if (still()) svg.append(pose(f.a, "fig-ghost", false), pose(f.b, "", false));
+      else svg.append(pose(f.a, "", true));
+      return svg;
     }
 
-    function activeIndex() { return today.day.items.findIndex((it, i) => session.done[i].length < it.sets); }
+    // ---------------------------------------------------------------- today
+    const totalSets = () => today.day.items.reduce((a, it) => a + it.sets, 0);
+    const doneSets = () => done.reduce((a, d) => a + d.length, 0);
+    const amount = (it, n) => (it.unit === "s" ? `${n}s` : `${n}`);
+    let done = []; // reps logged per exercise for today's session
+
+    function exerciseMeta(it) {
+      const amt = it.unit === "s" ? `${it.target}s hold` : `${it.target}`;
+      return [`${it.sets} × ${amt}`, it.note, `rest ${it.rest}s`].filter(Boolean).join(" · ");
+    }
 
     function renderToday() {
       const { day, stats, week } = today;
@@ -326,7 +450,6 @@
       $("t-badge").textContent = me.plan === "pro" ? "Pro" : "Free";
       $("upsell").classList.toggle("hidden", me.plan === "pro");
 
-      // side cards
       $("s-streak").textContent = stats.streak;
       $("s-bars").replaceChildren(...stats.lastWeeks.map((on, i) => el("i", on ? (i === 3 ? "now" : "on") : "")));
       $("s-meta").textContent = `${stats.total} workout${stats.total === 1 ? "" : "s"} total · ${stats.thisWeek} of ${week.days} this week`;
@@ -347,125 +470,208 @@
         $("t-sets-label").textContent = "workouts done";
         $("t-min").textContent = "0";
         $("t-list").replaceChildren();
-        $("t-finish").classList.add("hidden");
+        $("t-start-bar").classList.add("hidden");
         $("t-weekdone").classList.remove("hidden");
         $("t-weekdone-text").textContent = `${week.days} of ${week.days} workouts in. Your next plan lands Monday.` + (me.plan === "pro" ? "" : " Want more? Pro adjusts the plan after every session.");
         return;
       }
       $("t-weekdone").classList.add("hidden");
-      $("t-finish").classList.remove("hidden");
+      $("t-start-bar").classList.remove("hidden");
       $("t-kicker").textContent = short
         ? `${weekday.slice(0, 3)} · Week ${week.number}, Day ${today.dayIndex + 1}`
         : `${weekday} · Week ${week.number}, Day ${today.dayIndex + 1} of ${week.days}`;
       $("t-title").textContent = day.name;
       $("t-min").textContent = day.minutes;
-      renderSets();
-    }
-
-    function renderSets() {
-      const { day } = today;
-      const total = day.items.reduce((a, it) => a + it.sets, 0);
-      const doneCount = session.done.reduce((a, d) => a + d.length, 0);
-      $("t-sets").textContent = `${doneCount}/${total}`;
-      $("t-sets-label").textContent = matchMedia("(max-width: 760px)").matches ? `sets · ${day.minutes} min` : "sets done";
-      const active = activeIndex();
-      const rows = [];
-      day.items.forEach((it, i) => {
-        const row = el("div", "ex");
+      $("t-sets").textContent = `${doneSets()}/${totalSets()}`;
+      $("t-sets-label").textContent = short ? `sets · ${day.minutes} min` : "sets done";
+      $("t-list").replaceChildren(...day.items.map((it, i) => {
+        const row = el("li", "ex");
         const info = el("div", "ex-info");
-        info.append(el("strong", "", it.name), el("span", "meta", exerciseMeta(it)));
+        const name = el("div", "ex-name");
+        name.append(el("span", "ex-num num", String(i + 1).padStart(2, "0")), el("strong", "", it.name));
+        const partial = done[i].length && done[i].length < it.sets ? ` · ${done[i].length}/${it.sets} done` : "";
+        info.append(name, el("span", "meta", exerciseMeta(it) + partial));
+        const thumb = el("div", "ex-thumb");
+        thumb.append(figure(it.exerciseId));
         const sets = el("div", "sets");
-        sets.style.setProperty("--n", it.sets);
+        sets.setAttribute("aria-label", `${done[i].length} of ${it.sets} sets done`);
         for (let s = 0; s < it.sets; s++) {
-          const done = s < session.done[i].length;
-          const next = !done && i === active && s === session.done[i].length;
-          const b = el("button", "set" + (done ? " done" : next ? " next" : ""));
-          b.type = "button";
-          b.setAttribute("aria-pressed", String(done));
-          b.setAttribute("aria-label", `${it.name}, set ${s + 1} of ${it.sets}, ${it.target}${it.unit === "s" ? " seconds" : " reps"}${done ? ", done" : ""}`);
-          if (done) { const c = svgUse("i-check"); c.setAttribute("viewBox", "0 0 18 18"); b.append(c); }
-          else if (next) b.textContent = it.unit === "s" ? `${it.target}s` : it.target;
-          b.onclick = () => toggleSet(i, s);
-          sets.append(b);
+          const box = el("span", "set" + (s < done[i].length ? " done" : ""));
+          if (s < done[i].length) { const c = svgUse("i-check"); c.setAttribute("viewBox", "0 0 18 18"); box.append(c); }
+          sets.append(box);
         }
-        row.append(info, sets);
-        rows.push(row);
-        if (i === active) rows.push(cueCard(it));
-      });
-      $("t-list").replaceChildren(...rows);
-      $("t-done").disabled = doneCount === 0;
+        row.append(thumb, info, sets);
+        return row;
+      }));
+      const started = doneSets() > 0;
+      $("t-start-label").textContent = started ? "Resume workout" : "Start workout";
+      $("t-start-note").textContent = started
+        ? `${doneSets()} of ${totalSets()} sets in. Pick up where you stopped.`
+        : "Warm up first: two minutes of arm circles and scap pulls.";
     }
-
-    function cueCard(it) {
-      const card = el("div", "cue");
-      const text = el("div", "cue-text");
-      text.append(el("span", "kicker kicker-sm", "Form cues"), el("p", "", it.cue));
-      const r = el("div", "cue-rest");
-      const running = rest && rest.left > 0;
-      const val = el("b", running ? "" : "idle", clock(running ? rest.left : it.rest));
-      val.id = "rest-val";
-      val.setAttribute("aria-live", "off");
-      r.append(el("span", "kicker kicker-sm", "Rest"), val);
-      card.append(text, r);
-      return card;
-    }
-
-    function startRest(seconds) {
-      clearInterval(restTimer);
-      rest = { left: seconds };
-      restTimer = setInterval(() => {
-        rest.left -= 1;
-        const v = $("rest-val");
-        if (v) v.textContent = clock(Math.max(0, rest.left));
-        if (rest.left <= 0) { clearInterval(restTimer); rest = null; if (v) v.classList.add("idle"); App.toast("Rest's up. Next set."); }
-      }, 1000);
-    }
-
-    function toggleSet(i, s) {
-      const it = today.day.items[i];
-      const done = session.done[i];
-      if (s < done.length) done.length = s; // untick this set and the ones after it
-      else {
-        while (done.length <= s) done.push(it.target);
-        const more = done.length < it.sets || activeIndex() !== -1;
-        if (more) startRest(it.rest);
-      }
-      saveSession();
-      renderSets();
-    }
-
-    function setEffort(v) {
-      effort = v;
-      document.querySelectorAll("[data-effort]").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.effort === v)));
-    }
-    document.querySelectorAll("[data-effort]").forEach((c) => (c.onclick = () => setEffort(c.dataset.effort)));
-    setEffort("ok");
-
-    $("t-done").onclick = async () => {
-      const btn = $("t-done");
-      btn.setAttribute("aria-busy", "true");
-      try {
-        const r = await App.api("/api/workouts", { body: {
-          day: today.dayIndex, sets: session.done, effort,
-          durationSec: Math.min(6 * 3600, Math.round((Date.now() - session.startedAt) / 1000)),
-        } });
-        clearInterval(restTimer); rest = null;
-        App.toast(`Saved. ${r.workout.sets} sets, ${r.workout.reps} reps.`, "success");
-        $("t-coach-list").replaceChildren(...r.next.map((n) => el("li", "", n)));
-        $("t-coach").classList.toggle("hidden", !r.next.length);
-        await loadToday();
-      } catch (e) { App.toast(e.message, "error"); if (e.status === 409) loadToday(); }
-      finally { btn.removeAttribute("aria-busy"); }
-    };
 
     async function loadToday() {
       today = await App.api("/api/today");
       if (today.day) {
-        session = store.get(sessionKey());
-        if (!session || session.done?.length !== today.day.items.length) session = { startedAt: Date.now(), done: today.day.items.map(() => []) };
+        const saved = today.progress?.sets;
+        done = saved && saved.length === today.day.items.length ? saved : today.day.items.map(() => []);
       }
       renderToday();
     }
+
+    // ---------------------------------------------------------------- session
+    // S.phase: "set" → (Set done) → "rest" → … → "done". Progress is saved to DynamoDB after every set.
+    let S = null;
+    const items = () => today.day.items;
+    const nextIndex = () => items().findIndex((it, i) => done[i].length < it.sets);
+
+    function openSession() {
+      const startedAt = today.progress ? Date.parse(today.progress.startedAt) : Date.now();
+      S = { startedAt, value: 0, restLeft: 0, restTotal: 0, effort: "ok", saved: false, tick: null };
+      document.body.classList.add("in-session");
+      $("session").classList.remove("hidden");
+      S.tick = setInterval(tick, 1000);
+      tick();
+      nextIndex() === -1 ? showDone() : showSet();
+    }
+
+    function closeSession() {
+      if (!S) return;
+      clearInterval(S.tick);
+      S = null;
+      document.body.classList.remove("in-session");
+      $("session").classList.add("hidden");
+      renderToday();
+      $("t-start").focus();
+    }
+
+    function showPhase(phase) {
+      for (const p of ["set", "rest", "done"]) $("ph-" + p).classList.toggle("hidden", p !== phase);
+      S.phase = phase;
+      $("s-count").textContent = `${doneSets()}/${totalSets()}`;
+      // One segment per set: done (primary), current (text), upcoming (dim).
+      const segs = [];
+      for (let n = 0; n < totalSets(); n++) segs.push(el("i", n < doneSets() ? "on" : n === doneSets() && phase === "set" ? "now" : ""));
+      $("s-progress").replaceChildren(...segs);
+    }
+
+    function tick() {
+      if (!S) return;
+      $("s-clock").textContent = clock(Math.floor((Date.now() - S.startedAt) / 1000));
+      if (S.phase === "rest") {
+        S.restLeft -= 1;
+        if (S.restLeft <= 0) return showSet();
+        $("pr-left").textContent = clock(S.restLeft);
+        $("pr-bar").style.width = `${100 - (S.restLeft / S.restTotal) * 100}%`;
+      }
+    }
+
+    function showSet() {
+      const i = nextIndex();
+      const it = items()[i];
+      const s = done[i].length;
+      const last = done[i][s - 1];
+      S.value = last ?? it.target;
+      showPhase("set");
+      $("ps-kicker").textContent = `Exercise ${i + 1} of ${items().length} · Set ${s + 1} of ${it.sets}`;
+      $("ps-name").textContent = it.name;
+      $("ps-target").textContent = it.target;
+      $("ps-unit").textContent = it.unit === "s" ? "sec hold" : "reps";
+      $("ps-last").textContent = last != null ? `Last set: ${amount(it, last)}` : "per set";
+      $("ps-log-label").textContent = it.unit === "s" ? "Seconds held" : "Reps done";
+      $("ps-cue").textContent = it.cue;
+      $("ps-tempo").textContent = FIGURES[it.exerciseId]?.tempo ?? "";
+      $("ps-fig").replaceChildren($("ps-tempo"), figure(it.exerciseId));
+      renderValue();
+      $("ps-done").focus();
+    }
+
+    function renderValue() { $("ps-value").textContent = S.value; }
+    function step(dir) {
+      const it = items()[nextIndex()];
+      S.value = Math.max(0, Math.min(999, S.value + dir * (it.unit === "s" ? 5 : 1)));
+      renderValue();
+    }
+
+    function setDone() {
+      const i = nextIndex();
+      const it = items()[i];
+      done[i].push(S.value);
+      saveProgress();
+      if (nextIndex() === -1) return showDone();
+      S.restTotal = S.restLeft = it.rest;
+      showRest();
+    }
+
+    function saveProgress() {
+      App.api("/api/session", { method: "PUT", body: { day: today.dayIndex, sets: done } })
+        .then((r) => { if (S) S.startedAt = Date.parse(r.startedAt); })
+        .catch((e) => App.toast(e.status ? e.message : "Offline. Your sets are kept on this screen.", "error"));
+    }
+
+    function showRest() {
+      showPhase("rest");
+      const i = nextIndex();
+      const it = items()[i];
+      $("pr-left").textContent = clock(S.restLeft);
+      $("pr-bar").style.width = "0%";
+      $("pr-name").textContent = it.name;
+      $("pr-info").textContent = `Set ${done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${it.target}s hold` : `${it.target} reps`}`;
+      $("pr-thumb").replaceChildren(figure(it.exerciseId));
+      $("pr-skip").focus();
+    }
+
+    function showDone() {
+      showPhase("done");
+      const sum = (unit) => items().reduce((a, it, i) => a + (it.unit === unit ? done[i].reduce((x, y) => x + y, 0) : 0), 0);
+      const held = sum("s");
+      $("pd-kicker").textContent = `${today.day.name} · Week ${today.week.number}, Day ${today.dayIndex + 1}`;
+      $("pd-sets").textContent = doneSets();
+      $("pd-reps").textContent = sum("reps");
+      $("pd-reps-label").textContent = held ? `reps + ${held}s held` : "reps";
+      $("pd-time").textContent = clock(Math.floor((Date.now() - S.startedAt) / 1000));
+      $("pd-next").classList.add("hidden");
+      $("pd-save").textContent = "Save workout";
+      setEffort(S.effort);
+      $("pd-save").focus();
+    }
+
+    function setEffort(v) {
+      if (S) S.effort = v;
+      document.querySelectorAll("[data-effort]").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.effort === v)));
+    }
+
+    async function saveWorkout() {
+      if (S.saved) { closeSession(); return loadToday(); }
+      const btn = $("pd-save");
+      btn.setAttribute("aria-busy", "true");
+      try {
+        const r = await App.api("/api/workouts", { body: {
+          day: today.dayIndex, sets: done, effort: S.effort,
+          durationSec: Math.min(6 * 3600, Math.floor((Date.now() - S.startedAt) / 1000)),
+        } });
+        S.saved = true;
+        clearInterval(S.tick);
+        $("pd-next-list").replaceChildren(...r.next.map((n) => el("li", "", n)));
+        $("pd-next").classList.toggle("hidden", !r.next.length);
+        btn.textContent = "Back to Today";
+        App.toast("Saved. Good work.", "success");
+      } catch (e) {
+        App.toast(e.message, "error");
+        if (e.status === 409) { closeSession(); loadToday(); }
+      } finally { btn.removeAttribute("aria-busy"); }
+    }
+
+    $("t-start").onclick = openSession;
+    $("s-close").onclick = () => (S?.saved ? (closeSession(), loadToday()) : closeSession());
+    $("ps-minus").onclick = () => step(-1);
+    $("ps-plus").onclick = () => step(1);
+    $("ps-done").onclick = setDone;
+    $("pr-more").onclick = () => { S.restLeft += 15; S.restTotal += 15; $("pr-left").textContent = clock(S.restLeft); };
+    $("pr-skip").onclick = showSet;
+    $("pd-save").onclick = saveWorkout;
+    document.querySelectorAll("[data-effort]").forEach((c) => (c.onclick = () => setEffort(c.dataset.effort)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S) $("s-close").click(); });
 
     // ---------------------------------------------------------------- boot
     async function render() {
