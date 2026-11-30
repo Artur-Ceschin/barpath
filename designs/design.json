@@ -1,0 +1,24 @@
+{
+  "fileId": "01M8HRAHK0VPVM1Y3EF86AJ9AW",
+  "url": "https://app.paper.design/file/01M8HRAHK0VPVM1Y3EF86AJ9AW/p-1-0",
+  "frames": [
+    {
+      "name": "landing-desktop",
+      "width": 1440
+    },
+    {
+      "name": "app-today-desktop",
+      "width": 1440
+    },
+    {
+      "name": "app-today-mobile",
+      "width": 390
+    },
+    {
+      "name": "landing-mobile",
+      "width": 390
+    }
+  ],
+  "status": "draft",
+  "exportedAt": "2026-11-30T16:18:30.236Z"
+}

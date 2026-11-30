@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{{APP_NAME}} — calisthenics coaching that moves you up</title>
+  <meta name="description" content="A weekly calisthenics plan built around your bar, your time and your goal. From your first pull-up to the muscle-up." />
+  <meta name="theme-color" content="#121417" />
+  <link rel="preconnect" href="https://fonts.bunny.net" />
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=big-shoulders-display:500,600,700,800|inter:400,500,600,700&display=swap" />
+  <link rel="stylesheet" href="/_base.css" />
+  <link rel="stylesheet" href="/_theme.css" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 26 26"><path d="M3 6h20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /><path d="M8 6v15M18 6v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="13" cy="15" r="2.5" fill="#C6F432" /></symbol>
+    <symbol id="i-check" viewBox="0 0 18 18"><path d="M4 9.5l3 3 7-7" /></symbol>
+    <symbol id="i-today" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2" /><path d="M3 8h14M7 2v4M13 2v4" /></symbol>
+    <symbol id="i-week" viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" /></symbol>
+    <symbol id="i-progress" viewBox="0 0 20 20"><path d="M3 15l5-5 3 3 6-7" /></symbol>
+    <symbol id="i-account" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2" /><path d="M4 17c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5" /></symbol>
+    <symbol id="i-trend" viewBox="0 0 20 20"><path d="M3 14l5-5 3 3 6-6M12 6h5v5" /></symbol>
+    <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+  </svg>
+
+  <!-- ============================================================ LANDING -->
+  <div id="landing" class="hidden">
+    <header class="site-nav">
+      <div class="container inner">
+        <a class="logo" href="/"><svg aria-hidden="true"><use href="#i-logo" /></svg>{{APP_NAME}}</a>
+        <nav aria-label="Main">
+          <a class="opt" href="#how">How it works</a>
+          <a class="opt" href="#progressions">Progressions</a>
+          <a class="opt" href="#pricing">Pricing</a>
+          <button class="login" type="button" data-auth="login">Log in</button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="container hero">
+        <div class="fade-in">
+          <span class="kicker">Calisthenics coaching · {{PRICE}}/mo</span>
+          <h1>Your first<br />pull-up is<br /><span class="hl">8 weeks</span> out.</h1>
+          <p class="lead">Tell us what you can do today. {{APP_NAME}} builds your week around your bar, your time and your goal — and moves you up the chain when the work gets easy.</p>
+          <div class="hero-cta">
+            <button class="btn-primary-lg" type="button" data-auth="signup">Take the 2-minute assessment <svg class="ico"><use href="#i-arrow" /></svg></button>
+            <span class="meta">Free. No card.</span>
+          </div>
+        </div>
+
+        <div class="preview fade-in" aria-label="Preview of the Today screen" role="img">
+          <div class="preview-head">
+            <div><span class="kicker kicker-sm">Today · Week 3, Day 2</span><h3>Pull day</h3></div>
+            <div style="text-align:right"><div class="num">7/12</div><span class="meta opt">sets done · 34 min</span></div>
+          </div>
+          <div class="ex">
+            <div class="ex-info"><strong>Negative pull-up</strong><span class="meta">4 × 5 · 5s lower · rest 90s</span></div>
+            <div class="sets" style="--n:4"><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set done"><svg><use href="#i-check" /></svg></span></div>
+          </div>
+          <div class="ex">
+            <div class="ex-info"><strong>Australian row</strong><span class="meta">4 × 10 · feet on floor · rest 60s</span></div>
+            <div class="sets" style="--n:4"><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set done"><svg><use href="#i-check" /></svg></span><span class="set next">10</span></div>
+          </div>
+          <div class="ex opt">
+            <div class="ex-info"><strong>Hollow body hold</strong><span class="meta">4 × 25s hold · rest 45s</span></div>
+            <div class="sets"><span class="set"></span><span class="set"></span><span class="set"></span><span class="set"></span></div>
+          </div>
+          <div class="preview-note opt"><svg class="ico"><use href="#i-trend" /></svg><span>Two easy sessions in a row. Next week: <b>full pull-ups.</b></span></div>
+        </div>
+      </section>
+
+      <section id="progressions" class="band block">
+        <div class="container">
+          <div class="sec-head">
+            <div><span class="kicker">Progressions</span><h2>Every skill is<br />a chain.</h2></div>
+            <p>Two easy sessions on a link and you move up. A hard one and you hold. No guessing when you're ready.</p>
+          </div>
+          <ol class="chain">
+            <li class="done"><span class="node"><svg class="ico" style="width:10px;height:10px;stroke-width:3"><use href="#i-check" /></svg></span><span class="tag num-tag">01</span><strong>Australian row</strong><p>Horizontal pull under a low bar. Body straight, chest to the bar.</p></li>
+            <li class="here"><span class="node"></span><span class="tag">02 · You are here</span><strong>Negative pull-up</strong><p>Jump to the top, lower for five seconds. Builds the strength to pull.</p></li>
+            <li><span class="node"></span><span class="tag num-tag">03</span><strong>Pull-up</strong><p>Dead hang to chin over bar. The one everyone asks about.</p></li>
+            <li><span class="node"></span><span class="tag num-tag">04</span><strong>Weighted pull-up</strong><p>Add load in small steps once you own sets of eight.</p></li>
+            <li class="skill"><span class="node"></span><span class="tag">05 · Skill · Pro</span><strong>Muscle-up</strong><p>Pull, transition, press. The end of this chain.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="how" class="block">
+        <div class="container side">
+          <div class="side-head"><span class="kicker">How it works</span><h2>Test.<br />Train.<br />Move up.</h2></div>
+          <ol class="steps-list">
+            <li><span class="n">01</span><div><strong>Show us where you are</strong><p>Max pull-ups and push-ups in one set. Your bar, rings or just the floor. Days per week and minutes per session.</p></div></li>
+            <li><span class="n">02</span><div><strong>Get this week's plan</strong><p>Sets, reps, holds and rest — built only from proven progressions. Tick each set as you go.</p></div></li>
+            <li><span class="n">03</span><div><strong>Rate it. We adjust.</strong><p>Easy, ok or hard after every session. Next time moves you up, holds, or steps back.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="pricing" class="band block">
+        <div class="container">
+          <div class="sec-head" style="margin-bottom:48px"><div><span class="kicker">Pricing</span><h2>Less than one<br />session with a trainer.</h2></div></div>
+          <div class="plans">
+            <div class="plan">
+              <div><div class="name">Free</div><div class="amount num">$0</div></div>
+              <ul><li>Level assessment</li><li>1 generated plan per week</li><li>Basic progressions</li></ul>
+              <button class="btn btn-outline btn-block" type="button" data-auth="signup">Start free</button>
+            </div>
+            <div class="plan plan-pro">
+              <div class="plan-top">
+                <div><div class="name">Pro</div><div><span class="amount num">{{PRICE}}</span><span class="per">/ month</span></div></div>
+                <span class="meta">A personal trainer runs $200+ a month.</span>
+              </div>
+              <ul><li>Full adaptive weekly plan</li><li>Skill chains: muscle-up, front lever, handstand</li><li>Auto-adjusts from every session</li><li>Full progress history</li></ul>
+              <button class="btn btn-block" type="button" id="landing-pro">Go Pro</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="block faq">
+        <div class="container side">
+          <div class="side-head"><span class="kicker">FAQ</span><h2>Straight<br />answers.</h2></div>
+          <div>
+            <details><summary>I can't do a single pull-up. Is this for me?</summary><p>Yes. Most people start at zero. You begin with australian rows and negatives, and the plan moves you to full pull-ups when the work gets easy.</p></details>
+            <details><summary>I only have a door frame bar. Enough?</summary><p>Yes. Every pull and core link works on a door frame bar. Push work needs only the floor. No bar at all? You train rows under a sturdy table until you get one.</p></details>
+            <details><summary>Can I cancel Pro anytime?</summary><p>Yes. No contract. When you cancel, you go back to the free plan and keep your workout history.</p></details>
+            <details><summary>Does this replace a doctor or physio?</summary><p>No. {{APP_NAME}} is coaching, not medical advice. If you have an injury or a condition, get cleared by a professional first. Stop if you feel pain.</p></details>
+            <details id="privacy"><summary>What do you store about me?</summary><p>Your email, your baseline and your workouts. Nothing is sold or shared. Delete your account from Account and all of it is gone for good.</p></details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="container inner">
+        <span>&copy; {{APP_NAME}}. Not medical advice — stop if you feel pain.</span>
+        <nav aria-label="Footer"><a href="#privacy" id="privacy-link">Privacy</a><button type="button" id="foot-delete">Delete my account</button></nav>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="auth" class="dialog" aria-labelledby="auth-title">
+    <form id="auth-form" class="stack" style="--stack-gap:16px" novalidate>
+      <button type="button" class="close" id="auth-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
+      <div><h2 id="auth-title">Start here</h2><p class="meta" id="auth-sub" style="margin:0">Free. No card. Your first plan is ready in seconds.</p></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="200" /></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /></div>
+      <p class="disclaimer" id="auth-disclaimer">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
+      <button type="submit" class="btn-primary-lg" id="auth-submit">Create account</button>
+      <p class="meta" style="margin:0"><span id="auth-switch-label">Have an account?</span> <button type="button" class="link-button" id="auth-switch">Log in</button></p>
+    </form>
+  </dialog>
+
+  <!-- ================================================================ APP -->
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div>
+        <a class="logo" href="/"><svg aria-hidden="true"><use href="#i-logo" /></svg>{{APP_NAME}}</a>
+        <nav class="app-nav" aria-label="App">
+          <button type="button" data-view="today" aria-current="page"><svg class="ico"><use href="#i-today" /></svg>Today</button>
+          <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-week" /></svg>This week</button>
+          <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-progress" /></svg>Progress</button>
+          <button type="button" data-view="account"><svg class="ico"><use href="#i-account" /></svg>Account</button>
+        </nav>
+      </div>
+      <div class="upsell hidden" id="upsell">
+        <strong>Free plan</strong>
+        <p>Your plan for this week is set. Pro rebuilds it after every session.</p>
+        <button type="button" data-checkout>Go Pro — {{PRICE}}/mo →</button>
+      </div>
+    </aside>
+
+    <main class="main" id="view-today">
+      <div class="today-head">
+        <div><span class="kicker" id="t-kicker"><span class="skeleton" style="width:220px">&nbsp;</span></span><h1 id="t-title"><span class="skeleton" style="width:240px">&nbsp;</span></h1></div>
+        <div class="head-stats">
+          <div class="head-stat"><b class="accent num" id="t-sets">–</b><span class="meta" id="t-sets-label">sets done</span></div>
+          <div class="head-stat"><b class="num" id="t-min">–</b><span class="meta">min planned</span></div>
+        </div>
+        <span class="plan-badge" id="t-badge"></span>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div id="t-coach" class="coach hidden" role="status"><span class="kicker kicker-sm">Next time</span><ul id="t-coach-list"></ul></div>
+          <div class="ex-list" id="t-list" aria-live="polite">
+            <span class="skeleton skeleton-block" style="margin-block:22px"></span>
+            <span class="skeleton skeleton-block"></span>
+          </div>
+          <div class="finish hidden" id="t-finish">
+            <div class="feel">
+              <span class="muted" id="feel-label">How did it feel?</span>
+              <div class="chips" role="radiogroup" aria-labelledby="feel-label">
+                <button type="button" class="chip" role="radio" data-effort="easy">Easy</button>
+                <button type="button" class="chip" role="radio" data-effort="ok">Ok</button>
+                <button type="button" class="chip" role="radio" data-effort="hard">Hard</button>
+              </div>
+            </div>
+            <button type="button" class="btn-primary-lg" id="t-done">Finish workout</button>
+          </div>
+          <div class="empty-state hidden" id="t-weekdone">
+            <h3 class="display" style="font-size:36px">Week done.</h3>
+            <p id="t-weekdone-text"></p>
+          </div>
+        </div>
+
+        <div class="aside">
+          <div class="side-card">
+            <div class="streak-top"><b class="num" id="s-streak">0</b><span class="meta">week streak</span></div>
+            <div class="bars" id="s-bars"></div>
+            <span class="meta" id="s-meta"></span>
+          </div>
+          <div class="side-card">
+            <span class="kicker kicker-sm">Your chains</span>
+            <div class="chains" id="s-chains"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <main class="main hidden" id="view-account">
+      <div class="today-head"><div><span class="kicker" id="a-email"></span><h1>Account</h1></div></div>
+      <div class="account">
+        <div class="side-card">
+          <span class="kicker kicker-sm">Plan</span>
+          <p id="a-plan"></p>
+          <button type="button" class="btn btn-block" id="a-upgrade" data-checkout>Go Pro — {{PRICE}}/mo</button>
+        </div>
+        <div class="side-card">
+          <span class="kicker kicker-sm">Your data</span>
+          <p>We store your email, your baseline and your workouts. Nothing is sold or shared. Deleting your account removes all of it, permanently.</p>
+          <div class="cluster"><button type="button" class="btn btn-outline" id="a-logout">Log out</button><button type="button" class="btn btn-danger" id="a-delete">Delete my account</button></div>
+        </div>
+        <p class="meta">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
+      </div>
+    </main>
+
+    <nav class="tabbar" aria-label="App">
+      <button type="button" data-view="today" aria-current="page"><svg class="ico"><use href="#i-today" /></svg>Today</button>
+      <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-week" /></svg>Week</button>
+      <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-progress" /></svg>Progress</button>
+      <button type="button" data-view="account"><svg class="ico"><use href="#i-account" /></svg>Account</button>
+    </nav>
+  </div>
+
+  <script src="/_sdk.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const svgUse = (id, cls) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); if (cls) s.setAttribute("class", cls); const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
+    const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+    let me = null, today = null, session = null, effort = "ok", rest = null, restTimer = null, pendingPro = false;
+
+    // ---------------------------------------------------------------- auth
+    let authMode = "signup";
+    function openAuth(mode, note) {
+      authMode = mode;
+      const signup = mode === "signup";
+      $("auth-title").textContent = signup ? "Start here" : "Log in";
+      $("auth-sub").textContent = note || (signup ? "Free. No card. Your first plan is ready in seconds." : "Pick up where you left off.");
+      $("auth-submit").textContent = signup ? "Create account" : "Log in";
+      $("auth-switch-label").textContent = signup ? "Have an account?" : "New here?";
+      $("auth-switch").textContent = signup ? "Log in" : "Create an account";
+      $("password").autocomplete = signup ? "new-password" : "current-password";
+      $("auth-disclaimer").classList.toggle("hidden", !signup);
+      $("auth").showModal();
+      $("email").focus();
+    }
+    document.querySelectorAll("[data-auth]").forEach((b) => b.addEventListener("click", () => openAuth(b.dataset.auth)));
+    $("auth-switch").onclick = () => openAuth(authMode === "signup" ? "login" : "signup");
+    $("auth-close").onclick = () => { pendingPro = false; $("auth").close(); };
+    $("auth-form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const btn = $("auth-submit");
+      btn.setAttribute("aria-busy", "true");
+      try {
+        await App.auth[authMode]($("email").value, $("password").value);
+        $("auth").close();
+        if (pendingPro) return checkout();
+        await render();
+      } catch (e) { App.toast(e.message, "error"); }
+      finally { btn.removeAttribute("aria-busy"); }
+    };
+    $("landing-pro").onclick = () => { if (App.auth.isLoggedIn()) return checkout(); pendingPro = true; openAuth("signup", `Create your account, then check out Pro for {{PRICE}}/month.`); };
+    $("foot-delete").onclick = () => openAuth("login", "Log in, then open Account to delete your data.");
+    function checkout() { return App.checkout().catch((e) => App.toast(e.status === 409 ? "You're already on Pro." : e.message, "error")); }
+    document.querySelectorAll("[data-checkout]").forEach((b) => (b.onclick = checkout));
+
+    // ---------------------------------------------------------------- views
+    function show(view) {
+      $("view-today").classList.toggle("hidden", view !== "today");
+      $("view-account").classList.toggle("hidden", view !== "account");
+      document.querySelectorAll("[data-view]").forEach((b) => {
+        if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+      });
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+
+    $("a-logout").onclick = () => { App.auth.logout(); location.href = "/"; };
+    $("a-delete").onclick = async () => {
+      if (!confirm("Delete your account, your plan and every workout? This can't be undone.")) return;
+      try { await App.api("/api/auth/me", { method: "DELETE" }); App.auth.logout(); location.href = "/"; }
+      catch (e) { App.toast(e.message, "error"); }
+    };
+
+    // ---------------------------------------------------------------- today
+    const sessionKey = () => `bp_session_${today.week.start}_${today.dayIndex}`;
+    function saveSession() { store.set(sessionKey(), session); }
+
+    function exerciseMeta(it) {
+      const amount = it.unit === "s" ? `${it.target}s hold` : `${it.target}`;
+      return [`${it.sets} × ${amount}`, it.note, `rest ${it.rest}s`].filter(Boolean).join(" · ");
+    }
+
+    function activeIndex() { return today.day.items.findIndex((it, i) => session.done[i].length < it.sets); }
+
+    function renderToday() {
+      const { day, stats, week } = today;
+      const weekday = new Date().toLocaleDateString("en-US", { weekday: "long" });
+      const short = matchMedia("(max-width: 760px)").matches;
+      $("t-badge").textContent = me.plan === "pro" ? "Pro" : "Free";
+      $("upsell").classList.toggle("hidden", me.plan === "pro");
+
+      // side cards
+      $("s-streak").textContent = stats.streak;
+      $("s-bars").replaceChildren(...stats.lastWeeks.map((on, i) => el("i", on ? (i === 3 ? "now" : "on") : "")));
+      $("s-meta").textContent = `${stats.total} workout${stats.total === 1 ? "" : "s"} total · ${stats.thisWeek} of ${week.days} this week`;
+      $("s-chains").replaceChildren(...today.chains.map((c) => {
+        const row = el("div", "chain-row");
+        const top = el("div");
+        top.append(el("b", "", c.label), el("span", "muted", `${c.exercise} · ${c.step}/${c.of}`));
+        const bars = el("div", "bars");
+        for (let s = 1; s <= c.of; s++) bars.append(el("i", s < c.step ? "on" : s === c.step ? "here" : ""));
+        row.append(top, bars);
+        return row;
+      }));
+
+      if (!day) {
+        $("t-kicker").textContent = `${short ? weekday.slice(0, 3) : weekday} · Week ${week.number}`;
+        $("t-title").textContent = "Rest up";
+        $("t-sets").textContent = `${week.days}/${week.days}`;
+        $("t-sets-label").textContent = "workouts done";
+        $("t-min").textContent = "0";
+        $("t-list").replaceChildren();
+        $("t-finish").classList.add("hidden");
+        $("t-weekdone").classList.remove("hidden");
+        $("t-weekdone-text").textContent = `${week.days} of ${week.days} workouts in. Your next plan lands Monday.` + (me.plan === "pro" ? "" : " Want more? Pro adjusts the plan after every session.");
+        return;
+      }
+      $("t-weekdone").classList.add("hidden");
+      $("t-finish").classList.remove("hidden");
+      $("t-kicker").textContent = short
+        ? `${weekday.slice(0, 3)} · Week ${week.number}, Day ${today.dayIndex + 1}`
+        : `${weekday} · Week ${week.number}, Day ${today.dayIndex + 1} of ${week.days}`;
+      $("t-title").textContent = day.name;
+      $("t-min").textContent = day.minutes;
+      renderSets();
+    }
+
+    function renderSets() {
+      const { day } = today;
+      const total = day.items.reduce((a, it) => a + it.sets, 0);
+      const doneCount = session.done.reduce((a, d) => a + d.length, 0);
+      $("t-sets").textContent = `${doneCount}/${total}`;
+      $("t-sets-label").textContent = matchMedia("(max-width: 760px)").matches ? `sets · ${day.minutes} min` : "sets done";
+      const active = activeIndex();
+      const rows = [];
+      day.items.forEach((it, i) => {
+        const row = el("div", "ex");
+        const info = el("div", "ex-info");
+        info.append(el("strong", "", it.name), el("span", "meta", exerciseMeta(it)));
+        const sets = el("div", "sets");
+        sets.style.setProperty("--n", it.sets);
+        for (let s = 0; s < it.sets; s++) {
+          const done = s < session.done[i].length;
+          const next = !done && i === active && s === session.done[i].length;
+          const b = el("button", "set" + (done ? " done" : next ? " next" : ""));
+          b.type = "button";
+          b.setAttribute("aria-pressed", String(done));
+          b.setAttribute("aria-label", `${it.name}, set ${s + 1} of ${it.sets}, ${it.target}${it.unit === "s" ? " seconds" : " reps"}${done ? ", done" : ""}`);
+          if (done) { const c = svgUse("i-check"); c.setAttribute("viewBox", "0 0 18 18"); b.append(c); }
+          else if (next) b.textContent = it.unit === "s" ? `${it.target}s` : it.target;
+          b.onclick = () => toggleSet(i, s);
+          sets.append(b);
+        }
+        row.append(info, sets);
+        rows.push(row);
+        if (i === active) rows.push(cueCard(it));
+      });
+      $("t-list").replaceChildren(...rows);
+      $("t-done").disabled = doneCount === 0;
+    }
+
+    function cueCard(it) {
+      const card = el("div", "cue");
+      const text = el("div", "cue-text");
+      text.append(el("span", "kicker kicker-sm", "Form cues"), el("p", "", it.cue));
+      const r = el("div", "cue-rest");
+      const running = rest && rest.left > 0;
+      const val = el("b", running ? "" : "idle", clock(running ? rest.left : it.rest));
+      val.id = "rest-val";
+      val.setAttribute("aria-live", "off");
+      r.append(el("span", "kicker kicker-sm", "Rest"), val);
+      card.append(text, r);
+      return card;
+    }
+
+    function startRest(seconds) {
+      clearInterval(restTimer);
+      rest = { left: seconds };
+      restTimer = setInterval(() => {
+        rest.left -= 1;
+        const v = $("rest-val");
+        if (v) v.textContent = clock(Math.max(0, rest.left));
+        if (rest.left <= 0) { clearInterval(restTimer); rest = null; if (v) v.classList.add("idle"); App.toast("Rest's up. Next set."); }
+      }, 1000);
+    }
+
+    function toggleSet(i, s) {
+      const it = today.day.items[i];
+      const done = session.done[i];
+      if (s < done.length) done.length = s; // untick this set and the ones after it
+      else {
+        while (done.length <= s) done.push(it.target);
+        const more = done.length < it.sets || activeIndex() !== -1;
+        if (more) startRest(it.rest);
+      }
+      saveSession();
+      renderSets();
+    }
+
+    function setEffort(v) {
+      effort = v;
+      document.querySelectorAll("[data-effort]").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.effort === v)));
+    }
+    document.querySelectorAll("[data-effort]").forEach((c) => (c.onclick = () => setEffort(c.dataset.effort)));
+    setEffort("ok");
+
+    $("t-done").onclick = async () => {
+      const btn = $("t-done");
+      btn.setAttribute("aria-busy", "true");
+      try {
+        const r = await App.api("/api/workouts", { body: {
+          day: today.dayIndex, sets: session.done, effort,
+          durationSec: Math.min(6 * 3600, Math.round((Date.now() - session.startedAt) / 1000)),
+        } });
+        clearInterval(restTimer); rest = null;
+        App.toast(`Saved. ${r.workout.sets} sets, ${r.workout.reps} reps.`, "success");
+        $("t-coach-list").replaceChildren(...r.next.map((n) => el("li", "", n)));
+        $("t-coach").classList.toggle("hidden", !r.next.length);
+        await loadToday();
+      } catch (e) { App.toast(e.message, "error"); if (e.status === 409) loadToday(); }
+      finally { btn.removeAttribute("aria-busy"); }
+    };
+
+    async function loadToday() {
+      today = await App.api("/api/today");
+      if (today.day) {
+        session = store.get(sessionKey());
+        if (!session || session.done?.length !== today.day.items.length) session = { startedAt: Date.now(), done: today.day.items.map(() => []) };
+      }
+      renderToday();
+    }
+
+    // ---------------------------------------------------------------- boot
+    async function render() {
+      me = await App.auth.me();
+      $("landing").classList.toggle("hidden", !!me);
+      $("app").classList.toggle("hidden", !me);
+      if (!me) return;
+      $("a-email").textContent = me.email;
+      $("a-plan").textContent = me.plan === "pro"
+        ? "Pro. Your plan adapts after every session and skill chains are unlocked."
+        : "Free. One plan per week with basic progressions. Pro adapts it after every session and unlocks muscle-up, front lever and handstand.";
+      $("a-upgrade").classList.toggle("hidden", me.plan === "pro");
+      try { await loadToday(); } catch (e) { App.toast(e.message, "error"); }
+    }
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("checkout") === "success") App.toast("You're on Pro. Your plan now adapts after every session.", "success");
+    if (qs.has("checkout")) history.replaceState(null, "", "/");
+    render();
+  </script>
+</body>
+</html>
