@@ -1,5 +1,5 @@
 // Pure coaching logic: starting levels, progression, plans and week math. No I/O.
-import { atStep, byId, CHAINS, chainOf, type Chain } from "./library.js";
+import { atStep, CHAINS, chainOf, forEquipment, skillOf, type Chain, type Exercise } from "./library.js";
 
 export const EQUIPMENT = ["pullup-bar", "parallel-bars", "rings", "floor"] as const;
 export const GOALS = ["strength", "muscle", "skill"] as const;
@@ -21,9 +21,11 @@ export interface Level {
 }
 export type Levels = Record<Chain, Level>;
 
+/** main = the chain's current link; skill = practice of the next skill link (advanced only). */
+export type Role = "main" | "skill";
 export interface PlanDay {
   name: string;
-  items: { chain: Chain; sets: number }[];
+  items: { chain: Chain; sets: number; role?: Role }[];
 }
 
 export type Effort = "easy" | "ok" | "hard";
@@ -39,13 +41,18 @@ export const DEFAULT_BASELINE: Baseline = {
 };
 
 const firstTarget = (max: number) => Math.max(3, Math.round(max * 0.6));
-const hasBar = (b: Baseline) => b.equipment.some((e) => e === "pullup-bar" || e === "rings");
+export const hasRings = (b: Baseline) => b.equipment.includes("rings");
+const hasBar = (b: Baseline) => hasRings(b) || b.equipment.includes("pullup-bar");
+const hasDips = (b: Baseline) => hasRings(b) || b.equipment.includes("parallel-bars");
 
-/** Highest step a user may reach in a chain: skills are Pro, bar exercises need a bar. */
+/** The exercise the user does at a link, given their equipment (ring version when they have rings). */
+export const exerciseFor = (chain: Chain, step: number, b: Baseline): Exercise => forEquipment(atStep(chain, step), hasRings(b));
+
+/** Highest step a user may reach in a chain: skills are Pro, bar and dip exercises need the equipment. */
 export function maxStep(chain: Chain, b: Baseline, pro: boolean) {
   let max = 1;
   for (const e of chainOf(chain)) {
-    if ((e.skill && !pro) || (e.needsBar && !hasBar(b))) break;
+    if ((e.skill && !pro) || (e.needsBar && !hasBar(b)) || (e.needsDips && !hasDips(b))) break;
     max = e.step;
   }
   return max;
@@ -60,17 +67,38 @@ const level = (chain: Chain, step: number, target?: number): Level => ({
 export function startingLevels(b: Baseline): Levels {
   const p = b.pullups;
   const pull =
-    p === 0 ? level("pull", 1) : p < 5 ? level("pull", 2) : p < 10 ? level("pull", 3, firstTarget(p)) : level("pull", 4);
+    p === 0 ? level("pull", 1) : p < 5 ? level("pull", 2) : p < 10 ? level("pull", 4, firstTarget(p)) : level("pull", 5);
   const q = b.pushups;
   const push = q < 5 ? level("push", 1) : q < 15 ? level("push", 2, firstTarget(q)) : level("push", 3);
+  // No squat test in the baseline: most adults start at the bodyweight squat; very new trainees hold a post.
+  const legs = level("legs", q < 5 ? 1 : 2);
+  // Dips and arms follow the push-up and pull-up tests.
+  const dip = level("dip", q < 5 ? 1 : q < 15 ? 2 : 3);
+  const biceps = level("biceps", p < 5 ? 1 : 2);
+  const triceps = level("triceps", q < 15 ? 1 : 2);
   const core = level("core", q < 5 ? 1 : 2);
-  const levels = { pull, push, core };
+  const levels = { pull, push, dip, legs, biceps, triceps, core };
   // Without a bar, stay on the first link that doesn't need one.
   for (const c of CHAINS) {
     const cap = maxStep(c, b, false);
     if (levels[c].step > cap) levels[c] = level(c, cap);
   }
   return levels;
+}
+
+/** Keeps levels within what the equipment allows (used when equipment changes; progress is kept otherwise). */
+export function capLevels(levels: Levels, b: Baseline, pro: boolean): Levels {
+  const out = structuredClone(levels);
+  for (const c of CHAINS) {
+    const cap = maxStep(c, b, pro);
+    if (out[c].step > cap) out[c] = level(c, cap);
+  }
+  return out;
+}
+
+/** Fills chains added after a profile was created (e.g. legs) from its baseline. */
+export function withAllChains(levels: Partial<Levels>, b: Baseline): Levels {
+  return { ...startingLevels(b), ...levels };
 }
 
 export interface LoggedItem {
@@ -86,7 +114,7 @@ export function progress(levels: Levels, done: LoggedItem[], effort: Effort, b: 
   const notes: string[] = [];
   for (const item of done) {
     const lv = next[item.chain];
-    const ex = atStep(item.chain, lv.step);
+    const ex = exerciseFor(item.chain, lv.step, b);
     const ratio = item.reps.reduce((a, r) => a + r, 0) / (item.sets * item.target);
     const bump = ex.unit === "s" ? 5 : 1;
     const unit = ex.unit === "s" ? "s" : " reps";
@@ -94,7 +122,7 @@ export function progress(levels: Levels, done: LoggedItem[], effort: Effort, b: 
       lv.easy = 0;
       if (ratio < 0.8 && lv.step > 1) {
         next[item.chain] = level(item.chain, lv.step - 1);
-        notes.push(`${ex.name} was too much. Back to ${atStep(item.chain, lv.step - 1).name} to build it up.`);
+        notes.push(`${ex.name} was too much. Back to ${exerciseFor(item.chain, lv.step - 1, b).name} to build it up.`);
       } else notes.push(`${ex.name}: same target, ${lv.target}${unit}. Own it first.`);
       continue;
     }
@@ -104,7 +132,7 @@ export function progress(levels: Levels, done: LoggedItem[], effort: Effort, b: 
     }
     if (effort === "easy") lv.easy += 1;
     if (lv.easy >= 2 && lv.step < maxStep(item.chain, b, pro)) {
-      const up = atStep(item.chain, lv.step + 1);
+      const up = exerciseFor(item.chain, lv.step + 1, b);
       next[item.chain] = level(item.chain, up.step);
       notes.push(`Two easy sessions in a row. Next: ${up.name}.`);
     } else {
@@ -115,48 +143,72 @@ export function progress(levels: Levels, done: LoggedItem[], effort: Effort, b: 
   return { levels: next, notes };
 }
 
-const DAY_TEMPLATES: PlanDay["items"][number]["chain"][][] = [
-  ["pull", "core"],
-  ["push", "core"],
-  ["pull", "push", "core"],
-];
+export type Tier = "beginner" | "intermediate" | "advanced";
+const BIG: Chain[] = ["pull", "push", "legs"];
 
-export function dayName(chains: Chain[]) {
-  if (chains.includes("pull") && chains.includes("push")) return "Full body";
-  if (chains.includes("pull")) return "Pull day";
-  if (chains.includes("push")) return "Push day";
-  return "Core day";
+/** Chains whose skill is the next link (and reachable with the user's equipment). */
+export function skillsReady(levels: Levels, b: Baseline): Chain[] {
+  return CHAINS.filter((c) => {
+    const sk = skillOf(c);
+    return sk && levels[c].step === sk.step - 1 && maxStep(c, b, true) >= sk.step;
+  });
 }
 
-/** Rule-based weekly plan, used when the AI is unavailable or returns nothing usable. */
-export function rulePlan(b: Baseline): PlanDay[] {
-  const sets = b.minutes < 30 ? 3 : 4;
-  const templates = b.daysPerWeek === 1 ? [DAY_TEMPLATES[2]!] : DAY_TEMPLATES;
+/** Beginner until pull, push and legs all reach link 3; advanced = Pro with a skill unlocked. */
+export function tier(levels: Levels, b: Baseline, pro: boolean): Tier {
+  if (BIG.some((c) => levels[c].step < 3)) return "beginner";
+  return pro && skillsReady(levels, b).length ? "advanced" : "intermediate";
+}
+
+/**
+ * Rule-based weekly plan. Every session is full body: pull, push, dips, legs, then one arm
+ * finisher (biceps and triceps alternate). Intermediate adds core; advanced (Pro) opens each
+ * session with skill practice, rotating through the skills that are next.
+ */
+export function rulePlan(b: Baseline, levels: Levels, pro: boolean): PlanDay[] {
+  const t = tier(levels, b, pro);
+  const sets = b.minutes >= 45 ? 4 : 3;
+  const skills = skillsReady(levels, b);
   return Array.from({ length: b.daysPerWeek }, (_, i) => {
-    const chains = templates[i % templates.length]!;
-    return { name: dayName(chains), items: chains.map((chain) => ({ chain, sets: chains.length > 2 ? 3 : sets })) };
+    const items: PlanDay["items"] = [];
+    if (t === "advanced") items.push({ chain: skills[i % skills.length]!, sets: 3, role: "skill" });
+    for (const chain of ["pull", "push", "dip", "legs"] as Chain[]) items.push({ chain, sets, role: "main" });
+    items.push({ chain: i % 2 === 0 ? "biceps" : "triceps", sets: 2, role: "main" });
+    if (t !== "beginner") items.push({ chain: "core", sets: 3, role: "main" });
+    return { name: "Full body", items };
   });
 }
 
 /**
- * Validates the model's plan: only the user's current library exercises survive, sets are clamped,
- * names come from code (never from the model). Returns undefined if nothing usable is left.
+ * The model may only re-balance sets on the rule template (exercises, order and names come from code).
+ * Expected shape: {"days":[{"sets":[3,4,3]}]}, one number per item. Returns undefined if unusable.
  */
-export function validateAiPlan(raw: unknown, allowedIds: Set<string>, days: number): PlanDay[] | undefined {
-  const list = (raw as { days?: unknown })?.days;
-  if (!Array.isArray(list)) return undefined;
+export function validateAiPlan(raw: unknown, template: PlanDay[]): PlanDay[] | undefined {
+  const days = (raw as { days?: unknown })?.days;
+  if (!Array.isArray(days) || days.length !== template.length) return undefined;
   const out: PlanDay[] = [];
-  for (const d of list.slice(0, days)) {
-    const items: PlanDay["items"] = [];
-    for (const e of Array.isArray(d?.exercises) ? d.exercises : []) {
-      const ex = typeof e?.id === "string" && allowedIds.has(e.id) ? byId.get(e.id) : undefined;
-      if (!ex || items.some((i) => i.chain === ex.chain)) continue;
-      const sets = Math.min(5, Math.max(2, Math.round(Number(e.sets) || 3)));
-      items.push({ chain: ex.chain, sets });
-    }
-    if (items.length) out.push({ name: dayName(items.map((i) => i.chain)), items });
+  for (const [i, day] of template.entries()) {
+    const sets = (days[i] as { sets?: unknown })?.sets;
+    if (!Array.isArray(sets) || sets.length !== day.items.length) return undefined;
+    out.push({
+      name: day.name,
+      items: day.items.map((it, j) => ({ ...it, sets: Math.min(5, Math.max(2, Math.round(Number(sets[j]) || it.sets))) })),
+    });
   }
-  return out.length === days ? out : undefined;
+  return out;
+}
+
+/** Training weekdays per days-per-week (0 = Monday). Spread out so muscles get a rest day. */
+export const SCHEDULE: Record<number, number[]> = {
+  1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5],
+};
+export const weekdayOf = (d: Date) => (d.getUTCDay() + 6) % 7;
+
+/** today = the next session is scheduled today; catch-up = it was due earlier this week; rest = it's due later. */
+export function sessionStatus(sessions: number, next: number, today: number) {
+  const due = (SCHEDULE[sessions] ?? SCHEDULE[3]!)[next];
+  if (due === undefined) return { status: "done" as const, due: null };
+  return { status: due === today ? ("today" as const) : due < today ? ("catch-up" as const) : ("rest" as const), due };
 }
 
 /** Estimated session length in minutes: ~3s per rep or the hold time, plus rest. */

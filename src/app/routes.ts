@@ -1,65 +1,51 @@
 // BarPath API. Everything personal lives under pk=USER#<id> so account deletion removes it:
-//   BASELINE           baseline answers + current level per chain
-//   WEEK#<monday>      the week's plan (structure only; exercises resolve from levels)
-//   WORKOUT#<iso ts>#<id>  a finished session
+//   BASELINE                baseline answers + current level per chain
+//   WEEK#<monday>           the week's plan (structure only; exercises resolve from levels)
+//   WORKOUT#<iso ts>#<id>   a finished session (plan day, or a custom routine when it has routineId)
+//   ROUTINE#<id>            a custom routine (see routines.ts)
 //   SESSION#<monday>#<day>  an unfinished session (reps so far); expires via DynamoDB TTL
 import { completeJson } from "../core/ai.js";
 import { db, id, now, type Item } from "../core/db.js";
 import { SMOKE_PREFIX, track } from "../core/events.js";
-import { HttpError, json, requireFields, type Router, type User } from "../core/http.js";
+import { asset, HttpError, json, requireFields, type Router, type User } from "../core/http.js";
 import {
-  DEFAULT_BASELINE, EQUIPMENT, GOALS, estimateMinutes, progress, rulePlan, startingLevels, streak,
-  validateAiPlan, weeksBetween, weekStart, addWeeks,
+  EQUIPMENT, GOALS, capLevels, exerciseFor, estimateMinutes, progress, rulePlan, sessionStatus, startingLevels, streak,
+  SCHEDULE, tier, validateAiPlan, weekdayOf, weeksBetween, weekStart, addWeeks,
   type Baseline, type Effort, type Levels, type PlanDay,
 } from "./coach.js";
-import { atStep, CHAIN_LABEL, CHAINS, chainOf, type Chain } from "./library.js";
+import { figureFor } from "./figures.js";
+import { registerRoutineRoutes } from "./routines.js";
+import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
+import { goalSummary, registerGoalRoutes } from "./goals.js";
+import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf, type Chain } from "./library.js";
 
-type Profile = Item & { baseline: Baseline; levels: Levels; assumed: boolean; firstWeek: string }
-type Week = Item & { week: string; days: PlanDay[]; levels: Levels; source: "ai" | "rules"; generatedAt: string }
-type Workout = Item & {
-  week: string; day: number; name: string; effort: Effort; durationSec: number; createdAt: string;
-  items: { exerciseId: string; chain: Chain; sets: number; target: number; unit: string; reps: number[] }[];
-}
+type Week = Item & { week: string; days: PlanDay[]; levels: Partial<Levels>; source: "ai" | "rules"; generatedAt: string }
 
-const pk = (u: User) => `USER#${u.id}`;
-const isPro = (u: User) => u.plan === "pro";
-
-async function getProfile(u: User): Promise<Profile> {
-  const p = await db().get<Profile>(pk(u), "BASELINE");
-  if (p) return p;
-  // The baseline screen isn't built yet: start everyone as a beginner until they submit one.
-  const fresh: Profile = {
-    pk: pk(u), sk: "BASELINE", baseline: DEFAULT_BASELINE, levels: startingLevels(DEFAULT_BASELINE),
-    assumed: true, firstWeek: weekStart(),
-  };
-  await db().put(fresh);
-  return fresh;
-}
-
-async function aiPlan(u: User, p: Profile): Promise<PlanDay[] | undefined> {
+/** The model only re-balances sets on the rule template; exercises and order stay in code. */
+async function aiSets(u: User, p: Profile, template: PlanDay[], levels: Levels): Promise<PlanDay[] | undefined> {
   if (u.id.startsWith(SMOKE_PREFIX)) return undefined; // smoke checks never call Bedrock
-  const current = CHAINS.map((c) => atStep(c, p.levels[c].step));
+  const describe = (d: PlanDay) => resolveDay(d, levels, p.baseline).items.map((i) => `${i.name} (${i.role})`).join(", ");
   try {
     const raw = await completeJson({
       system:
-        "You are a calisthenics coach. Build a weekly plan using ONLY the exercise ids given. " +
-        'Reply as {"days":[{"exercises":[{"id":"<id>","sets":<2-5>}]}]}. Use each id at most once per day.',
+        "You are a calisthenics coach. For each day, choose sets (2-5) for each listed exercise, in order. " +
+        'Reply as {"days":[{"sets":[<n>,...]}]}. Do not add, remove or rename exercises.',
       prompt:
-        `Days per week: ${p.baseline.daysPerWeek}. Minutes per session: ${p.baseline.minutes}. Goal: ${p.baseline.goal}.\n` +
-        `Exercise ids: ${current.map((e) => `${e.id} (${e.chain})`).join(", ")}.\n` +
-        "Balance pull and push across the week; include core on most days.",
-      maxTokens: 600,
+        `Goal: ${p.baseline.goal}. Minutes per session: ${p.baseline.minutes}.\n` +
+        template.map((d, i) => `Day ${i + 1}: ${describe(d)}`).join("\n"),
+      maxTokens: 400,
     });
-    return validateAiPlan(raw, new Set(current.map((e) => e.id)), p.baseline.daysPerWeek);
+    return validateAiPlan(raw, template);
   } catch {
     return undefined;
   }
 }
 
 async function generateWeek(u: User, p: Profile, week: string): Promise<Week> {
-  const ai = await aiPlan(u, p);
+  const template = rulePlan(p.baseline, p.levels, isPro(u));
+  const ai = await aiSets(u, p, template, p.levels);
   const item: Week = {
-    pk: pk(u), sk: `WEEK#${week}`, week, days: ai ?? rulePlan(p.baseline), levels: p.levels,
+    pk: pk(u), sk: `WEEK#${week}`, week, days: ai ?? template, levels: p.levels,
     source: ai ? "ai" : "rules", generatedAt: now(),
   };
   await db().put(item);
@@ -67,25 +53,21 @@ async function generateWeek(u: User, p: Profile, week: string): Promise<Week> {
 }
 
 /** Free plans keep the levels they were generated with; Pro plans follow the live levels. */
-function resolveDay(day: PlanDay, levels: Levels) {
-  const items = day.items.map(({ chain, sets }) => {
+const planLevels = (u: User, p: Profile, plan: Week): Levels => (isPro(u) ? p.levels : { ...p.levels, ...plan.levels });
+
+function resolveDay(day: PlanDay, levels: Levels, b: Baseline) {
+  const items = day.items.map(({ chain, sets, role = "main" }) => {
     const lv = levels[chain];
-    const ex = atStep(chain, lv.step);
+    // Skill practice uses the skill's starting target; main work uses the user's current target.
+    const ex = role === "skill" ? skillOf(chain)! : exerciseFor(chain, lv.step, b);
     return {
-      chain, sets, target: lv.target, exerciseId: ex.id, name: ex.name, unit: ex.unit,
+      chain, role, sets, target: role === "skill" ? ex.base : lv.target, exerciseId: ex.id, name: ex.name, unit: ex.unit,
       rest: ex.rest, note: ex.note ?? null, cue: ex.cue,
     };
   });
   return { name: day.name, minutes: estimateMinutes(items), items };
 }
 
-const workoutsOf = (u: User) => db().query<Workout>(pk(u), { prefix: "WORKOUT#", newestFirst: true });
-
-function int(v: unknown, min: number, max: number, field: string) {
-  if (!Number.isInteger(v) || (v as number) < min || (v as number) > max)
-    throw new HttpError(400, `${field} must be a whole number from ${min} to ${max}.`, "bad_request");
-  return v as number;
-}
 
 /** Validates logged reps (one array per exercise, at most `sets` entries each) against the day. */
 function parseSets(raw: unknown, day: ReturnType<typeof resolveDay>) {
@@ -98,21 +80,52 @@ function parseSets(raw: unknown, day: ReturnType<typeof resolveDay>) {
   });
 }
 
-/** Today's planned day for the user, or a 409 explaining why there isn't one. */
-async function currentDay(u: User, dayParam: unknown) {
-  const week = weekStart();
-  const [p, plan, workouts] = await Promise.all([getProfile(u), db().get<Week>(pk(u), `WEEK#${week}`), workoutsOf(u)]);
+/**
+ * The next session of the week, or a 409 explaining why there isn't one.
+ * Sessions go in order; a missed one can be caught up on any later day of the week.
+ */
+async function currentDay(u: User, dayParam: unknown, t: Date) {
+  const week = weekStart(t);
+  const [p, plan, workouts] = await Promise.all([getProfile(u, t), db().get<Week>(pk(u), `WEEK#${week}`), workoutsOf(u)]);
   if (!plan) throw new HttpError(409, "Open Today to get this week's plan first.", "conflict");
-  const expected = workouts.filter((w) => w.week === week).length;
+  const expected = planWorkouts(workouts, week).length;
   if (expected >= plan.days.length) throw new HttpError(409, "This week's plan is done. Next plan lands Monday.", "conflict");
   if (dayParam !== expected) throw new HttpError(409, "That workout is already saved. Reload to see today's.", "conflict");
-  return { p, week, index: expected, day: resolveDay(plan.days[expected]!, isPro(u) ? p.levels : plan.levels) };
+  return { p, week, index: expected, day: resolveDay(plan.days[expected]!, planLevels(u, p, plan), p.baseline) };
+}
+
+function parseEquipment(raw: unknown): Baseline["equipment"] {
+  const equipment = [...new Set(raw as unknown[])];
+  if (!equipment.length || equipment.some((e) => !EQUIPMENT.includes(e as never)))
+    throw new HttpError(400, `Pick your equipment from: ${EQUIPMENT.join(", ")}.`, "bad_request");
+  return equipment as Baseline["equipment"];
 }
 
 const sessionKey = (week: string, day: number) => `SESSION#${week}#${day}`;
 const SESSION_TTL_SEC = 2 * 86_400; // DynamoDB deletes abandoned sessions after ~2 days
 
+// The library never changes at runtime, so build the JSON (with animation frames) once per Lambda container.
+let exercisesJson: string | undefined;
+function libraryJson() {
+  exercisesJson ??= JSON.stringify({
+    chains: CHAINS.map((c) => ({
+      chain: c,
+      label: CHAIN_LABEL[c],
+      exercises: chainOf(c).map((e) => ({ ...e, figure: figureFor(e.id) })),
+    })),
+    // Ring versions: swapped in for users with rings (each names the link it replaces in `variantOf`).
+    variants: LIBRARY.filter((e) => e.variantOf).map((e) => ({ ...e, figure: figureFor(e.id) })),
+  });
+  return exercisesJson;
+}
+
 export function registerAppRoutes(r: Router) {
+  registerRoutineRoutes(r);
+  registerGoalRoutes(r);
+
+  // Public exercise library with animation data. Cached by browsers for 5 minutes.
+  r.get("/api/exercises", () => asset(libraryJson(), "application/json; charset=utf-8"));
+
   // Sign-up baseline (and later retests). Recalculates the starting levels.
   r.put(
     "/api/baseline",
@@ -120,14 +133,12 @@ export function registerAppRoutes(r: Router) {
       const body = requireFields(req.body, {
         pullups: "number", pushups: "number", equipment: "array", daysPerWeek: "number", minutes: "number", goal: "string",
       });
-      const equipment = [...new Set(body.equipment as unknown[])];
-      if (!equipment.length || equipment.some((e) => !EQUIPMENT.includes(e as never)))
-        throw new HttpError(400, `Pick your equipment from: ${EQUIPMENT.join(", ")}.`, "bad_request");
+      const equipment = parseEquipment(body.equipment);
       if (!GOALS.includes(body.goal)) throw new HttpError(400, `Pick a goal: ${GOALS.join(", ")}.`, "bad_request");
       const baseline: Baseline = {
         pullups: int(body.pullups, 0, 100, "Pull-ups"),
         pushups: int(body.pushups, 0, 200, "Push-ups"),
-        equipment: equipment as Baseline["equipment"],
+        equipment,
         daysPerWeek: int(body.daysPerWeek, 1, 6, "Days per week"),
         minutes: int(body.minutes, 15, 90, "Minutes per session"),
         goal: body.goal,
@@ -135,13 +146,29 @@ export function registerAppRoutes(r: Router) {
       const prev = await db().get<Profile>(pk(req.user!), "BASELINE");
       const profile: Profile = {
         pk: pk(req.user!), sk: "BASELINE", baseline, levels: startingLevels(baseline), assumed: false,
-        firstWeek: prev?.firstWeek ?? weekStart(),
+        firstWeek: prev?.firstWeek ?? weekStart(localNow(req)),
       };
       await db().put(profile);
       return json({
         baseline,
-        levels: CHAINS.map((c) => ({ chain: c, label: CHAIN_LABEL[c], exercise: atStep(c, profile.levels[c].step).name, target: profile.levels[c].target })),
+        levels: CHAINS.map((c) => ({ chain: c, label: CHAIN_LABEL[c], exercise: exerciseFor(c, profile.levels[c].step, baseline).name, target: profile.levels[c].target })),
       });
+    },
+    "user",
+  );
+
+  // Change equipment only (Account). Keeps progress; levels above what the equipment allows step down.
+  r.put(
+    "/api/equipment",
+    async (req) => {
+      const u = req.user!;
+      const body = requireFields(req.body, { equipment: "array" });
+      const equipment = parseEquipment(body.equipment);
+      const p = await getProfile(u, localNow(req));
+      const baseline = { ...p.baseline, equipment };
+      const levels = capLevels(p.levels, baseline, isPro(u));
+      await db().patch(pk(u), "BASELINE", { baseline, levels });
+      return json({ equipment });
     },
     "user",
   );
@@ -151,22 +178,36 @@ export function registerAppRoutes(r: Router) {
     "/api/today",
     async (req) => {
       const u = req.user!;
-      const p = await getProfile(u);
-      const week = weekStart();
+      const t = localNow(req);
+      const p = await getProfile(u, t);
+      const week = weekStart(t);
       const plan = (await db().get<Week>(pk(u), `WEEK#${week}`)) ?? (await generateWeek(u, p, week));
       const workouts = await workoutsOf(u);
-      const doneThisWeek = workouts.filter((w) => w.week === week).length;
+      const doneThisWeek = planWorkouts(workouts, week).length;
       const weeks = new Set(workouts.map((w) => w.week));
-      const levels = isPro(u) ? p.levels : plan.levels;
       const dayIndex = Math.min(doneThisWeek, plan.days.length);
+      const weekdays = SCHEDULE[plan.days.length] ?? [];
       const session = await db().get(pk(u), sessionKey(week, dayIndex));
+      const levels = planLevels(u, p, plan);
       return json({
-        progress: session ? { sets: session.sets, startedAt: session.startedAt } : null,
         plan: u.plan,
+        tier: tier(p.levels, p.baseline, isPro(u)),
+        equipment: p.baseline.equipment,
         assumedBaseline: p.assumed,
         week: { number: weeksBetween(p.firstWeek, week) + 1, start: week, days: plan.days.length },
+        weekday: weekdayOf(t),
+        ...sessionStatus(plan.days.length, dayIndex, weekdayOf(t)),
+        schedule: plan.days.map((d, i) => {
+          const r = resolveDay(d, levels, p.baseline);
+          return {
+            name: d.name, weekday: weekdays[i] ?? null, done: i < doneThisWeek, minutes: r.minutes,
+            items: r.items.map(({ exerciseId, name, sets, target, unit }) => ({ exerciseId, name, sets, target, unit })),
+          };
+        }),
         dayIndex,
-        day: dayIndex < plan.days.length ? resolveDay(plan.days[dayIndex]!, levels) : null,
+        day: dayIndex < plan.days.length ? resolveDay(plan.days[dayIndex]!, levels, p.baseline) : null,
+        progress: session ? { sets: session.sets, startedAt: session.startedAt } : null,
+        goal: await goalSummary(u, p.levels, p.baseline, workouts),
         stats: {
           streak: streak(weeks, week),
           total: workouts.length,
@@ -174,7 +215,7 @@ export function registerAppRoutes(r: Router) {
           lastWeeks: [3, 2, 1, 0].map((n) => weeks.has(addWeeks(week, -n))),
         },
         chains: CHAINS.map((c) => ({
-          chain: c, label: CHAIN_LABEL[c], exercise: atStep(c, p.levels[c].step).name,
+          chain: c, label: CHAIN_LABEL[c], exercise: exerciseFor(c, p.levels[c].step, p.baseline).name,
           step: p.levels[c].step, of: chainOf(c).length,
         })),
       });
@@ -187,10 +228,11 @@ export function registerAppRoutes(r: Router) {
     "/api/plan",
     async (req) => {
       const u = req.user!;
-      const week = weekStart();
+      const t = localNow(req);
+      const week = weekStart(t);
       if (!isPro(u) && (await db().get(pk(u), `WEEK#${week}`)))
         throw new HttpError(402, "Your plan for this week is set. Pro rebuilds it whenever you need.", "payment_required");
-      const plan = await generateWeek(u, await getProfile(u), week);
+      const plan = await generateWeek(u, await getProfile(u, t), week);
       return json({ days: plan.days.length, source: plan.source }, 201);
     },
     "user",
@@ -202,7 +244,7 @@ export function registerAppRoutes(r: Router) {
     async (req) => {
       const u = req.user!;
       const body = requireFields(req.body, { day: "number", sets: "array" });
-      const { week, index, day } = await currentDay(u, body.day);
+      const { week, index, day } = await currentDay(u, body.day, localNow(req));
       const sets = parseSets(body.sets, day);
       const key = sessionKey(week, index);
       const prev = await db().get(pk(u), key);
@@ -213,17 +255,16 @@ export function registerAppRoutes(r: Router) {
     "user",
   );
 
-  // Finish today's workout: log it, apply progression, track activation.
+  // Finish the session: log it, apply progression, track activation.
   r.post(
     "/api/workouts",
     async (req) => {
       const u = req.user!;
       const body = requireFields(req.body, { day: "number", sets: "array", effort: "string" });
-      const effort = body.effort as Effort;
-      if (!["easy", "ok", "hard"].includes(effort)) throw new HttpError(400, "Rate it easy, ok or hard.", "bad_request");
+      const effort = parseEffort(body.effort);
       const durationSec = req.body.durationSec === undefined ? 0 : int(req.body.durationSec, 0, 6 * 3600, "Duration");
 
-      const { p, week, index, day } = await currentDay(u, body.day);
+      const { p, week, index, day } = await currentDay(u, body.day, localNow(req));
       const sets = parseSets(body.sets, day);
       const items = day.items.map((it, i) => ({
         exerciseId: it.exerciseId, chain: it.chain, sets: it.sets, target: it.target, unit: it.unit, reps: sets[i]!,
@@ -232,8 +273,9 @@ export function registerAppRoutes(r: Router) {
 
       const createdAt = now();
       const workout: Workout = { pk: pk(u), sk: `WORKOUT#${createdAt}#${id()}`, week, day: index, name: day.name, effort, durationSec, createdAt, items };
-      // Progression only counts exercises from the current level (a Free plan may lag behind).
-      const logged = items.filter((i) => i.exerciseId === atStep(i.chain, p.levels[i.chain].step).id);
+      // Progression only counts each chain's main exercise at the current level (not skill practice,
+      // and not a Free plan that lags behind the live level).
+      const logged = items.filter((i, n) => day.items[n]!.role === "main" && i.exerciseId === exerciseFor(i.chain, p.levels[i.chain].step, p.baseline).id);
       const { levels, notes } = progress(p.levels, logged, effort, p.baseline, isPro(u));
       await Promise.all([
         db().put(workout),
@@ -266,3 +308,4 @@ export function registerAppRoutes(r: Router) {
     "pro",
   );
 }
+

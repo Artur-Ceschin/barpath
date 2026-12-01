@@ -12,29 +12,52 @@ table, deployed with `osls` (open-source Serverless Framework v3). Moved out of 
 - **pnpm only** (never npm/yarn). `pnpm typecheck && pnpm test` must pass before finishing any task.
 - **Never read or print `.env`** or any secret value.
 - **UI first, in Paper, then code.** Any new screen or UI change is drafted in Paper first
-  (file "Scratchpad", `designs/design.json` has the URL), desktop 1440px and mobile 390px, in the
-  brand from SPEC.md. Then stop and wait for the owner's explicit approval before writing UI code.
+  (file "Scratchpad", `designs/design.json` has the URL), in the brand from SPEC.md. **Mobile
+  first:** design mobile 390px first and in depth (states, empty/edge cases); desktop 1440px is a
+  simple adaptation, drawn after mobile is approved. Then stop and wait for the owner's explicit approval before writing UI code.
   Export approved frames to `designs/` (PNG + JSX).
 - Don't spend money without asking: `pnpm run deploy` touches AWS.
 - Simplicity: build the smallest version that solves today's problem; no speculative options,
   abstractions or dependencies. Delete before adding.
+
+## Code guardrails (always)
+
+Keep the code easy to read and change by one person.
+
+- **Docs live next to the code.** Every code folder has a `README.md`: `src/app/README.md` (backend
+  modules and data model) and `src/app/web/README.md` (one section per page: goal, design frames in
+  `designs/`, API calls, states). Any change to a page, route or module updates its README **in the
+  same task**. A task isn't done while a README describes the old behavior.
+- **Small units.** Functions under ~50 lines; new files under ~400 lines. `index.html` is the one
+  exception (the template serves one page): keep its script split into the `// ---- section`
+  blocks, one per view, and put styles in `theme.css`, never inline `style=` for anything reused.
+- **One way to do each thing.** Pure logic in `coach.ts`/`library.ts` (no I/O), I/O in `routes.ts`,
+  animation data in `figures.ts`. Reuse the existing helpers (`exerciseFor`, `el`, `figure`,
+  `App.api`) instead of writing parallel ones.
+- **No speculative code.** No options, flags, abstractions or config nobody uses today. Delete
+  dead code in the same change that makes it dead.
+- **Names over comments.** Comment the *why* (a rule, a trade-off), not the *what*.
+- **Every route has tests** in `tests/app.test.ts` (happy path, 401, ownership, 402/pro where it
+  applies) and every bug fix gets a test that fails without it.
 
 ## Commands
 
 ```bash
 pnpm install
 pnpm typecheck && pnpm test
-pnpm dev                    # http://localhost:3000, in-memory DB, stub AI
+pnpm dev                    # http://localhost:3000, in-memory DB, stub AI, any password logs in
 pnpm run deploy dev         # needs AWS credentials and the SSM secrets (see README.md)
 ```
 
 ## Status
 
-- Mockups in `designs/`: landing + app "Today" (desktop + mobile), approved. The guided training
-  session (Start, Set, Rest, Done) and the sign-up baseline (max pull-ups / push-ups) are in the
-  spec but only partly drawn in Paper (Session Start mobile done, Session Set mobile partial).
-  Finish them in Paper and get approval before coding those screens.
-- `src/app/*` is still the template's placeholder notes app: replace it with BarPath.
+- Built and approved (frames in `designs/`): landing, Today (incl. rest-day / catch-up), guided
+  session (Start, Set, Rest, Done), This week, Routines + builder, Goals (+ Today card), Exercises library, Account (incl.
+  Equipment switches).
+- Designed and approved, not coded yet: sign-up equipment step (`designs/signup-equipment-mobile.png`).
+  It ships with the sign-up baseline flow (max pull-ups / push-ups, days, minutes, goal), which still
+  needs to be drawn in Paper. Until then new users get `DEFAULT_BASELINE` (bar + floor).
+- Not built: Progress screen (removed from the nav until it's designed).
 - Body font is Inter (matches the mockups); display is Big Shoulders Display.
 
 # The app you are editing

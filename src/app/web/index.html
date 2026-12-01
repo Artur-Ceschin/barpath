@@ -17,14 +17,22 @@
     <symbol id="i-check" viewBox="0 0 18 18"><path d="M4 9.5l3 3 7-7" /></symbol>
     <symbol id="i-today" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2" /><path d="M3 8h14M7 2v4M13 2v4" /></symbol>
     <symbol id="i-week" viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" /></symbol>
-    <symbol id="i-progress" viewBox="0 0 20 20"><path d="M3 15l5-5 3 3 6-7" /></symbol>
     <symbol id="i-account" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2" /><path d="M4 17c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5" /></symbol>
     <symbol id="i-trend" viewBox="0 0 20 20"><path d="M3 14l5-5 3 3 6-6M12 6h5v5" /></symbol>
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+    <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
+    <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 6h18M6 6v13M18 6v13" /></symbol>
+    <symbol id="i-dips" viewBox="0 0 24 24"><path d="M2 9h7M15 9h7M4 9v11M20 9v11" /></symbol>
+    <symbol id="i-rings" viewBox="0 0 24 24"><path d="M8 2v9M16 2v9" /><circle cx="8" cy="15.5" r="3.5" /><circle cx="16" cy="15.5" r="3.5" /></symbol>
+    <symbol id="i-eye" viewBox="0 0 20 20"><path d="M2 10s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5S2 10 2 10z" /><circle cx="10" cy="10" r="2.5" /></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 20 20"><path d="M2 10s3-5.5 8-5.5 8 5.5 8 5.5-3 5.5-8 5.5S2 10 2 10z" /><circle cx="10" cy="10" r="2.5" /><path d="M3 17 17 3" /></symbol>
+    <symbol id="i-days" viewBox="0 0 20 20"><path d="M3 5h2M3 10h2M3 15h2M8 5h9M8 10h9M8 15h9" /></symbol>
+    <symbol id="i-routine" viewBox="0 0 20 20"><rect x="4" y="3" width="12" height="14" rx="2" /><path d="M7 7h6M7 10h6M7 13h3" /></symbol>
     <symbol id="i-play" viewBox="0 0 20 20"><path d="M6 4.5v11l9-5.5z" /></symbol>
     <symbol id="i-minus" viewBox="0 0 18 18"><path d="M4 9h10" /></symbol>
     <symbol id="i-plus" viewBox="0 0 18 18"><path d="M4 9h10M9 4v10" /></symbol>
+    <symbol id="i-star" viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.6.6-4.2 3.8 1.2 5.6L10 14.2 5 17l1.2-5.6L2 7.6 7.6 7z" /></symbol>
   </svg>
 
   <!-- ============================================================ LANDING -->
@@ -149,11 +157,18 @@
       <button type="button" class="close" id="auth-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
       <div><h2 id="auth-title">Start here</h2><p class="meta" id="auth-sub" style="margin:0">Free. No card. Your first plan is ready in seconds.</p></div>
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="200" /></div>
-      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /></div>
+      <div class="field"><label for="password">Password</label><div class="password"><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /><button type="button" class="reveal" id="password-toggle" aria-label="Show password" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg></button></div></div>
       <p class="disclaimer" id="auth-disclaimer">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
       <button type="submit" class="btn-primary-lg" id="auth-submit">Create account</button>
       <p class="meta" style="margin:0"><span id="auth-switch-label">Have an account?</span> <button type="button" class="link-button" id="auth-switch">Log in</button></p>
     </form>
+  </dialog>
+
+  <dialog id="picker" class="dialog picker" aria-labelledby="picker-title">
+    <button type="button" class="close" id="picker-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
+    <h2 id="picker-title">Add exercise</h2>
+    <div class="lib-filters" id="pk-filters" role="radiogroup" aria-label="Show chain"></div>
+    <ul class="pk-list" id="pk-list"></ul>
   </dialog>
 
   <!-- ================================================================ APP -->
@@ -163,8 +178,9 @@
         <a class="logo" href="/"><svg aria-hidden="true"><use href="#i-logo" /></svg>{{APP_NAME}}</a>
         <nav class="app-nav" aria-label="App">
           <button type="button" data-view="today" aria-current="page"><svg class="ico"><use href="#i-today" /></svg>Today</button>
-          <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-week" /></svg>This week</button>
-          <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-progress" /></svg>Progress</button>
+          <button type="button" data-view="week"><svg class="ico"><use href="#i-days" /></svg>This week</button>
+          <button type="button" data-view="routines"><svg class="ico"><use href="#i-routine" /></svg>Routines</button>
+          <button type="button" data-view="exercises"><svg class="ico"><use href="#i-week" /></svg>Exercises</button>
           <button type="button" data-view="account"><svg class="ico"><use href="#i-account" /></svg>Account</button>
         </nav>
       </div>
@@ -187,6 +203,21 @@
 
       <div class="cols">
         <div>
+          <div class="rest hidden" id="t-rest">
+            <p class="rest-lead" id="t-rest-lead"></p>
+            <ol class="week-strip" id="t-strip" aria-label="This week"></ol>
+            <div class="side-card next-card">
+              <div class="next-head">
+                <div><span class="kicker kicker-sm" id="t-next-kicker"></span><h3 class="display" id="t-next-name"></h3></div>
+                <b class="accent num" id="t-next-min"></b>
+              </div>
+              <ul class="next-list" id="t-next-list"></ul>
+            </div>
+            <div class="train-now">
+              <button type="button" class="btn btn-outline btn-block" id="t-train-now">Train now</button>
+              <p class="meta" id="t-train-note"></p>
+            </div>
+          </div>
           <ol class="ex-list" id="t-list" aria-live="polite">
             <li class="skeleton skeleton-block" style="margin-block:22px"></li>
             <li class="skeleton skeleton-block"></li>
@@ -199,6 +230,11 @@
             <h3 class="display" style="font-size:36px">Week done.</h3>
             <p id="t-weekdone-text"></p>
           </div>
+          <button type="button" class="goal-card hidden" id="t-goal">
+            <span class="goal-card-text"><span class="kicker kicker-sm" id="t-goal-kicker">Your goal</span><strong id="t-goal-name"></strong><span class="meta" id="t-goal-meta"></span></span>
+            <b class="accent num" id="t-goal-step"></b>
+            <svg class="ico"><use href="#i-arrow" /></svg>
+          </button>
         </div>
 
         <div class="aside">
@@ -215,9 +251,66 @@
       </div>
     </main>
 
+    <main class="main hidden" id="view-week">
+      <div class="today-head">
+        <div><span class="kicker" id="w-kicker"></span><h1>This week</h1></div>
+        <div class="head-stats"><div class="head-stat"><b class="accent num" id="w-done">–</b><span class="meta">done</span></div></div>
+      </div>
+      <ol class="week-days" id="w-days" aria-label="Sessions by day"></ol>
+    </main>
+
+    <main class="main hidden" id="view-goals">
+      <button type="button" class="back-link" id="g-back"><svg class="ico"><use href="#i-arrow" /></svg>Today</button>
+      <div class="today-head">
+        <div><span class="kicker" id="g-kicker">&nbsp;</span><h1>Goals</h1></div>
+      </div>
+      <div class="goals-active" id="g-active"><div class="skeleton skeleton-block"></div></div>
+      <div class="g-more-head"><span class="kicker kicker-sm">More goals</span><span class="meta" id="g-hint"></span></div>
+      <ul class="g-list" id="g-list"></ul>
+      <p class="meta g-note" id="g-note"></p>
+    </main>
+
+    <main class="main hidden" id="view-routines">
+      <div class="today-head">
+        <div><span class="kicker" id="r-kicker">&nbsp;</span><h1>Routines</h1><p class="meta r-intro">Your own workouts, built from the exercise library. They don't change your plan.</p></div>
+      </div>
+      <div class="routines" id="r-list"><div class="skeleton skeleton-block"></div></div>
+    </main>
+
+    <main class="main hidden" id="view-builder">
+      <div class="b-bar">
+        <button type="button" class="b-cancel" id="b-cancel">Cancel</button>
+        <strong id="b-title">New routine</strong>
+        <button type="button" class="b-save" id="b-save">Save</button>
+      </div>
+      <div class="field"><label for="b-name">Name</label><input id="b-name" class="b-name" maxlength="40" placeholder="Arms after work" autocomplete="off" /></div>
+      <div class="b-head"><span class="kicker kicker-sm">Exercises</span><span class="meta" id="b-count"></span></div>
+      <ol class="b-items" id="b-items"></ol>
+      <button type="button" class="b-add" id="b-add"><svg class="ico"><use href="#i-plus" /></svg>Add exercise</button>
+      <button type="button" class="b-delete hidden" id="b-delete">Delete routine</button>
+    </main>
+
+    <main class="main hidden" id="view-exercises">
+      <div class="today-head">
+        <div><span class="kicker" id="x-kicker"></span><h1>Exercises</h1></div>
+        <p class="meta lib-intro">Every link in every chain. You move one link up after two easy sessions in a row.</p>
+      </div>
+      <div class="lib-filters" id="x-filters" role="radiogroup" aria-label="Show chain"></div>
+      <div class="lib" id="x-chains"><div class="skeleton skeleton-block"></div></div>
+    </main>
+
     <main class="main hidden" id="view-account">
       <div class="today-head"><div><span class="kicker" id="a-email"></span><h1>Account</h1></div></div>
       <div class="account">
+        <div class="side-card">
+          <div class="equip-head"><span class="kicker kicker-sm">Equipment</span><span class="meta">Your progress stays when you change this.</span></div>
+          <ul class="equip" id="a-equip">
+            <li><svg class="ico" aria-hidden="true"><use href="#i-floor" /></svg><span class="equip-name">Floor and a bench</span><span class="meta">Included</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-bar" /></svg><label class="equip-name" for="eq-pullup-bar">Pull-up bar</label><input type="checkbox" role="switch" class="switch" id="eq-pullup-bar" value="pullup-bar"></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-dips" /></svg><label class="equip-name" for="eq-parallel-bars">Dip bars</label><input type="checkbox" role="switch" class="switch" id="eq-parallel-bars" value="parallel-bars"></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-rings" /></svg><label class="equip-name" for="eq-rings">Gymnastic rings<span class="meta">Swaps in ring rows, ring dips, ring curls from your next session.</span></label><input type="checkbox" role="switch" class="switch" id="eq-rings" value="rings"></li>
+          </ul>
+        </div>
         <div class="side-card">
           <span class="kicker kicker-sm">Plan</span>
           <p id="a-plan"></p>
@@ -234,8 +327,9 @@
 
     <nav class="tabbar" aria-label="App">
       <button type="button" data-view="today" aria-current="page"><svg class="ico"><use href="#i-today" /></svg>Today</button>
-      <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-week" /></svg>Week</button>
-      <button type="button" aria-disabled="true" title="Coming soon"><svg class="ico"><use href="#i-progress" /></svg>Progress</button>
+      <button type="button" data-view="week"><svg class="ico"><use href="#i-days" /></svg>Week</button>
+      <button type="button" data-view="routines"><svg class="ico"><use href="#i-routine" /></svg>Routines</button>
+      <button type="button" data-view="exercises"><svg class="ico"><use href="#i-week" /></svg>Exercises</button>
       <button type="button" data-view="account"><svg class="ico"><use href="#i-account" /></svg>Account</button>
     </nav>
   </div>
@@ -318,6 +412,15 @@
 
     // ---------------------------------------------------------------- auth
     let authMode = "signup";
+    // The eye button shows or hides the password; it always starts hidden when the dialog opens.
+    function showPassword(visible) {
+      $("password").type = visible ? "text" : "password";
+      $("password-toggle").setAttribute("aria-pressed", String(visible));
+      $("password-toggle").setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      $("password-toggle").firstElementChild.firstElementChild.setAttribute("href", visible ? "#i-eye-off" : "#i-eye");
+    }
+    $("password-toggle").onclick = () => showPassword($("password").type === "password");
+
     function openAuth(mode, note) {
       authMode = mode;
       const signup = mode === "signup";
@@ -327,6 +430,7 @@
       $("auth-switch-label").textContent = signup ? "Have an account?" : "New here?";
       $("auth-switch").textContent = signup ? "Log in" : "Create an account";
       $("password").autocomplete = signup ? "new-password" : "current-password";
+      showPassword(false);
       $("auth-disclaimer").classList.toggle("hidden", !signup);
       $("auth").showModal();
       $("email").focus();
@@ -352,15 +456,36 @@
     document.querySelectorAll("[data-checkout]").forEach((b) => (b.onclick = checkout));
 
     // ---------------------------------------------------------------- views
+    const VIEWS = ["today", "week", "routines", "builder", "goals", "exercises", "account"];
     function show(view) {
-      $("view-today").classList.toggle("hidden", view !== "today");
-      $("view-account").classList.toggle("hidden", view !== "account");
+      for (const v of VIEWS) $("view-" + v).classList.toggle("hidden", v !== view);
+      if (view === "week") renderWeek();
+      if (view === "routines") loadRoutines();
+      if (view === "goals") loadGoals();
+      if (view === "exercises") loadLibrary().then(renderLibrary).catch((e) => App.toast(e.message, "error"));
+      const nav = { builder: "routines", goals: "today" }[view] ?? view; // sub-pages light up their parent tab
       document.querySelectorAll("[data-view]").forEach((b) => {
-        if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+        if (b.dataset.view === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
       window.scrollTo(0, 0);
     }
     document.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+
+    // Equipment switches (Account). Floor is always included; the server keeps progress and caps levels.
+    const equipSwitches = () => [...document.querySelectorAll("#a-equip .switch")];
+    function renderEquipment() {
+      for (const s of equipSwitches()) s.checked = today.equipment.includes(s.value);
+    }
+    for (const s of equipSwitches()) s.onchange = async () => {
+      const equipment = ["floor", ...equipSwitches().filter((x) => x.checked).map((x) => x.value)];
+      equipSwitches().forEach((x) => (x.disabled = true));
+      try {
+        await App.api("/api/equipment", { method: "PUT", body: { equipment } });
+        await loadToday();
+        App.toast("Equipment saved. Your plan now uses it.", "success");
+      } catch (e) { s.checked = !s.checked; App.toast(e.message, "error"); }
+      finally { equipSwitches().forEach((x) => (x.disabled = false)); }
+    };
 
     $("a-logout").onclick = () => { App.auth.logout(); location.href = "/"; };
     $("a-delete").onclick = async () => {
@@ -370,65 +495,64 @@
     };
 
     // ---------------------------------------------------------------- figures
-    // Each exercise is two poses of a stick athlete (viewBox 240×180, floor at y=172).
-    // Pose = [head x,y, shoulder, elbow, hand, hip, knee, foot]. SVG <animate> morphs a → b → a;
-    // `k` is the share of the loop spent going a → b (tempo), `dur` the loop length in seconds.
-    const BAR = (y) => `M70 ${y}H178M170 ${y}V172`;
-    const HANG = [119,58, 120,72, 122,51, 124,30, 120,124, 121,148, 114,166];
-    const CHIN = [118,20, 118,40, 134,50, 124,30, 118,92, 120,124, 118,156];
-    const PUSH_UP = [186,124, 170,130, 171,150, 172,170, 100,149, 65,158, 30,168];
-    const FIGURES = {
-      "australian-row": { props: "M96 66H228M214 66V172", grip: true, a: [168,120, 150,126, 149,96, 148,66, 92,146, 63,156, 34,166], b: [162,84, 146,94, 122,80, 144,66, 90,130, 62,148, 34,166], k: 0.3, dur: 3.2, tempo: "Pull fast · 2s down" },
-      "negative-pullup": { props: BAR(30), grip: true, a: CHIN, b: HANG, k: 0.8, dur: 6, tempo: "Jump up · 5s down" },
-      "pullup": { props: BAR(30), grip: true, a: HANG, b: CHIN, k: 0.35, dur: 3, tempo: "Dead hang · chest to bar" },
-      "weighted-pullup": { props: BAR(30), grip: true, a: HANG, b: CHIN, k: 0.4, dur: 3.4, tempo: "Strict reps · full hang" },
-      "muscle-up": { props: "M60 64H190", floor: false, grip: true, a: [118,54, 118,74, 134,84, 124,64, 118,126, 120,150, 118,172], b: [121,10, 122,26, 123,45, 124,64, 124,78, 126,106, 124,134], k: 0.45, dur: 3.4, tempo: "Pull high · lean over · press" },
-      "incline-pushup": { props: "M146 130H206M152 130V172M200 130V172", grip: true, a: [166,88, 150,96, 151,113, 152,130, 90,133, 60,151, 30,170], b: [162,112, 146,118, 132,124, 152,130, 88,144, 59,157, 30,170], k: 0.55, dur: 2.6, tempo: "2s down · press up" },
-      "pushup": { a: PUSH_UP, b: [184,150, 168,156, 152,163, 172,170, 99,162, 64,165, 30,168], k: 0.55, dur: 2.6, tempo: "2s down · press up" },
-      "diamond-pushup": { a: PUSH_UP, b: [184,150, 168,156, 160,166, 172,170, 99,162, 64,165, 30,168], k: 0.55, dur: 2.8, tempo: "Elbows tight · 2s down" },
-      "pike-pushup": { a: [161,138, 150,128, 155,149, 160,170, 110,92, 85,131, 60,170], b: [166,158, 156,148, 146,160, 160,170, 110,94, 85,132, 60,170], k: 0.55, dur: 2.8, tempo: "Hips high · head forward" },
-      "wall-handstand": { props: "M206 4V172", a: [178,146, 180,128, 179,149, 178,170, 184,76, 187,50, 190,24], b: [180,146, 182,128, 180,149, 178,170, 187,76, 190,50, 193,24], k: 0.5, dur: 3, tempo: "Push tall · ribs in" },
-      "dead-bug": { a: [166,156, 150,160, 150,140, 150,118, 98,160, 92,130, 70,128], b: [166,156, 150,160, 170,150, 192,152, 98,160, 72,152, 46,160], k: 0.5, dur: 3.2, tempo: "Slow · exhale as you reach" },
-      "hollow-body-hold": { a: [160,142, 148,150, 168,144, 190,138, 100,160, 72,154, 46,146], b: [160,144, 148,152, 168,146, 190,140, 100,160, 72,156, 46,149], k: 0.5, dur: 3, tempo: "Low back down · hold" },
-      "hanging-knee-raise": { props: BAR(30), grip: true, a: HANG, b: [119,58, 120,72, 122,51, 124,30, 122,124, 146,106, 140,134], k: 0.4, dur: 2.8, tempo: "No swing · lower slow" },
-      "tuck-front-lever": { props: "M60 40H190", grip: true, a: [104,84, 120,84, 121,62, 120,40, 168,86, 140,74, 162,98], b: [104,86, 120,86, 121,63, 120,40, 168,88, 140,76, 162,100], k: 0.5, dur: 3, tempo: "Straight arms · back level" },
-    };
+    // Animations come from /api/exercises: a side-view skeleton with fixed bone lengths, solved on the
+    // server into evenly spaced frames. Each frame is 11 joints × [x, y]:
+    // 0 head, 1 shoulder, 2 elbow, 3 hand, 4 hip, 5 knee, 6 foot, then far side 7 elbow, 8 hand, 9 knee, 10 foot.
+    // Here we only turn frames into SVG paths and let <animate> step through them.
+    let LIB = {}; // exercise id → exercise (links and ring versions)
+    let CHAIN_LIST = []; // [{ chain, label, exercises }] in order
+    const loadLibrary = () => (CHAIN_LIST.length ? Promise.resolve() : App.api("/api/exercises").then((r) => {
+      CHAIN_LIST = r.chains;
+      for (const e of [...r.chains.flatMap((c) => c.exercises), ...r.variants]) LIB[e.id] = e;
+    }));
+    const tz = () => `tz=${new Date().getTimezoneOffset()}`; // so "today" is the user's weekday, not UTC's
     const NS = "http://www.w3.org/2000/svg";
     const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-    const bodyD = (p) => `M${p[2]} ${p[3]}L${p[8]} ${p[9]}L${p[10]} ${p[11]}L${p[12]} ${p[13]}`;
-    const armD = (p) => `M${p[2]} ${p[3]}L${p[4]} ${p[5]}L${p[6]} ${p[7]}`;
+    const pt = (f, j) => `${f[j * 2]} ${f[j * 2 + 1]}`;
+    const line = (...joints) => (f) => "M" + joints.map((j) => pt(f, j)).join("L");
+    const PARTS = [
+      // [class, path builder] in paint order: far limbs first (dimmer), then body, near leg, near arm.
+      ["fig-far fig-leg", line(4, 9, 10)],
+      ["fig-far fig-arm", line(1, 7, 8)],
+      ["fig-torso", line(1, 4)],
+      ["fig-leg", line(4, 5, 6)],
+      ["fig-arm", line(1, 2, 3)],
+    ];
     const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function figure(id) {
-      const f = FIGURES[id];
-      const svg = svgEl("svg", { viewBox: "0 0 240 180", class: "fig", "aria-hidden": "true" });
+      const f = LIB[id]?.figure;
+      const svg = svgEl("svg", { viewBox: `0 0 240 ${f?.h ?? 200}`, class: "fig", "aria-hidden": "true" });
       if (!f) return svg;
-      if (f.floor !== false) svg.append(svgEl("path", { d: "M8 172H232", class: "fig-floor" }));
+      if (f.floor) svg.append(svgEl("path", { d: `M8 ${f.h - 8}H232`, class: "fig-floor" }));
       if (f.props) svg.append(svgEl("path", { d: f.props, class: "fig-prop" }));
-      const animate = (el, attr, a, b) => el.append(svgEl("animate", {
-        attributeName: attr, values: `${a};${b};${a}`, keyTimes: `0;${f.k};1`, dur: `${f.dur}s`,
-        repeatCount: "indefinite", calcMode: "spline", keySplines: "0.45 0 0.55 1;0.45 0 0.55 1",
+      const moving = !still();
+      const frame = moving ? f.frames[0] : f.frames[f.still];
+      const keyTimes = f.frames.map((_, i) => +(i / (f.frames.length - 1)).toFixed(4)).join(";");
+      const animate = (el, attr, fn) => moving && el.append(svgEl("animate", {
+        attributeName: attr, values: f.frames.map(fn).join(";"), keyTimes, dur: `${f.dur}s`, repeatCount: "indefinite",
       }));
-      const pose = (p, cls, moving) => {
-        const g = svgEl("g", { class: cls });
-        const parts = [
-          [svgEl("path", { d: bodyD(p), class: "fig-torso" }), "d", bodyD],
-          [svgEl("path", { d: armD(p), class: "fig-arm" }), "d", armD],
-        ];
-        for (const [el, attr, fn] of parts) { if (moving) animate(el, attr, fn(f.a), fn(f.b)); g.append(el); }
-        const head = svgEl("circle", { cx: p[0], cy: p[1], r: 11, class: "fig-head" });
-        if (moving) { animate(head, "cx", f.a[0], f.b[0]); animate(head, "cy", f.a[1], f.b[1]); }
-        g.append(head);
-        if (f.grip) {
-          const grip = svgEl("circle", { cx: p[6], cy: p[7], r: 4.5, class: "fig-grip" });
-          if (moving) { animate(grip, "cx", f.a[6], f.b[6]); animate(grip, "cy", f.a[7], f.b[7]); }
-          g.append(grip);
-        }
-        return g;
+      const dot = (j, r, cls) => {
+        const c = svgEl("circle", { cx: frame[j * 2], cy: frame[j * 2 + 1], r, class: cls });
+        animate(c, "cx", (fr) => fr[j * 2]);
+        animate(c, "cy", (fr) => fr[j * 2 + 1]);
+        return c;
       };
-      // Reduced motion: a still frame of the end position with a faint ghost of the start (as in Paper).
-      if (still()) svg.append(pose(f.a, "fig-ghost", false), pose(f.b, "", false));
-      else svg.append(pose(f.a, "", true));
+      // Reduced motion: the key position with a faint ghost of the start position.
+      if (!moving) {
+        const ghost = svgEl("g", { class: "fig-ghost" });
+        for (const [cls, fn] of PARTS) ghost.append(svgEl("path", { d: fn(f.frames[0]), class: cls }));
+        ghost.append(svgEl("circle", { cx: f.frames[0][0], cy: f.frames[0][1], r: 11, class: "fig-head" }));
+        svg.append(ghost);
+      }
+      for (const [cls, fn] of PARTS) {
+        const path = svgEl("path", { d: fn(frame), class: cls });
+        animate(path, "d", fn);
+        svg.append(path);
+      }
+      if (f.load) svg.append(dot(4, 8, "fig-load"));
+      svg.append(dot(0, 11, "fig-head"));
+      if (f.grip) svg.append(dot(3, 4.5, "fig-grip"));
       return svg;
     }
 
@@ -462,6 +586,7 @@
         row.append(top, bars);
         return row;
       }));
+      renderGoalCard();
 
       if (!day) {
         $("t-kicker").textContent = `${short ? weekday.slice(0, 3) : weekday} · Week ${week.number}`;
@@ -476,10 +601,17 @@
         return;
       }
       $("t-weekdone").classList.add("hidden");
-      $("t-start-bar").classList.remove("hidden");
-      $("t-kicker").textContent = short
-        ? `${weekday.slice(0, 3)} · Week ${week.number}, Day ${today.dayIndex + 1}`
-        : `${weekday} · Week ${week.number}, Day ${today.dayIndex + 1} of ${week.days}`;
+      // Rest day: the next session is later this week. "Train now" (or a started session) shows it anyway.
+      const resting = today.status === "rest" && !trainNow && doneSets() === 0;
+      $("t-rest").classList.toggle("hidden", !resting);
+      $("t-list").classList.toggle("hidden", resting);
+      $("t-start-bar").classList.toggle("hidden", resting);
+      if (resting) return renderRest(weekday, short);
+      $("t-kicker").textContent = today.status === "catch-up"
+        ? `${short ? weekday.slice(0, 3) : weekday} · Catching up ${DAYS[today.due]}`
+        : short
+          ? `${weekday.slice(0, 3)} · Week ${week.number}, Day ${today.dayIndex + 1}`
+          : `${weekday} · Week ${week.number}, Day ${today.dayIndex + 1} of ${week.days}`;
       $("t-title").textContent = day.name;
       $("t-min").textContent = day.minutes;
       $("t-sets").textContent = `${doneSets()}/${totalSets()}`;
@@ -510,24 +642,479 @@
         : "Warm up first: two minutes of arm circles and scap pulls.";
     }
 
+    const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    let trainNow = false;
+    $("t-train-now").onclick = () => { trainNow = true; renderToday(); };
+
+    function renderRest(weekday, short) {
+      const { day, week, stats } = today;
+      const next = DAYS[today.due];
+      $("t-kicker").textContent = `${short ? weekday.slice(0, 3) : weekday} · Week ${week.number}`;
+      $("t-title").textContent = "Rest day";
+      $("t-sets").textContent = `${stats.thisWeek}/${week.days}`;
+      $("t-sets-label").textContent = "workouts done";
+      $("t-min").textContent = day.minutes;
+      $("t-rest-lead").replaceChildren("Muscles grow between sessions. Next one is ", el("strong", "", next), ".");
+      // Week strip: done sessions, today, the next session, later sessions, rest days.
+      const planned = new Map(today.schedule.map((d, i) => [d.weekday, { ...d, i }]));
+      $("t-strip").replaceChildren(...DAYS.map((name, wd) => {
+        const p = planned.get(wd);
+        const state = p?.done ? "done" : wd === today.due ? "next" : p ? "planned" : "off";
+        const li = el("li", `day ${state}${wd === today.weekday ? " today" : ""}`);
+        li.setAttribute("aria-label", `${name}: ${{ done: "done", next: "next session", planned: "session", off: "rest" }[state]}`);
+        const dot = el("span", "dot");
+        if (state === "done") dot.append(svgUse("i-check"));
+        li.append(el("span", "d", name[0]), dot);
+        return li;
+      }));
+      $("t-next-kicker").textContent = `${next} · Session ${today.dayIndex + 1} of ${week.days}`;
+      $("t-next-name").textContent = day.name;
+      $("t-next-min").textContent = `~${day.minutes} min`;
+      $("t-next-list").replaceChildren(...day.items.map((it) => {
+        const li = el("li");
+        const thumb = el("div", "ex-thumb");
+        thumb.append(figure(it.exerciseId));
+        li.append(thumb, el("strong", "", it.name), el("span", "meta num", `${it.sets} × ${amount(it, it.target)}`));
+        return li;
+      }));
+      $("t-train-note").textContent = `Feeling fresh? Do ${next}'s session today.`;
+    }
+
+    // ---------------------------------------------------------------- exercise library
+    const CHAIN_BLURB = {
+      pull: "Rows to muscle-up. Back and biceps.",
+      push: "Incline to handstand. Chest, shoulders, triceps.",
+      dip: "Bench dip to weighted dip. Chest and triceps.",
+      legs: "Assisted squat to pistol. Quads, glutes, balance.",
+      biceps: "Curls under a low bar to close-grip chin-ups.",
+      triceps: "Extensions on a bench, then a lower bar.",
+      core: "Dead bug to front lever. The shape behind every skill.",
+    };
+    let libFilter = "all";
+
+    function renderLibrary() {
+      const total = CHAIN_LIST.reduce((a, c) => a + c.exercises.length, 0);
+      $("x-kicker").textContent = `${total} exercises · ${CHAIN_LIST.length} chains`;
+      $("x-filters").replaceChildren(...[{ chain: "all", label: "All" }, ...CHAIN_LIST].map((c) => {
+        const b = el("button", "chip", c.label);
+        b.type = "button";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(c.chain === libFilter));
+        b.onclick = () => { libFilter = c.chain; renderLibrary(); };
+        return b;
+      }));
+      const here = Object.fromEntries((today?.chains ?? []).map((c) => [c.chain, c.step]));
+      $("x-chains").replaceChildren(...CHAIN_LIST.filter((c) => libFilter === "all" || c.chain === libFilter).map((c) => {
+        const sec = el("section", "lib-chain");
+        const head = el("div", "lib-head");
+        head.append(el("h2", "display", c.label), el("p", "meta", CHAIN_BLURB[c.chain] ?? ""), el("span", "meta", `${c.exercises.length} links`));
+        const row = el("div", "lib-row");
+        for (const e of c.exercises) {
+          const card = el("article", "lib-card" + (here[c.chain] === e.step ? " here" : ""));
+          const fig = el("div", "lib-fig");
+          fig.append(figure(e.id));
+          const body = el("div", "lib-body");
+          body.append(el("span", "lib-link", `Link ${String(e.step).padStart(2, "0")}`), el("strong", "", e.name), el("span", "meta", e.tempo));
+          const tags = el("div", "lib-tags");
+          if (here[c.chain] === e.step) tags.append(el("span", "tag tag-here", "You're here"));
+          if (e.skill) tags.append(el("span", "tag tag-pro", "Pro skill"));
+          if (e.needsBar) tags.append(el("span", "tag", "Needs a bar"));
+          if (e.needsDips) tags.append(el("span", "tag", "Needs dip bars"));
+          body.append(tags);
+          if (e.rings) body.append(el("span", "lib-rings meta", `With rings: ${LIB[e.rings].name}`));
+          card.title = e.cue;
+          card.append(fig, body);
+          row.append(card);
+        }
+        sec.append(head, row);
+        return sec;
+      }));
+    }
+
     async function loadToday() {
-      today = await App.api("/api/today");
+      [today] = await Promise.all([App.api(`/api/today?${tz()}`), loadLibrary()]);
       if (today.day) {
         const saved = today.progress?.sets;
         done = saved && saved.length === today.day.items.length ? saved : today.day.items.map(() => []);
       }
       renderToday();
+      renderEquipment();
+    }
+
+    // ---------------------------------------------------------------- this week
+    // One row per weekday from today.schedule: done, next (expanded, can start now), later, rest.
+    const fmtDate = (start, wd) =>
+      new Date(Date.parse(start) + wd * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+    function renderWeek() {
+      if (!today) return;
+      const { week, schedule } = today;
+      $("w-kicker").textContent = `Week ${week.number} · ${fmtDate(week.start, 0)} to ${fmtDate(week.start, 6)}`;
+      $("w-done").textContent = `${today.stats.thisWeek}/${week.days}`;
+      const byWeekday = new Map(schedule.map((d, i) => [d.weekday, { ...d, i }]));
+      $("w-days").replaceChildren(...DAYS.map((name, wd) => weekRow(name, wd, byWeekday.get(wd))));
+    }
+
+    function weekRow(name, wd, s) {
+      const next = s && !s.done && s.i === today.dayIndex;
+      const state = !s ? "off" : s.done ? "done" : next ? "next" : "planned";
+      const li = el("li", `wday ${state}`);
+      const head = el("div", "wday-head");
+      const mark = el("span", "wday-mark");
+      if (s?.done) mark.append(svgUse("i-check"));
+      const info = el("div", "wday-info");
+      if (next) info.append(el("span", "wday-kicker", "Next session"));
+      if (!s) info.append(el("span", "meta", "Rest day"));
+      else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`), el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
+      head.append(el("span", "wday-name", name.slice(0, 3)), mark, info);
+      if (wd === today.weekday) head.append(el("span", "pill", "Today"));
+      li.append(head);
+      if (!s || s.done) return li;
+
+      const list = el("ul", "wday-list");
+      for (const it of s.items) {
+        const row = el("li");
+        row.append(el("span", "", it.name), el("span", "meta num", `${it.sets} × ${amount(it, it.target)}`));
+        list.append(row);
+      }
+      if (!next) {
+        const more = el("details", "wday-more");
+        more.append(el("summary", "", "Show exercises"), list);
+        li.append(more);
+        return li;
+      }
+      const due = today.status === "today" || today.status === "catch-up";
+      const start = el("button", due ? "btn-primary-lg" : "btn btn-outline btn-block", due ? "Start workout" : "Train now");
+      start.type = "button";
+      start.onclick = () => { trainNow = true; show("today"); renderToday(); openSession(planRun()); };
+      li.append(list, start);
+      return li;
+    }
+
+    // ---------------------------------------------------------------- routines
+    // The user's own workouts. Free: 1 routine, no skills (the server answers 402 past that).
+    let ROUTINES = null; // { routines, limit }
+    async function loadRoutines() {
+      try {
+        [ROUTINES] = await Promise.all([App.api("/api/routines"), loadLibrary()]);
+        renderRoutines();
+      } catch (e) { App.toast(e.message, "error"); }
+    }
+
+    function renderRoutines() {
+      const { routines, limit } = ROUTINES;
+      const n = routines.length;
+      $("r-kicker").textContent = limit ? `${n} of ${limit} on Free` : `${n} routine${n === 1 ? "" : "s"}`;
+      const full = limit !== null && n >= limit;
+      $("r-list").replaceChildren(...routines.map(routineCard), full ? proRoutineCard() : newRoutineCard(n === 0));
+    }
+
+    function routineCard(r) {
+      const card = el("article", "side-card r-card");
+      const head = el("div", "r-head");
+      const title = el("div");
+      const sets = r.items.reduce((a, it) => a + it.sets, 0);
+      title.append(el("h3", "display", r.name), el("span", "meta", `${r.items.length} exercise${r.items.length === 1 ? "" : "s"} · ${sets} sets · ~${r.minutes} min`));
+      const edit = el("button", "r-edit", "Edit");
+      edit.type = "button";
+      edit.onclick = () => openBuilder(r);
+      head.append(title, edit);
+      const list = el("ul", "wday-list");
+      for (const it of r.items) {
+        const row = el("li");
+        row.append(el("span", "", it.name), el("span", "meta num", `${it.sets} × ${amount(it, it.target)}`));
+        list.append(row);
+      }
+      const start = el("button", "btn-primary-lg");
+      start.type = "button";
+      start.append(svgUse("i-play", "ico ico-fill"), "Start routine");
+      start.onclick = () => openSession(routineRun(r));
+      card.append(head, list, start);
+      return card;
+    }
+
+    function newRoutineCard(empty) {
+      const b = el("button", "r-new");
+      b.type = "button";
+      const top = el("span", "r-new-top");
+      top.append(svgUse("i-plus", "ico"), el("strong", "", "New routine"));
+      b.append(top);
+      if (empty) b.append(el("span", "meta", "Pick exercises from the library, set sets and reps, and run it like any workout."));
+      b.onclick = () => openBuilder(null);
+      return b;
+    }
+
+    function proRoutineCard() {
+      const card = el("div", "r-new locked");
+      const top = el("span", "r-new-top");
+      top.append(svgUse("i-plus", "ico"), el("strong", "", "New routine"), el("span", "tag tag-pro", "Pro"));
+      const go = el("button", "r-pro", "Go Pro — {{PRICE}}/mo →");
+      go.type = "button";
+      go.onclick = checkout;
+      card.append(top, el("p", "meta", "Free includes one routine. Pro gives you as many as you want, plus muscle-up, front lever, handstand and pistol squat in them."), go);
+      return card;
+    }
+
+    // ---------------------------------------------------------------- routine builder
+    const MAX_ROUTINE_ITEMS = 12;
+    let B = null; // the routine being edited: { id, items: [{ exerciseId, sets, target }] }
+
+    function openBuilder(r) {
+      B = { id: r?.id ?? null, items: (r?.items ?? []).map(({ exerciseId, sets, target }) => ({ exerciseId, sets, target })) };
+      $("b-title").textContent = r ? "Edit routine" : "New routine";
+      $("b-name").value = r?.name ?? "";
+      $("b-delete").classList.toggle("hidden", !r);
+      show("builder");
+      renderBuilder();
+      if (!r) $("b-name").focus();
+    }
+
+    function renderBuilder() {
+      $("b-count").textContent = `${B.items.length} of ${MAX_ROUTINE_ITEMS}`;
+      $("b-add").disabled = B.items.length >= MAX_ROUTINE_ITEMS;
+      $("b-items").replaceChildren(...B.items.map(builderItem));
+      if (!B.items.length) $("b-items").append(el("li", "b-empty meta", "Add your first exercise. Mix any chains you like."));
+    }
+
+    function builderItem(it, i) {
+      const ex = LIB[it.exerciseId];
+      const li = el("li", "b-item");
+      const top = el("div", "b-top");
+      const thumb = el("div", "ex-thumb");
+      thumb.append(figure(ex.id));
+      const info = el("div", "b-info");
+      info.append(el("strong", "", ex.name), el("span", "meta", `${chainLabel(ex.chain)} · rest ${ex.rest}s`));
+      const remove = el("button", "icon-btn");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Remove ${ex.name}`);
+      remove.append(svgUse("i-close", "ico"));
+      remove.onclick = () => { B.items.splice(i, 1); renderBuilder(); };
+      top.append(thumb, info, remove);
+      const steps = el("div", "b-steps");
+      const secs = ex.unit === "s";
+      steps.append(stepper(it, "sets", 1, 10, 1, "sets"), stepper(it, "target", secs ? 5 : 1, secs ? 300 : 100, secs ? 5 : 1, secs ? "sec" : "reps"));
+      li.append(top, steps);
+      return li;
+    }
+
+    function stepper(it, key, min, max, by, label) {
+      const box = el("div", "stepper");
+      const minus = el("button", "", "−");
+      const plus = el("button", "", "+");
+      minus.type = plus.type = "button";
+      minus.setAttribute("aria-label", `Fewer ${label}`);
+      plus.setAttribute("aria-label", `More ${label}`);
+      const value = el("b", "num");
+      const shown = el("span", "stepper-value");
+      shown.append(value, ` ${label}`);
+      const set = (v) => {
+        it[key] = Math.max(min, Math.min(max, v));
+        value.textContent = it[key];
+        minus.disabled = it[key] <= min;
+        plus.disabled = it[key] >= max;
+      };
+      minus.onclick = () => set(it[key] - by);
+      plus.onclick = () => set(it[key] + by);
+      set(it[key]);
+      box.append(minus, shown, plus);
+      return box;
+    }
+
+    const chainLabel = (chain) => CHAIN_LIST.find((c) => c.chain === chain)?.label ?? chain;
+    const routineUrl = () => `/api/routines/${encodeURIComponent(B.id)}`;
+
+    $("b-cancel").onclick = () => show("routines");
+    $("b-add").onclick = () => openPicker();
+    $("b-save").onclick = async () => {
+      const name = $("b-name").value.trim();
+      if (!name) { App.toast("Give the routine a name.", "error"); return $("b-name").focus(); }
+      if (!B.items.length) return App.toast("Add at least one exercise.", "error");
+      try {
+        await App.api(B.id ? routineUrl() : "/api/routines", { method: B.id ? "PUT" : "POST", body: { name, items: B.items } });
+        App.toast("Routine saved.", "success");
+        show("routines");
+      } catch (e) { App.toast(e.message, "error"); }
+    };
+    $("b-delete").onclick = async () => {
+      if (!confirm(`Delete "${$("b-name").value}"? Workouts you already logged stay.`)) return;
+      try { await App.api(routineUrl(), { method: "DELETE" }); show("routines"); }
+      catch (e) { App.toast(e.message, "error"); }
+    };
+
+    // Exercise picker (dialog): every link and ring version, filterable by chain. Skills are Pro.
+    let pickFilter = "all";
+    function openPicker() {
+      pickFilter = "all";
+      renderPicker();
+      $("picker").showModal();
+    }
+
+    function renderPicker() {
+      $("pk-filters").replaceChildren(...[{ chain: "all", label: "All" }, ...CHAIN_LIST].map((c) => {
+        const b = el("button", "chip", c.label);
+        b.type = "button";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(c.chain === pickFilter));
+        b.onclick = () => { pickFilter = c.chain; renderPicker(); };
+        return b;
+      }));
+      const shown = CHAIN_LIST.filter((c) => pickFilter === "all" || c.chain === pickFilter)
+        .flatMap((c) => c.exercises.flatMap((e) => (e.rings ? [e, LIB[e.rings]] : [e])));
+      $("pk-list").replaceChildren(...shown.map(pickRow));
+    }
+
+    function pickRow(e) {
+      const li = el("li", "pk-row");
+      const thumb = el("div", "ex-thumb");
+      thumb.append(figure(e.id));
+      const info = el("div", "b-info");
+      info.append(el("strong", "", e.name), el("span", "meta", `${chainLabel(e.chain)} · ${e.tempo}`));
+      const locked = e.skill && me.plan !== "pro";
+      const add = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : "Add");
+      add.type = "button";
+      add.setAttribute("aria-label", locked ? `${e.name} is a Pro skill. Go Pro` : `Add ${e.name}`);
+      add.onclick = locked ? checkout : () => {
+        B.items.push({ exerciseId: e.id, sets: 3, target: e.base });
+        $("picker").close();
+        renderBuilder();
+      };
+      li.append(thumb, info, add);
+      return li;
+    }
+    $("picker-close").onclick = () => $("picker").close();
+
+    // ---------------------------------------------------------------- goals
+    // A target link in a chain (first pull-up…). Progress comes from the plan's levels and logged sets.
+    // Free: one goal, no skills; Pro: up to three (the server answers 402 past that).
+    function renderGoalCard() {
+      const g = today.goal;
+      $("t-goal").classList.remove("hidden");
+      $("t-goal-kicker").textContent = g?.reached ? "Goal reached" : g ? "Your goal" : "Set a goal";
+      $("t-goal-name").textContent = g ? g.name : "First pull-up, 10 push-ups…";
+      $("t-goal-meta").textContent = !g ? "Pick one. Your plan already trains it." : g.reached ? "Pick the next one" : `${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`;
+      $("t-goal-step").textContent = g ? `${g.step}/${g.of}` : "";
+    }
+    $("t-goal").onclick = () => show("goals");
+    $("g-back").onclick = () => show("today");
+
+    let GOALS = null; // { goals, active, limit }
+    async function loadGoals() {
+      try { GOALS = await App.api(`/api/goals?${tz()}`); renderGoals(); }
+      catch (e) { App.toast(e.message, "error"); }
+    }
+
+    function renderGoals() {
+      const { goals, active, limit } = GOALS;
+      const pro = me.plan === "pro";
+      $("g-kicker").textContent = `${active.length} of ${limit} active${pro ? "" : " on Free"}`;
+      const mine = active.map((id) => goals.find((g) => g.id === id));
+      $("g-active").replaceChildren(...(mine.length ? mine.map(goalCard) : [noGoalCard()]));
+      $("g-hint").textContent = pro ? (active.length < limit ? "Tap to add" : `${limit} of ${limit} active`) : active.length ? "Tap to switch" : "Tap to pick";
+      $("g-list").replaceChildren(...goals.filter((g) => !active.includes(g.id)).map(goalRow));
+      $("g-note").textContent = pro ? "Pro: up to three goals at a time, skills included." : "Free: one goal at a time. Pro: up to three, including muscle-up, front lever, handstand and pistol squat. {{PRICE}}/mo.";
+    }
+
+    function noGoalCard() {
+      const card = el("div", "side-card goal-empty");
+      card.append(el("h3", "display", "Pick a goal"), el("p", "meta", "Choose one below. Every session of your plan moves you toward it, so there's nothing extra to log."));
+      return card;
+    }
+
+    function goalCard(g) {
+      const card = el("article", "goal-active" + (g.reached ? " reached" : ""));
+      const head = el("div", "goal-head");
+      const title = el("div");
+      title.append(el("span", "wday-kicker", g.reached ? "Goal reached" : "Your goal"), el("h3", "display", g.name),
+        el("span", "meta", g.reached ? `${g.chainLabel} · done` : `${g.chainLabel} chain · ${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`));
+      const count = el("div", "goal-count");
+      count.append(el("b", "num", `${g.step}/${g.of}`), el("span", "meta", "links"));
+      head.append(title, count);
+      const ladder = el("ol", "ladder");
+      ladder.append(...g.ladder.map((l) => ladderRow(l, g)));
+      card.append(head, ladder);
+      if (g.needs) card.append(el("p", "meta", `${g.needs} Add it in Account.`));
+      else card.append(el("p", "meta", g.reached ? "Nice work. Pick your next goal below." : `Your weekly plan already trains this. Every ${g.chainLabel.toLowerCase()} session counts.`));
+      if (me.plan === "pro" || g.reached) {
+        const remove = el("button", "r-edit goal-remove", g.reached ? "Clear" : "Remove");
+        remove.type = "button";
+        remove.onclick = () => saveGoals(GOALS.active.filter((id) => id !== g.id));
+        card.append(remove);
+      }
+      return card;
+    }
+
+    function ladderRow(l, g) {
+      const li = el("li", `rung ${l.state}`);
+      const mark = el("span", "rung-mark");
+      if (l.state === "done") mark.append(svgUse("i-check"));
+      if (l.state === "goal") mark.append(svgUse("i-star", "ico-fill"));
+      const text = el("span", "rung-text");
+      text.append(el("span", "rung-name", l.name));
+      if (l.state === "current" && g.current) {
+        const unit = g.current.unit === "s" ? "s" : " reps";
+        const left = g.current.easyLeft;
+        text.append(el("span", "meta", `You're here · ${g.current.target}${unit} per set · ${left} easy session${left === 1 ? "" : "s"} to move up`));
+      }
+      li.append(mark, text);
+      if (l.state === "done") li.append(el("span", "meta", "Done"));
+      if (l.state === "goal") li.append(el("span", "rung-goal", "Goal"));
+      return li;
+    }
+
+    function goalRow(g) {
+      const li = el("li", "g-row");
+      const info = el("div", "b-info");
+      const name = el("div", "g-name");
+      name.append(el("strong", "", g.name));
+      const locked = g.skill && me.plan !== "pro";
+      if (locked) name.append(el("span", "tag tag-pro", "Pro"));
+      info.append(name, el("span", "meta", g.needs ? `${g.needs} Add it in Account.` : g.reached ? `${g.chainLabel} · reached` : `${g.chainLabel} · ${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`));
+      const { active, limit } = GOALS;
+      const adds = me.plan === "pro" && active.length < limit;
+      const b = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : adds ? "Add" : "Switch");
+      b.type = "button";
+      b.disabled = Boolean(g.needs) || (me.plan === "pro" && !adds);
+      b.setAttribute("aria-label", locked ? `${g.name} is a Pro goal. Go Pro` : `${adds ? "Add" : "Switch to"} ${g.name}`);
+      b.onclick = locked ? checkout : () => saveGoals(adds ? [...active, g.id] : [g.id]);
+      li.append(info, b);
+      return li;
+    }
+
+    async function saveGoals(active) {
+      try {
+        GOALS = await App.api(`/api/goals?${tz()}`, { method: "PUT", body: { active } });
+        renderGoals();
+        loadToday().catch(() => {}); // refresh the Today card
+      } catch (e) { App.toast(e.message, "error"); }
     }
 
     // ---------------------------------------------------------------- session
-    // S.phase: "set" → (Set done) → "rest" → … → "done". Progress is saved to DynamoDB after every set.
+    // S.phase: "set" → (Set done) → "rest" → … → "done". S.run is what's being played: today's plan
+    // (progress saved after every set, can resume later) or a custom routine (saved only at the end).
     let S = null;
-    const items = () => today.day.items;
-    const nextIndex = () => items().findIndex((it, i) => done[i].length < it.sets);
+    const items = () => S.run.items;
+    const runDone = () => S.run.done.reduce((a, d) => a + d.length, 0);
+    const runTotal = () => items().reduce((a, it) => a + it.sets, 0);
+    const nextIndex = () => items().findIndex((it, i) => S.run.done[i].length < it.sets);
 
-    function openSession() {
-      const startedAt = today.progress ? Date.parse(today.progress.startedAt) : Date.now();
-      S = { startedAt, value: 0, restLeft: 0, restTotal: 0, effort: "ok", saved: false, tick: null };
+    const planRun = () => ({
+      items: today.day.items, done,
+      startedAt: today.progress ? Date.parse(today.progress.startedAt) : Date.now(),
+      kicker: `${today.day.name} · Week ${today.week.number}, Day ${today.dayIndex + 1}`,
+      back: "Back to Today",
+      save: (body) => App.api(`/api/workouts?${tz()}`, { body: { day: today.dayIndex, ...body } }),
+      saveProgress: () => App.api(`/api/session?${tz()}`, { method: "PUT", body: { day: today.dayIndex, sets: done } })
+        .then((r) => { if (S) S.startedAt = Date.parse(r.startedAt); }),
+    });
+    const routineRun = (r) => ({
+      items: r.items, done: r.items.map(() => []), startedAt: Date.now(),
+      kicker: `Routine · ${r.name}`,
+      back: "Back to Routines",
+      save: (body) => App.api(`/api/routines/${encodeURIComponent(r.id)}/workouts?${tz()}`, { body }),
+    });
+
+    function openSession(run) {
+      S = { run, startedAt: run.startedAt, value: 0, restLeft: 0, restTotal: 0, effort: "ok", saved: false, tick: null };
       document.body.classList.add("in-session");
       $("session").classList.remove("hidden");
       S.tick = setInterval(tick, 1000);
@@ -548,10 +1135,10 @@
     function showPhase(phase) {
       for (const p of ["set", "rest", "done"]) $("ph-" + p).classList.toggle("hidden", p !== phase);
       S.phase = phase;
-      $("s-count").textContent = `${doneSets()}/${totalSets()}`;
+      $("s-count").textContent = `${runDone()}/${runTotal()}`;
       // One segment per set: done (primary), current (text), upcoming (dim).
       const segs = [];
-      for (let n = 0; n < totalSets(); n++) segs.push(el("i", n < doneSets() ? "on" : n === doneSets() && phase === "set" ? "now" : ""));
+      for (let n = 0; n < runTotal(); n++) segs.push(el("i", n < runDone() ? "on" : n === runDone() && phase === "set" ? "now" : ""));
       $("s-progress").replaceChildren(...segs);
     }
 
@@ -569,8 +1156,8 @@
     function showSet() {
       const i = nextIndex();
       const it = items()[i];
-      const s = done[i].length;
-      const last = done[i][s - 1];
+      const s = S.run.done[i].length;
+      const last = S.run.done[i][s - 1];
       S.value = last ?? it.target;
       showPhase("set");
       $("ps-kicker").textContent = `Exercise ${i + 1} of ${items().length} · Set ${s + 1} of ${it.sets}`;
@@ -580,7 +1167,7 @@
       $("ps-last").textContent = last != null ? `Last set: ${amount(it, last)}` : "per set";
       $("ps-log-label").textContent = it.unit === "s" ? "Seconds held" : "Reps done";
       $("ps-cue").textContent = it.cue;
-      $("ps-tempo").textContent = FIGURES[it.exerciseId]?.tempo ?? "";
+      $("ps-tempo").textContent = LIB[it.exerciseId]?.tempo ?? "";
       $("ps-fig").replaceChildren($("ps-tempo"), figure(it.exerciseId));
       renderValue();
       $("ps-done").focus();
@@ -596,7 +1183,7 @@
     function setDone() {
       const i = nextIndex();
       const it = items()[i];
-      done[i].push(S.value);
+      S.run.done[i].push(S.value);
       saveProgress();
       if (nextIndex() === -1) return showDone();
       S.restTotal = S.restLeft = it.rest;
@@ -604,9 +1191,7 @@
     }
 
     function saveProgress() {
-      App.api("/api/session", { method: "PUT", body: { day: today.dayIndex, sets: done } })
-        .then((r) => { if (S) S.startedAt = Date.parse(r.startedAt); })
-        .catch((e) => App.toast(e.status ? e.message : "Offline. Your sets are kept on this screen.", "error"));
+      S.run.saveProgress?.().catch((e) => App.toast(e.status ? e.message : "Offline. Your sets are kept on this screen.", "error"));
     }
 
     function showRest() {
@@ -616,17 +1201,17 @@
       $("pr-left").textContent = clock(S.restLeft);
       $("pr-bar").style.width = "0%";
       $("pr-name").textContent = it.name;
-      $("pr-info").textContent = `Set ${done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${it.target}s hold` : `${it.target} reps`}`;
+      $("pr-info").textContent = `Set ${S.run.done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${it.target}s hold` : `${it.target} reps`}`;
       $("pr-thumb").replaceChildren(figure(it.exerciseId));
       $("pr-skip").focus();
     }
 
     function showDone() {
       showPhase("done");
-      const sum = (unit) => items().reduce((a, it, i) => a + (it.unit === unit ? done[i].reduce((x, y) => x + y, 0) : 0), 0);
+      const sum = (unit) => items().reduce((a, it, i) => a + (it.unit === unit ? S.run.done[i].reduce((x, y) => x + y, 0) : 0), 0);
       const held = sum("s");
-      $("pd-kicker").textContent = `${today.day.name} · Week ${today.week.number}, Day ${today.dayIndex + 1}`;
-      $("pd-sets").textContent = doneSets();
+      $("pd-kicker").textContent = S.run.kicker;
+      $("pd-sets").textContent = runDone();
       $("pd-reps").textContent = sum("reps");
       $("pd-reps-label").textContent = held ? `reps + ${held}s held` : "reps";
       $("pd-time").textContent = clock(Math.floor((Date.now() - S.startedAt) / 1000));
@@ -646,15 +1231,15 @@
       const btn = $("pd-save");
       btn.setAttribute("aria-busy", "true");
       try {
-        const r = await App.api("/api/workouts", { body: {
-          day: today.dayIndex, sets: done, effort: S.effort,
+        const r = await S.run.save({
+          sets: S.run.done, effort: S.effort,
           durationSec: Math.min(6 * 3600, Math.floor((Date.now() - S.startedAt) / 1000)),
-        } });
+        });
         S.saved = true;
         clearInterval(S.tick);
         $("pd-next-list").replaceChildren(...r.next.map((n) => el("li", "", n)));
         $("pd-next").classList.toggle("hidden", !r.next.length);
-        btn.textContent = "Back to Today";
+        btn.textContent = S.run.back;
         App.toast("Saved. Good work.", "success");
       } catch (e) {
         App.toast(e.message, "error");
@@ -662,7 +1247,7 @@
       } finally { btn.removeAttribute("aria-busy"); }
     }
 
-    $("t-start").onclick = openSession;
+    $("t-start").onclick = () => openSession(planRun());
     $("s-close").onclick = () => (S?.saved ? (closeSession(), loadToday()) : closeSession());
     $("ps-minus").onclick = () => step(-1);
     $("ps-plus").onclick = () => step(1);

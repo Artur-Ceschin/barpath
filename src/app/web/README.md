@@ -1,0 +1,98 @@
+# src/app/web — BarPath pages
+
+One HTML page (`index.html`) holds the landing and the logged-in app; `theme.css` holds the brand
+tokens and every app style. Approved designs are in `/designs` (Paper file "Scratchpad").
+**Update the page's section here in the same change whenever you touch that page.**
+
+Shared pieces in the script: `$`/`el`/`svgUse` (DOM via `textContent`, never `innerHTML` with
+data), `figure(id)` (animated SVG from the server's frames), `loadLibrary()` (fetches
+`/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views).
+Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bunny.net`.
+
+---
+
+## Landing (`#landing`)
+
+- **Goal:** convince a beginner who can't do a pull-up yet that BarPath gets them there; one action: sign up.
+- **Design:** `designs/landing-desktop.png`, `designs/landing-mobile.png` (+ `.jsx`).
+- **Sections:** hero with a live mock of Today, progression chains, how it works, pricing (Free vs Pro, real price), FAQ.
+- **API:** `App.auth` (sign-up / log-in dialog), `App.checkout()` for Pro.
+- **Sign-up / log-in dialog:** email + password; the eye button shows or hides the password (starts hidden every time the dialog opens).
+
+## Today (`#view-today`)
+
+- **Goal:** show exactly what to do today and start it in one tap.
+- **Design:** `designs/app-today-desktop.png`, `designs/app-today-mobile.png`, rest day: `designs/app-today-rest-mobile.png`.
+- **API:** `GET /api/today?tz=` (+ `GET /api/exercises` for figures).
+- **States** (from `today.status`):
+  - `today` — the session's exercises with figures, sets done so far, Start / Resume workout.
+  - `catch-up` — same list; kicker says "Catching up <weekday>".
+  - `rest` — "Rest day", week strip (done / today / next / later / rest), card with the next
+    session, secondary "Train now" which shows the session today. A started session skips this.
+  - `done` (no `day`) — "Week done." empty state.
+- **Side:** week streak bars and "Your chains" (current link per chain). Free users see the Pro upsell.
+- **Goal card** (end of the main column, `#t-goal`): first active goal with `step/of` and links to go,
+  or "Set a goal". Opens Goals.
+
+## This week (`#view-week`)
+
+- **Goal:** see the whole week at a glance and know what's next.
+- **Design:** `designs/app-week-mobile.png`.
+- **API:** none of its own; renders `today.schedule` from `GET /api/today`.
+- **Rows** (one per weekday): done (check), next session (highlighted card with exercises and
+  "Start workout" when due, "Train now" when it's later in the week; both open the guided session),
+  later session (collapsed, "Show exercises"), rest day. Today gets a "Today" pill.
+
+## Routines (`#view-routines`) and builder (`#view-builder`)
+
+- **Goal:** the user's own workouts from the library, run in the guided session. They never change plan levels.
+- **Design:** `designs/app-routines-mobile.png`, `designs/app-routine-builder-mobile.png`.
+- **API:** `GET /api/routines`, `POST /api/routines`, `PUT/DELETE /api/routines/:id`,
+  `POST /api/routines/:id/workouts?tz=` (when a routine session is saved).
+- **List:** one card per routine (exercises, sets × target, ~minutes, Edit, "Start routine").
+  Below: "New routine", or on Free with 1 routine a locked card with the price and `App.checkout()`.
+- **Builder:** name, exercises with a sets stepper and a reps/seconds stepper (max 12 exercises),
+  remove, "Add exercise" (picker dialog `#picker`: chain chips, every link + ring version; skills show
+  "Pro" for Free users and open checkout), Save, Delete (with confirm).
+
+## Goals (`#view-goals`, opened from the Today card; the Today tab stays lit)
+
+- **Goal:** a concrete target (first pull-up, 10 push-ups…) and how far the user is, with nothing extra to log.
+- **Design:** `designs/app-goals-mobile.png`.
+- **API:** `GET /api/goals?tz=`, `PUT /api/goals?tz=` (then Today reloads for its card).
+- **Active card:** name, `step/of` links, the ladder (done ✓, "You're here" with target and easy sessions
+  left, next, goal ★), a note; "Goal reached" when done. Pro (or a reached goal) shows Remove/Clear.
+- **More goals:** every other goal. Free: "Switch" (replaces), skill goals show Pro and open checkout.
+  Pro: "Add" up to 3. Goals the equipment can't reach are disabled with what's missing.
+
+## Guided session (`#session`, full-screen dialog)
+
+- **Goal:** one step at a time so the user never has to think during a workout.
+- **Design:** `designs/session-start-mobile.png`, `session-set-*.png`, `session-rest-mobile.png`, `session-done-mobile.png`.
+- **Phases:** Set (exercise figure, set X of Y, big target, cue, reps stepper, Set done) → Rest
+  (countdown, +15s, Skip, what's next) → Done (summary, effort easy / ok / hard, what changes next time).
+- **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume
+  the same day, `POST /api/workouts?tz=` on finish) or a routine (`routineRun`: saved only at the end).
+
+## Exercises (`#view-exercises`)
+
+- **Goal:** show every link of every chain so users see where they are and what's next.
+- **Design:** `designs/app-exercises-desktop.png` (cards per chain), `designs/app-exercises-mobile.png` (rows).
+- **API:** `GET /api/exercises` (chains + ring versions); "You're here" comes from `today.chains`.
+- **Details:** chain filter chips (All + 7 chains); tags "You're here", "Pro skill", "Needs a bar",
+  "Needs dip bars"; "With rings: …" when a link has a ring version.
+
+## Account (`#view-account`)
+
+- **Goal:** equipment, plan and data controls in one place.
+- **Design:** `designs/app-account-desktop.png`.
+- **Equipment:** switches for pull-up bar, dip bars, gymnastic rings (floor always included). A
+  change calls `PUT /api/equipment`, reloads Today and keeps progress.
+- **Plan:** Free/Pro text and `App.checkout()`.
+- **Your data:** privacy note, Log out, Delete my account (`DELETE /api/auth/me`, with confirm).
+
+## Not built yet
+
+- **Sign-up baseline** (max pull-ups / push-ups, equipment, days, minutes, goal). The equipment step
+  is approved: `designs/signup-equipment-mobile.png`; the rest still needs a Paper draft.
+- **Progress** (not in the nav yet).

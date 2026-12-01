@@ -4,21 +4,43 @@ import { createServer } from "node:http";
 
 process.env.JWT_SECRET ??= "dev-secret";
 process.env.ADMIN_TOKEN ??= "dev-admin";
+process.env.APP_NAME ??= "BarPath";
+process.env.PRICE_CENTS ??= "1299"; // $12.99/month, from SPEC.md
+process.env.PRICE_CURRENCY ??= "usd";
 execSync("node build.mjs", { stdio: "inherit" });
 const { handler } = await import(`./dist/handler.mjs?t=${Date.now()}`);
+
+type Out = { statusCode: number; headers: Record<string, string>; body: string };
+const call = (method: string, url: URL, headers: object, body: string): Promise<Out> =>
+  handler({
+    rawPath: url.pathname,
+    queryStringParameters: Object.fromEntries(url.searchParams),
+    headers,
+    body,
+    isBase64Encoded: false,
+    requestContext: { http: { method } },
+  });
+
+// Local only (this file is never deployed): any password works, and logging in with an email that
+// doesn't exist yet creates it, since the in-memory DB empties on every restart.
+const DEV_PASSWORD = "local-dev-password";
+async function devAuth(url: URL, headers: object, raw: string): Promise<Out> {
+  let body: { email?: string; password?: string };
+  try { body = JSON.parse(raw); } catch { return call("POST", url, headers, raw); }
+  const fixed = JSON.stringify({ ...body, password: DEV_PASSWORD });
+  const out = await call("POST", url, headers, fixed);
+  if (url.pathname === "/api/auth/login" && out.statusCode === 401) return call("POST", new URL("/api/auth/signup", url), headers, fixed);
+  if (url.pathname === "/api/auth/signup" && out.statusCode === 409) return call("POST", new URL("/api/auth/login", url), headers, fixed);
+  return out;
+}
 
 createServer(async (req, res) => {
   const chunks: Buffer[] = [];
   for await (const c of req) chunks.push(c as Buffer);
   const url = new URL(req.url ?? "/", "http://localhost");
-  const out = await handler({
-    rawPath: url.pathname,
-    queryStringParameters: Object.fromEntries(url.searchParams),
-    headers: req.headers,
-    body: Buffer.concat(chunks).toString(),
-    isBase64Encoded: false,
-    requestContext: { http: { method: req.method } },
-  });
+  const body = Buffer.concat(chunks).toString();
+  const isAuth = req.method === "POST" && (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/signup");
+  const out = isAuth ? await devAuth(url, req.headers, body) : await call(req.method ?? "GET", url, req.headers, body);
   res.writeHead(out.statusCode, out.headers);
   res.end(out.body);
-}).listen(3000, () => console.log("dev server on http://localhost:3000"));
+}).listen(3000, () => console.log("dev server on http://localhost:3000 (any password works locally)"));

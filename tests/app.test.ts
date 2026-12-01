@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setPlan } from "../src/core/auth.js";
 import { db } from "../src/core/db.js";
-import { progress, rulePlan, startingLevels, streak, validateAiPlan, weekStart, addWeeks, DEFAULT_BASELINE } from "../src/app/coach.js";
+import {
+  capLevels, exerciseFor, maxStep, progress, rulePlan, sessionStatus, startingLevels, streak, tier, validateAiPlan, weekStart, withAllChains, addWeeks, DEFAULT_BASELINE,
+} from "../src/app/coach.js";
+import { figureFor } from "../src/app/figures.js";
+import { LIBRARY } from "../src/app/library.js";
 import { call, resetDb, signup } from "./helpers.js";
 
 beforeEach(resetDb);
@@ -56,24 +60,38 @@ describe("today", () => {
     const r = await call("GET", "/api/today", { token });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ plan: "free", assumedBaseline: true, dayIndex: 0, week: { number: 1, days: 3 } });
-    expect(r.body.day.name).toBe("Pull day");
-    expect(r.body.day.items[0]).toMatchObject({ exerciseId: "australian-row", sets: 4, target: 8, unit: "reps" });
-    expect(r.body.chains.map((c: any) => c.step)).toEqual([1, 1, 1]);
+    expect(r.body.tier).toBe("beginner");
+    expect(r.body.day.name).toBe("Full body");
+    // Beginners: full body every session, pull + push + legs.
+    expect(r.body.day.items.map((i: any) => i.exerciseId)).toEqual(["australian-row", "incline-pushup", "bench-dip", "assisted-squat", "bodyweight-curl"]);
+    expect(r.body.day.items[0]).toMatchObject({ sets: 3, target: 8, unit: "reps", role: "main" });
+    expect(r.body.chains.map((c: any) => c.step)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(r.body.schedule.map((d: any) => d.weekday)).toEqual([0, 2, 4]); // Mon, Wed, Fri
     expect(r.body.stats).toMatchObject({ streak: 0, total: 0, lastWeeks: [false, false, false, false] });
   });
 
-  it("uses the AI plan but drops exercises outside the library", async () => {
-    process.env.AI_STUB_RESPONSE = JSON.stringify({
-      days: [
-        { exercises: [{ id: "australian-row", sets: 9 }, { id: "burpee", sets: 3 }] },
-        { exercises: [{ id: "incline-pushup", sets: 3 }, { id: "dead-bug", sets: 2 }] },
-        { exercises: [{ id: "muscle-up", sets: 3 }, { id: "dead-bug", sets: 3 }] },
-      ],
-    });
+  it("lets the AI re-balance sets (clamped 2-5) but never change the exercises", async () => {
+    process.env.AI_STUB_RESPONSE = JSON.stringify({ days: [{ sets: [9, 1, 4, 3, 2] }, { sets: [3, 3, 3, 3, 2] }, { sets: [3, 3, 3, 3, 2] }] });
     const { token } = await signup();
     const day = (await call("GET", "/api/today", { token })).body.day;
-    expect(day.name).toBe("Pull day");
-    expect(day.items).toEqual([expect.objectContaining({ exerciseId: "australian-row", sets: 5 })]);
+    expect(day.items.map((i: any) => [i.exerciseId, i.sets]).slice(0, 3)).toEqual([["australian-row", 5], ["incline-pushup", 2], ["bench-dip", 4]]);
+  });
+
+  it("falls back to the rule plan when the AI shape is wrong", async () => {
+    process.env.AI_STUB_RESPONSE = JSON.stringify({ days: [{ exercises: [{ id: "burpee", sets: 3 }] }] });
+    const { token } = await signup();
+    const day = (await call("GET", "/api/today", { token })).body.day;
+    expect(day.items.map((i: any) => i.sets)).toEqual([3, 3, 3, 3, 2]);
+  });
+
+  it("fills the legs chain for profiles saved before it existed", async () => {
+    const { token, user } = await signup();
+    const old = startingLevels(DEFAULT_BASELINE) as any;
+    delete old.legs;
+    await db().put({ pk: `USER#${user.id}`, sk: "BASELINE", baseline: DEFAULT_BASELINE, levels: old, assumed: true, firstWeek: weekStart() });
+    const r = await call("GET", "/api/today", { token });
+    expect(r.status).toBe(200);
+    expect(r.body.day.items[3].exerciseId).toBe("assisted-squat");
   });
 });
 
@@ -82,12 +100,13 @@ describe("workouts", () => {
     const { token, user } = await signup();
     const r = await finishToday(token);
     expect(r.status).toBe(201);
-    expect(r.body.workout).toMatchObject({ name: "Pull day", sets: 8, effort: "ok" });
+    expect(r.body.workout).toMatchObject({ name: "Full body", sets: 14, effort: "ok" });
     expect(r.body.next.length).toBeGreaterThan(0);
     expect(await db().get(`USER#${user.id}`, "FIRST#workout_completed")).toBeTruthy();
     const today = (await call("GET", "/api/today", { token })).body;
     expect(today.dayIndex).toBe(1);
-    expect(today.day.name).toBe("Push day");
+    expect(today.day.name).toBe("Full body");
+    expect(today.schedule.map((d: any) => d.done)).toEqual([true, false, false]);
     expect(today.stats).toMatchObject({ streak: 1, total: 1, thisWeek: 1 });
   });
 
@@ -97,7 +116,7 @@ describe("workouts", () => {
     const empty = today.day.items.map(() => []);
     expect((await call("POST", "/api/workouts", { token, body: { day: 0, sets: empty, effort: "ok" } })).status).toBe(400);
     expect((await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[8]], effort: "brutal" } })).status).toBe(400);
-    expect((await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[1, 1, 1, 1, 1], []], effort: "ok" } })).status).toBe(400);
+    expect((await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[1, 1, 1, 1, 1], [], [], [], []], effort: "ok" } })).status).toBe(400);
     expect((await finishToday(token)).status).toBe(201);
     expect((await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[8]], effort: "ok" } })).status).toBe(409);
   });
@@ -125,17 +144,17 @@ describe("session progress", () => {
     const { token, user } = await signup();
     const today = (await call("GET", "/api/today", { token })).body;
     expect(today.progress).toBeNull();
-    const first = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7], []] } });
+    const first = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7], [], [], [], []] } });
     expect(first.status).toBe(200);
-    const again = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7, 8], []] } });
+    const again = await call("PUT", "/api/session", { token, body: { day: 0, sets: [[8, 7, 8], [], [], [], []] } });
     expect(again.body.startedAt).toBe(first.body.startedAt); // start time survives later saves
     const resumed = (await call("GET", "/api/today", { token })).body.progress;
-    expect(resumed.sets).toEqual([[8, 7, 8], []]);
+    expect(resumed.sets).toEqual([[8, 7, 8], [], [], [], []]);
     const item = await db().get(`USER#${user.id}`, `SESSION#${today.week.start}#0`);
     expect(item!.ttl).toBeGreaterThan(Date.now() / 1000);
 
-    const done = await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[8, 7, 8], [20]], effort: "ok" } });
-    expect(done.body.workout).toMatchObject({ reps: 43, held: 0, sets: 4 });
+    const done = await call("POST", "/api/workouts", { token, body: { day: 0, sets: [[8, 7, 8], [8], [], [], []], effort: "ok" } });
+    expect(done.body.workout).toMatchObject({ reps: 31, held: 0, sets: 4 });
     expect(await db().get(`USER#${user.id}`, `SESSION#${today.week.start}#0`)).toBeUndefined();
   });
 
@@ -143,9 +162,9 @@ describe("session progress", () => {
     const a = await signup();
     const b = await signup();
     await call("GET", "/api/today", { token: a.token });
-    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[1, 1, 1, 1, 1], []] } })).status).toBe(400);
-    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 2, sets: [[], []] } })).status).toBe(409);
-    await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[8], []] } });
+    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[1, 1, 1, 1, 1], [], [], [], []] } })).status).toBe(400);
+    expect((await call("PUT", "/api/session", { token: a.token, body: { day: 2, sets: [[], [], [], [], []] } })).status).toBe(409);
+    await call("PUT", "/api/session", { token: a.token, body: { day: 0, sets: [[8], [], [], [], []] } });
     expect((await call("GET", "/api/today", { token: b.token })).body.progress).toBeNull();
   });
 });
@@ -154,10 +173,10 @@ describe("progression", () => {
   it("Pro moves up the chain after two easy sessions, in this week's plan", async () => {
     const { token, user } = await signup();
     await setPlan(user.id, "pro");
-    await finishToday(token, "easy"); // Pull day: australian row 8 → 9
-    await finishToday(token, "easy"); // Push day
-    const r = await finishToday(token, "easy"); // Full body: second easy on pull → next link
+    await finishToday(token, "easy"); // every chain: target +1
+    const r = await finishToday(token, "easy"); // second easy session → next link
     expect(r.body.next).toContain("Two easy sessions in a row. Next: Negative pull-up.");
+    expect(r.body.next).toContain("Two easy sessions in a row. Next: Squat.");
     const chains = (await call("GET", "/api/today", { token })).body.chains;
     expect(chains[0]).toMatchObject({ exercise: "Negative pull-up", step: 2 });
   });
@@ -166,8 +185,7 @@ describe("progression", () => {
     const { token } = await signup();
     const r = await finishToday(token, "easy");
     expect(r.body.next).toContain("Free plan: these changes land in next week's plan.");
-    // Full body (day 3) still shows the week's original target.
-    await finishToday(token);
+    // The next session still shows the week's original target.
     const day = (await call("GET", "/api/today", { token })).body.day;
     expect(day.items[0]).toMatchObject({ exerciseId: "australian-row", target: 8 });
   });
@@ -181,10 +199,10 @@ describe("progression", () => {
   });
 
   it("Free never reaches skill links", () => {
-    const levels = { ...startingLevels(DEFAULT_BASELINE), pull: { step: 4, target: 5, easy: 1 } };
+    const levels = { ...startingLevels(DEFAULT_BASELINE), pull: { step: 5, target: 5, easy: 1 } };
     const item = [{ chain: "pull" as const, sets: 4, target: 5, reps: [5, 5, 5, 5] }];
-    expect(progress(levels, item, "easy", DEFAULT_BASELINE, false).levels.pull.step).toBe(4);
-    expect(progress(levels, item, "easy", DEFAULT_BASELINE, true).levels.pull.step).toBe(5);
+    expect(progress(levels, item, "easy", DEFAULT_BASELINE, false).levels.pull.step).toBe(5);
+    expect(progress(levels, item, "easy", DEFAULT_BASELINE, true).levels.pull.step).toBe(6);
   });
 });
 
@@ -211,7 +229,7 @@ describe("free vs pro", () => {
     await setPlan(user.id, "pro");
     const h = await call("GET", "/api/history", { token });
     expect(h.status).toBe(200);
-    expect(h.body.workouts[0]).toMatchObject({ name: "Pull day", effort: "ok" });
+    expect(h.body.workouts[0]).toMatchObject({ name: "Full body", effort: "ok" });
     expect(h.body.workouts[0].pk).toBeUndefined();
   });
 
@@ -224,14 +242,57 @@ describe("free vs pro", () => {
 });
 
 describe("coach helpers", () => {
-  it("rule plan follows days per week", () => {
-    expect(rulePlan({ ...DEFAULT_BASELINE, daysPerWeek: 1 }).map((d) => d.name)).toEqual(["Full body"]);
-    expect(rulePlan({ ...DEFAULT_BASELINE, daysPerWeek: 4 }).map((d) => d.name)).toEqual(["Pull day", "Push day", "Full body", "Pull day"]);
+  const L = (step: number) => ({ step, target: 5, easy: 0 });
+  const lv = (pull: number, push: number, legs: number, core = 2) => ({
+    pull: L(pull), push: L(push), dip: L(1), legs: L(legs), biceps: L(1), triceps: L(1), core: L(core),
   });
 
-  it("AI plan with the wrong number of days is rejected", () => {
-    expect(validateAiPlan({ days: [{ exercises: [{ id: "pushup", sets: 3 }] }] }, new Set(["pushup"]), 3)).toBeUndefined();
-    expect(validateAiPlan("nope", new Set(), 1)).toBeUndefined();
+  it("every session is full body with dips and an alternating arm finisher; intermediate adds core", () => {
+    const beginner = rulePlan({ ...DEFAULT_BASELINE, daysPerWeek: 2 }, lv(3, 3, 2), false);
+    expect(beginner.map((d) => d.items.map((i) => i.chain))).toEqual([
+      ["pull", "push", "dip", "legs", "biceps"], ["pull", "push", "dip", "legs", "triceps"],
+    ]);
+    const mid = rulePlan({ ...DEFAULT_BASELINE, daysPerWeek: 2 }, lv(3, 3, 3), false);
+    expect(mid[0]!.items.map((i) => i.chain)).toEqual(["pull", "push", "dip", "legs", "biceps", "core"]);
+  });
+
+  it("rings swap in ring versions; equipment caps dip and bar links", () => {
+    const rings = { ...DEFAULT_BASELINE, equipment: ["rings" as const] };
+    expect(exerciseFor("pull", 1, rings).id).toBe("ring-row");
+    expect(exerciseFor("dip", 4, rings).id).toBe("ring-dip");
+    expect(exerciseFor("dip", 4, DEFAULT_BASELINE).id).toBe("dip");
+    expect(maxStep("dip", DEFAULT_BASELINE, false)).toBe(1); // bar + floor: bench dips only
+    expect(maxStep("dip", rings, false)).toBe(5);
+    expect(maxStep("dip", { ...DEFAULT_BASELINE, equipment: ["parallel-bars"] }, false)).toBe(5);
+  });
+
+  it("advanced (Pro, a skill is next) opens with skill practice", () => {
+    const b = DEFAULT_BASELINE;
+    expect(tier(lv(5, 3, 3), b, false)).toBe("intermediate"); // muscle-up is next, but Free
+    expect(tier(lv(5, 4, 3), b, true)).toBe("advanced");
+    const plan = rulePlan(b, lv(5, 4, 3), true);
+    expect(plan.map((d) => d.items[0])).toEqual([
+      { chain: "pull", sets: 3, role: "skill" }, { chain: "push", sets: 3, role: "skill" }, { chain: "pull", sets: 3, role: "skill" },
+    ]);
+  });
+
+  it("sessions are pinned to weekdays and missed ones can be caught up", () => {
+    expect(sessionStatus(3, 0, 0)).toEqual({ status: "today", due: 0 }); // Monday, first session
+    expect(sessionStatus(3, 1, 1)).toEqual({ status: "rest", due: 2 }); // Tuesday, next is Wednesday
+    expect(sessionStatus(3, 1, 3)).toEqual({ status: "catch-up", due: 2 }); // Thursday, missed Wednesday
+    expect(sessionStatus(3, 3, 4)).toEqual({ status: "done", due: null });
+  });
+
+  it("AI sets with the wrong shape are rejected", () => {
+    const template = rulePlan(DEFAULT_BASELINE, startingLevels(DEFAULT_BASELINE), false);
+    expect(validateAiPlan({ days: [{ sets: [3, 3, 3] }] }, template)).toBeUndefined();
+    expect(validateAiPlan({ days: template.map(() => ({ sets: [3] })) }, template)).toBeUndefined();
+    expect(validateAiPlan("nope", template)).toBeUndefined();
+  });
+
+  it("old profiles get the chains added later", () => {
+    const { legs: _l, dip: _d, ...old } = startingLevels(DEFAULT_BASELINE);
+    expect(withAllChains(old, DEFAULT_BASELINE).legs.step).toBe(1);
   });
 
   it("streak counts back from last week when this week is empty", () => {
@@ -239,5 +300,52 @@ describe("coach helpers", () => {
     expect(w).toBe("2026-11-30");
     expect(streak(new Set([addWeeks(w, -1), addWeeks(w, -2)]), w)).toBe(2);
     expect(streak(new Set([w, addWeeks(w, -2)]), w)).toBe(1);
+  });
+});
+
+describe("equipment", () => {
+  it("adding rings swaps in ring versions and keeps progress", async () => {
+    const { token } = await signup();
+    await finishToday(token, "easy");
+    const r = await call("PUT", "/api/equipment", { token, body: { equipment: ["rings", "floor"] } });
+    expect(r.status).toBe(200);
+    const today = (await call("GET", "/api/today", { token })).body;
+    expect(today.day.items[0]).toMatchObject({ exerciseId: "ring-row", target: 8 }); // Free: this week's target
+    expect(today.chains[0].exercise).toBe("Ring row");
+    expect(today.equipment).toEqual(["rings", "floor"]);
+    expect((await call("PUT", "/api/equipment", { token, body: { equipment: ["sofa"] } })).status).toBe(400);
+    expect((await call("PUT", "/api/equipment", { body: { equipment: ["rings"] } })).status).toBe(401);
+  });
+
+  it("losing the dip station steps dips back to what you can do", () => {
+    const b = { ...DEFAULT_BASELINE, equipment: ["floor" as const] };
+    const levels = { ...startingLevels(DEFAULT_BASELINE), dip: { step: 4, target: 8, easy: 1 } };
+    expect(capLevels(levels, b, false).dip).toEqual({ step: 1, target: 10, easy: 0 });
+  });
+});
+
+describe("exercise library", () => {
+  it("is public and lists every exercise with its animation", async () => {
+    const r = await call("GET", "/api/exercises");
+    expect(r.status).toBe(200);
+    const all = r.body.chains.flatMap((c: any) => c.exercises);
+    expect(r.body.chains.map((c: any) => c.chain)).toEqual(["pull", "push", "dip", "legs", "biceps", "triceps", "core"]);
+    expect(all).toHaveLength(LIBRARY.filter((e) => !e.variantOf).length);
+    expect(all.find((e: any) => e.id === "chin-up")).toMatchObject({ name: "Chin-up", chain: "pull" });
+    expect(r.body.variants.find((e: any) => e.id === "ring-dip")).toMatchObject({ variantOf: "dip", figure: expect.any(Object) });
+  });
+
+  it("animations keep bone lengths fixed in every frame", () => {
+    const len = (f: number[], a: number, b: number) => Math.hypot(f[a * 2]! - f[b * 2]!, f[a * 2 + 1]! - f[b * 2 + 1]!);
+    for (const e of LIBRARY) {
+      const fig = figureFor(e.id);
+      expect(fig, e.id).not.toBeNull();
+      for (const f of fig!.frames) {
+        expect(len(f, 1, 4), `${e.id} torso`).toBeCloseTo(46, 0);
+        expect(len(f, 4, 5), `${e.id} thigh`).toBeCloseTo(40, 0);
+        expect(len(f, 5, 6), `${e.id} shin`).toBeCloseTo(40, 0);
+        expect(len(f, 1, 2), `${e.id} upper arm`).toBeCloseTo(26, 0);
+      }
+    }
   });
 });
