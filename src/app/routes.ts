@@ -149,6 +149,11 @@ export function registerAppRoutes(r: Router) {
         firstWeek: prev?.firstWeek ?? weekStart(localNow(req)),
       };
       await db().put(profile);
+      // Today runs before the sign-up flow and saves a week from the default answers; until a workout
+      // is logged, drop it (and any unfinished first session) so the week follows the new answers.
+      const week = weekStart(localNow(req));
+      if (!planWorkouts(await workoutsOf(req.user!), week).length)
+        await Promise.all([db().delete(pk(req.user!), `WEEK#${week}`), db().delete(pk(req.user!), sessionKey(week, 0))]);
       return json({
         baseline,
         levels: CHAINS.map((c) => {

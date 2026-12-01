@@ -49,6 +49,23 @@ describe("baseline", () => {
     expect(today.chains.find((c: any) => c.chain === "pull").exercise).toBe(r.body.levels.find((l: any) => l.chain === "pull").exercise);
   });
 
+  it("rebuilds this week's plan when the answers arrive after Today was opened (the sign-up flow order)", async () => {
+    const { token } = await signup();
+    expect((await call("GET", "/api/today", { token })).body.week.days).toBe(3); // default baseline
+    await call("PUT", "/api/baseline", { token, body: { ...baseline, pullups: 3, equipment: ["pullup-bar", "parallel-bars", "floor"], daysPerWeek: 4 } });
+    const today = (await call("GET", "/api/today", { token })).body;
+    expect(today.week.days).toBe(4);
+    const pull = today.day.items.find((i: any) => i.chain === "pull");
+    expect(pull.name).toBe(today.chains.find((c: any) => c.chain === "pull").exercise);
+  });
+
+  it("keeps this week's plan once a workout is logged", async () => {
+    const { token } = await signup();
+    await finishToday(token);
+    await call("PUT", "/api/baseline", { token, body: { ...baseline, daysPerWeek: 5 } });
+    expect((await call("GET", "/api/today", { token })).body.week.days).toBe(3);
+  });
+
   it("rejects out-of-range numbers (limits the sign-up flow relies on)", async () => {
     const { token } = await signup();
     for (const patch of [{ pullups: 101 }, { pushups: 201 }, { minutes: 5 }, { daysPerWeek: 9 }])
