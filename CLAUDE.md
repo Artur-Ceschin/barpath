@@ -7,10 +7,14 @@ table, deployed with `osls` (open-source Serverless Framework v3). Moved out of 
 ## Rules (always)
 
 - **Git: branch and PR only.** Work on a `claude/<topic>` branch, commit with Conventional Commit
-  messages and open a PR that closes its issue. Never push to `main`, never merge, never force-push,
+  messages and open a PR for one backlog ticket. Never push to `main`, never merge, never force-push,
   never rewrite history, never deploy. The owner approves and merges every PR. Put any decision
   only the owner can make in the PR as a question with options, then wait for the reply. Finish
   each task with a summary of changed files and net lines (`git diff --stat`).
+- **No attribution or boilerplate** in commits, PRs, issues or comments: no `Co-Authored-By`,
+  no "Generated with/by Claude Code" footer, no "Docs only, no code change" line.
+- **Work comes from `backlog/`.** One Markdown ticket per feature; follow `backlog/README.md` to
+  pick, build, validate and close a ticket. Only `status: ready` tickets get built.
 - **pnpm only** (never npm/yarn). `pnpm typecheck && pnpm test` must pass before finishing any task.
 - **Never read or print `.env`** or any secret value.
 - **UI first, in Paper, then code.** Any new screen or UI change is drafted in Paper first
