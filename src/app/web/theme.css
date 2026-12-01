@@ -613,9 +613,10 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 }
 
 /* ---------------------------------------------------------------- sign-up baseline flow (#ob) */
-.ob { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 520px; margin-inline: auto; padding: max(62px, env(safe-area-inset-top)) 20px 34px; background: var(--color-bg); box-sizing: border-box; }
+.ob { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 520px; margin-inline: auto; padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); background: var(--color-bg); box-sizing: border-box; }
 .ob.hidden { display: none; }
 .ob h1 { margin: 0; font-size: 48px; line-height: 46px; }
+.ob .kicker.hl { color: var(--color-primary); }
 .ob-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: -8px; }
 .ob-link { all: unset; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--color-muted); min-height: 44px; display: inline-flex; align-items: center; }
 .ob-link:hover { color: var(--color-text); }
@@ -660,8 +661,6 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .ob-equip > .ico { width: 22px; height: 22px; }
 .ob-equip-text { flex: 1; display: grid; gap: 2px; font-size: 16px; line-height: 20px; }
 .ob-equip-text .meta { font-size: 13px; line-height: 18px; }
-.tag { display: inline-block; font-size: 11px; line-height: 14px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--tint-1); color: var(--color-muted); vertical-align: 1px; }
-.tag-pro { font-weight: 700; color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
 .ob-goal { all: unset; box-sizing: border-box; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; background: var(--color-surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 16px; }
 .ob-goal[aria-checked="true"] { border-color: var(--color-primary); }
 .ob-radio { flex: none; width: 24px; height: 24px; box-sizing: border-box; border-radius: 999px; border: 1.5px solid var(--line-strong); }

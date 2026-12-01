@@ -1327,12 +1327,14 @@
         const cant = obCheck("ob-zero-" + key, "I can't do one yet", OB[key] === 0, (on) => { stepper.set(on ? 0 : 1); sync(); });
         const sync = () => { cant.querySelector("input").checked = OB[key] === 0; if (key === "pullups") note.textContent = OB.pullups === 0 ? zero : ""; };
         stepper.onchange = sync; sync();
-        c.append(row, stepper, cant); return c;
+        c.append(row, stepper, cant);
+        if (key === "pullups") c.append(note);
+        return c;
       };
       const body = el("div", "ob-stack");
       body.append(
         card("pullups", 100, "Strict pull-ups", "dead hang, chin over", "That's where most people start. You'll begin with rows and slow negatives."),
-        card("pushups", 200, "Push-ups", "chest to fist height", ""), note);
+        card("pushups", 200, "Push-ups", "chest to fist height", ""));
       obFrame({ title: "How strong are you today?", lead: "Your best single set, good form. A guess is fine. You can retest later.", body, label: "Continue", next: () => { OB.step = 2; obRender(); } });
     }
 
