@@ -19,6 +19,16 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **API:** `App.auth` (sign-up / log-in dialog), `App.checkout()` for Pro.
 - **Sign-up / log-in dialog:** email + password; the eye button shows or hides the password (starts hidden every time the dialog opens).
 
+## Sign-up baseline flow (`#ob`, full-screen overlay over the app)
+
+- **Goal:** give a new user a plan that matches what they can do and own, in four short steps.
+- **Design:** `designs/signup-flow.md` + `signup-{strength,schedule,equipment,goal,start}-mobile.png`. Desktop is the same centered column (max 520px).
+- **When:** after `GET /api/today` returns `assumedBaseline: true` and the browser has no `onboarded-<userId>` flag. Finishing or "Skip for now" sets the flag, so it shows once; skipping keeps `DEFAULT_BASELINE`.
+- **API:** `PUT /api/baseline` on step 4 ("See my starting point"); then `GET /api/today` on "Start my plan".
+- **Steps:** 1 Strength (steppers 0–100 / 0–200, "I can't do one yet" = 0), 2 Schedule (2–5 days, 20/30/45/60 min), 3 Equipment (floor always on), 4 Goal (strength, muscle, skill is tagged Pro but free users may pick it). Back keeps answers.
+- **Summary:** one row per chain from the response (`label`, `exercise`, `target` + `unit`); "Edit answers" returns to step 1 with answers kept.
+- **States:** submit disables the button and toasts the server message on error. Steppers can't leave their limits.
+
 ## Today (`#view-today`)
 
 - **Goal:** show exactly what to do today and start it in one tap.

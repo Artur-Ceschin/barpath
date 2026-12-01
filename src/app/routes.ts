@@ -151,7 +151,10 @@ export function registerAppRoutes(r: Router) {
       await db().put(profile);
       return json({
         baseline,
-        levels: CHAINS.map((c) => ({ chain: c, label: CHAIN_LABEL[c], exercise: exerciseFor(c, profile.levels[c].step, baseline).name, target: profile.levels[c].target })),
+        levels: CHAINS.map((c) => {
+          const ex = exerciseFor(c, profile.levels[c].step, baseline);
+          return { chain: c, label: CHAIN_LABEL[c], exercise: ex.name, target: profile.levels[c].target, unit: ex.unit };
+        }),
       });
     },
     "user",

@@ -35,7 +35,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | Route | Auth | Does |
 | --- | --- | --- |
 | `GET /api/exercises` | public | Library by chain + ring versions, with animation frames. Cached in memory. |
-| `PUT /api/baseline` | user | Saves sign-up answers and resets levels from them. |
+| `PUT /api/baseline` | user | Saves sign-up answers and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. |
 | `PUT /api/equipment` | user | Changes equipment only; keeps progress, steps levels down to what the equipment allows. |
 | `GET /api/today?tz=` | user | Everything Today needs: status, schedule, the day's resolved items, saved progress, stats, chains, equipment. Generates the week's plan on first visit. |
 | `POST /api/plan` | user | Rebuilds this week's plan (Free: once a week, then 402). |
