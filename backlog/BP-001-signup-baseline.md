@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 priority: 1
 depends_on: []
 design:
@@ -28,12 +28,12 @@ what they can actually do and what they own.
 - "Skip for now" (step 1) keeps `DEFAULT_BASELINE` (`assumedBaseline: true` on Today).
 
 ## Acceptance criteria
-- [ ] A new user sees the flow once after sign-up; a returning user never does.
-- [ ] Every step works at 390px with tap targets of at least 44px.
-- [ ] Submitting saves the baseline and Today's plan reflects the new levels and equipment.
-- [ ] Invalid values can't be submitted (limits match `PUT /api/baseline`).
-- [ ] "Skip for now" leaves the user on Today with the default baseline.
-- [ ] The summary lists all 7 chains with the exercise and target the server returned.
+- [x] A new user sees the flow once after sign-up; a returning user never does.
+- [x] Every step works at 390px with tap targets of at least 44px.
+- [x] Submitting saves the baseline and Today's plan reflects the new levels and equipment.
+- [x] Invalid values can't be submitted (limits match `PUT /api/baseline`).
+- [x] "Skip for now" leaves the user on Today with the default baseline.
+- [x] The summary lists all 7 chains with the exercise and target the server returned.
 
 ## Validation
 - Standard, plus a test that a submitted baseline changes `/api/today` levels and equipment.
@@ -47,4 +47,15 @@ what they can actually do and what they own.
 - Design approved by the owner on 2026-12-01 (frames above).
 
 ## Build log
-_Filled in by the agent in the PR._
+Added the `#ob` overlay in `index.html` (steps, summary, `// ---- sign-up baseline flow` block) and its styles in `theme.css`. `PUT /api/baseline` now also returns each chain's `unit` so the summary can print "8 reps" / "20s". READMEs updated.
+
+Validation:
+- Shown once: appears when `assumedBaseline` is true and no `onboarded-<id>` flag; the flag is set on finish or skip. Checked in headless Chromium at 390px (a reload after finishing doesn't show it again).
+- 390px / 44px: steppers 48px, tiles 64px, pills 48px, radio cards and button 56px. Checked screenshots of every step.
+- Saves and plan follows: test "returns every chain ... and the plan follows the answers" (`/api/today` equipment, days, levels).
+- Invalid values: steppers clamp to the limits; test "rejects out-of-range numbers".
+- Skip: closes to Today with the default baseline (`assumedBaseline` stays true).
+- Summary: test asserts 7 chains with exercise, target, unit; browser run counted 7 rows.
+
+Follow-ups: the flag lives in the browser (localStorage), so a user who skipped and later logs in on another device sees the flow once more. A server-side flag would fix it if you want that.
+

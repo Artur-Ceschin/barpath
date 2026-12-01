@@ -60,9 +60,7 @@ pnpm run deploy dev         # needs AWS credentials and the SSM secrets (see REA
 - Built and approved (frames in `designs/`): landing, Today (incl. rest-day / catch-up), guided
   session (Start, Set, Rest, Done), This week, Routines + builder, Goals (+ Today card), Exercises library, Account (incl.
   Equipment switches).
-- Designed and approved, not coded yet: sign-up equipment step (`designs/signup-equipment-mobile.png`).
-  It ships with the sign-up baseline flow (max pull-ups / push-ups, days, minutes, goal), which still
-  needs to be drawn in Paper. Until then new users get `DEFAULT_BASELINE` (bar + floor).
+- Sign-up baseline flow (BP-001): coded, see `src/app/web/README.md`.
 - Not built: Progress screen (removed from the nav until it's designed).
 - Body font is Inter (matches the mockups); display is Big Shoulders Display.
 

@@ -39,6 +39,22 @@ describe("baseline", () => {
     expect(byChain.push.exercise).toBe("Diamond push-up");
   });
 
+  it("returns every chain with its exercise, target and unit, and the plan follows the answers", async () => {
+    const { token } = await signup();
+    const r = await call("PUT", "/api/baseline", { token, body: { ...baseline, pullups: 7, equipment: ["pullup-bar", "rings", "floor"], daysPerWeek: 4 } });
+    expect(r.body.levels).toHaveLength(7);
+    expect(r.body.levels[0]).toMatchObject({ chain: expect.any(String), label: expect.any(String), exercise: expect.any(String), target: expect.any(Number), unit: expect.stringMatching(/^(reps|s)$/) });
+    const today = (await call("GET", "/api/today", { token })).body;
+    expect(today).toMatchObject({ assumedBaseline: false, equipment: ["pullup-bar", "rings", "floor"], week: { days: 4 } });
+    expect(today.chains.find((c: any) => c.chain === "pull").exercise).toBe(r.body.levels.find((l: any) => l.chain === "pull").exercise);
+  });
+
+  it("rejects out-of-range numbers (limits the sign-up flow relies on)", async () => {
+    const { token } = await signup();
+    for (const patch of [{ pullups: 101 }, { pushups: 201 }, { minutes: 5 }, { daysPerWeek: 9 }])
+      expect((await call("PUT", "/api/baseline", { token, body: { ...baseline, ...patch } })).status).toBe(400);
+  });
+
   it("starts at australian rows with zero pull-ups, and without a bar stays there", async () => {
     expect(startingLevels({ ...DEFAULT_BASELINE, pullups: 0 }).pull.step).toBe(1);
     expect(startingLevels({ ...DEFAULT_BASELINE, pullups: 8, equipment: ["floor"] }).pull.step).toBe(1);
