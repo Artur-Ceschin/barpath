@@ -17,7 +17,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **Design:** `designs/landing-desktop.png`, `designs/landing-mobile.png` (+ `.jsx`).
 - **Sections:** hero with a live mock of Today, progression chains, how it works, pricing (Free vs Pro, real price), FAQ.
 - **API:** `App.auth` (sign-up / log-in dialog), `App.checkout()` for Pro.
-- **Sign-up / log-in dialog:** email + password; the eye button shows or hides the password (starts hidden every time the dialog opens).
+- **Sign-up / log-in dialog** (`designs/signup-account-mobile.png`, `signup-account-mismatch-mobile.png`): email + password; sign-up adds **Confirm password**, checked on submit (red border + "Passwords don't match. Type it again.", focus moves to it, nothing is sent; typing clears the error). Log in has no confirm field. The eye button shows or hides both password fields (hidden every time the dialog opens).
 
 ## Sign-up baseline flow (`#ob`, full-screen overlay over the app)
 
