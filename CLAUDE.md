@@ -15,7 +15,7 @@ table, deployed with `osls` (open-source Serverless Framework v3). Moved out of 
   no "Generated with/by Claude Code" footer, no "Docs only, no code change" line.
 - **Work comes from `backlog/`.** One Markdown ticket per feature; follow `backlog/README.md` to
   pick, build, validate and close a ticket. Only `status: ready` tickets get built.
-- **pnpm only** (never npm/yarn). `pnpm typecheck && pnpm test` must pass before finishing any task.
+- **pnpm only** (never npm/yarn). `pnpm lint && pnpm typecheck && pnpm test` must pass before finishing any task.
 - **Never read or print `.env`** or any secret value.
 - **UI first, in Paper, then code.** Any new screen or UI change is drafted in Paper first
   (file "Scratchpad", `designs/design.json` has the URL), in the brand from SPEC.md. **Mobile
@@ -50,7 +50,7 @@ Keep the code easy to read and change by one person.
 
 ```bash
 pnpm install
-pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test
 pnpm dev                    # http://localhost:3000, in-memory DB, stub AI, any password logs in
 pnpm run deploy dev         # needs AWS credentials and the SSM secrets (see README.md)
 ```
@@ -164,5 +164,5 @@ The bar is a premium, opinionated product (think Linear, Stripe, Arc). The appro
 # How to work
 
 - Plan briefly, then write the code. Prefer few, focused files.
-- Run `pnpm typecheck` and `pnpm test` and fix every failure before you finish.
+- Run `pnpm lint`, `pnpm typecheck` and `pnpm test` and fix every failure before you finish.
 - Finish with a 3–6 line summary of what you built and any spec items you deferred.

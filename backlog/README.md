@@ -32,7 +32,7 @@ without merging, the ticket stays `ready` and will be picked up again: edit it (
 
 ## Validation (every ticket)
 
-- `pnpm install && pnpm typecheck && pnpm test` pass.
+- `pnpm install && pnpm lint && pnpm typecheck && pnpm test` pass.
 - Every acceptance criterion has evidence: a test in `tests/app*.test.ts` (preferred), or for
   visual criteria a written check of the markup against the design frame in the PR description.
 - New or changed routes have tests: happy path, 401, ownership, 402/pro where it applies.

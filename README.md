@@ -12,8 +12,18 @@ one DynamoDB table, Stripe billing, Amazon Bedrock for AI).
 ```bash
 pnpm install
 pnpm dev                     # http://localhost:3000 — in-memory DB, stub AI
-pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test
 ```
+
+## Checks on every PR
+
+- **CI** (`.github/workflows/ci.yml`): `pnpm lint && pnpm typecheck && pnpm test`.
+- **Lint**: [Biome](https://biomejs.dev) (`biome.json`), recommended rules. `pnpm lint` fails on errors; warnings
+  (mostly `any` in tests) show up but don't fail. The formatter is off for now.
+- **Code review** (`.github/workflows/review.yml`): when a PR is opened or marked ready, a second Claude agent
+  reviews it against `.github/review.md` (TypeScript, Lambda/DynamoDB, project rules) and leaves inline comments
+  plus a summary. It never pushes, approves or merges. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
+  (create it with `claude setup-token`); without it the job fails and nothing else is affected.
 
 ## Deploy
 
