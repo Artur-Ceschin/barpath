@@ -23,7 +23,7 @@ pnpm lint && pnpm typecheck && pnpm test
 - **Code review** (`.github/workflows/review.yml`): when a PR is opened or marked ready, a second Claude agent
   reviews it against `.github/review.md` (TypeScript, Lambda/DynamoDB, project rules) and leaves inline comments
   plus a summary. It never pushes, approves or merges. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
-  (create it with `claude setup-token`); without it the job fails and nothing else is affected.
+  (create it with `claude setup-token`); without it the job is skipped with a notice.
 
 ## Deploy
 

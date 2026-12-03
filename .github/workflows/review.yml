@@ -1,6 +1,7 @@
 # A second Claude agent reviews every PR opened from this repo (not forks: they get no secrets).
 # The checklist lives in .github/review.md. Needs the CLAUDE_CODE_OAUTH_TOKEN repo secret
-# (`claude setup-token`); it runs on the owner's Claude subscription, not on API billing.
+# (`claude setup-token`); it runs on the owner's Claude subscription, not on API billing. Without the
+# secret the job passes with a notice instead of failing.
 name: Code review
 
 on:
@@ -19,11 +20,17 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::Review skipped. Add the CLAUDE_CODE_OAUTH_TOKEN repo secret to turn it on."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: anthropics/claude-code-action@v1
+      - if: env.HAS_TOKEN == 'true'
+        uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
