@@ -299,6 +299,27 @@
       <div class="lib" id="x-chains"><div class="skeleton skeleton-block"></div></div>
     </main>
 
+    <main class="main hidden" id="view-exercise">
+      <button type="button" class="back-link" id="xd-back"><svg class="ico"><use href="#i-arrow" /></svg>Exercises</button>
+      <header class="xd-head">
+        <span class="kicker kicker-sm" id="xd-kicker"></span>
+        <h1 class="display" id="xd-name"></h1>
+        <div class="xd-legend">
+          <span class="xd-dot xd-main" id="xd-main"></span>
+          <span class="xd-dot xd-help" id="xd-help"></span>
+          <span class="num" id="xd-tempo"></span>
+        </div>
+      </header>
+      <section class="xd-sec" aria-labelledby="xd-howto">
+        <div class="xd-sec-head"><h2 class="display" id="xd-howto">How to</h2><span class="meta" id="xd-count"></span></div>
+        <ol class="xd-steps" id="xd-steps"></ol>
+      </section>
+      <section class="xd-sec" aria-labelledby="xd-watch">
+        <h2 class="display" id="xd-watch">Watch out</h2>
+        <ul class="xd-mistakes" id="xd-mistakes"></ul>
+      </section>
+    </main>
+
     <main class="main hidden" id="view-account">
       <div class="today-head"><div><span class="kicker" id="a-email"></span><h1>Account</h1></div></div>
       <div class="account">
@@ -459,14 +480,14 @@
     document.querySelectorAll("[data-checkout]").forEach((b) => (b.onclick = checkout));
 
     // ---------------------------------------------------------------- views
-    const VIEWS = ["today", "week", "routines", "builder", "goals", "exercises", "account"];
+    const VIEWS = ["today", "week", "routines", "builder", "goals", "exercises", "exercise", "account"];
     function show(view) {
       for (const v of VIEWS) $("view-" + v).classList.toggle("hidden", v !== view);
       if (view === "week") renderWeek();
       if (view === "routines") loadRoutines();
       if (view === "goals") loadGoals();
       if (view === "exercises") loadLibrary().then(renderLibrary).catch((e) => App.toast(e.message, "error"));
-      const nav = { builder: "routines", goals: "today" }[view] ?? view; // sub-pages light up their parent tab
+      const nav = { builder: "routines", goals: "today", exercise: "exercises" }[view] ?? view; // sub-pages light up their parent tab
       document.querySelectorAll("[data-view]").forEach((b) => {
         if (b.dataset.view === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
@@ -508,6 +529,23 @@
       CHAIN_LIST = r.chains;
       for (const e of [...r.chains.flatMap((c) => c.exercises), ...r.variants]) LIB[e.id] = e;
     }));
+    // The 3D figure (/_figure.js, ~1.3 MB) loads on first use, only for exercises with a guide.
+    // Until it arrives, and where WebGL is missing, the SVG figure stays.
+    let fig3d = null, stop3d = null, figTicket = 0;
+    const load3d = () => (fig3d ??= import("/_figure.js"));
+    function stopFigure() { figTicket++; stop3d?.(); stop3d = null; }
+    function liveFigure(box, id, keep) {
+      stopFigure();
+      const ticket = figTicket;
+      box.replaceChildren(...keep, figure(id));
+      if (!LIB[id]?.guide) return;
+      load3d().then((m) => {
+        if (ticket !== figTicket) return; // moved on before it loaded
+        const stage = el("div", "fig-stage");
+        box.replaceChildren(...keep, stage);
+        stop3d = m.mount(stage, id);
+      }).catch(() => {});
+    }
     const tz = () => `tz=${new Date().getTimezoneOffset()}`; // so "today" is the user's weekday, not UTC's
     const NS = "http://www.w3.org/2000/svg";
     const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
@@ -726,12 +764,58 @@
           body.append(tags);
           if (e.rings) body.append(el("span", "lib-rings meta", `With rings: ${LIB[e.rings].name}`));
           card.title = e.cue;
+          if (e.guide) {
+            card.classList.add("lib-open");
+            card.tabIndex = 0;
+            card.setAttribute("role", "button");
+            card.setAttribute("aria-label", `${e.name}: how to`);
+            card.onclick = () => openExercise(e);
+            card.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openExercise(e); } };
+          }
           card.append(fig, body);
           row.append(card);
         }
         sec.append(head, row);
         return sec;
       }));
+    }
+
+    // ---------------------------------------------------------------- exercise detail
+    // Exercises with a guide get a how-to page; its step pictures are stills of the 3D figure.
+    const STILLS = {}; // exercise id → { aspect, urls }, rendered once per page load
+    $("xd-back").onclick = () => show("exercises");
+
+    function openExercise(e) {
+      const c = CHAIN_LIST.find((x) => x.chain === e.chain);
+      $("xd-kicker").textContent = c ? `${c.label} chain · Link ${e.step} of ${c.exercises.length}` : "";
+      $("xd-name").textContent = e.name;
+      [$("xd-main").textContent, $("xd-help").textContent] = e.guide.muscles;
+      $("xd-tempo").textContent = e.guide.tempo;
+      $("xd-count").textContent = `${e.guide.steps.length} steps`;
+      const shots = e.guide.steps.map(() => el("div", "xd-shot skeleton"));
+      $("xd-steps").replaceChildren(...e.guide.steps.map((s, i) => {
+        const li = el("li", "xd-step"), head = el("div", "xd-step-head");
+        head.append(el("span", "xd-n num", String(i + 1)), el("h3", "display", s.title));
+        li.append(shots[i], head, el("p", "meta", s.text));
+        return li;
+      }));
+      $("xd-mistakes").replaceChildren(...e.guide.mistakes.map((m) => {
+        const li = el("li", "xd-mistake");
+        li.append(el("span", "xd-x", "×"), el("span", "", m));
+        return li;
+      }));
+      show("exercise");
+      load3d()
+        .then((m) => (STILLS[e.id] ??= m.stills(e.id, 240)))
+        .then(({ aspect, urls }) => shots.forEach((d, i) => {
+          const img = el("img");
+          img.src = urls[i];
+          img.alt = e.guide.steps[i].title;
+          d.style.aspectRatio = String(aspect); // long bodies (push-up, row) get landscape frames
+          d.replaceChildren(img);
+        }))
+        .catch(() => shots.forEach((d) => d.replaceChildren(figure(e.id)))) // no WebGL: the drawn figure
+        .finally(() => shots.forEach((d) => d.classList.remove("skeleton")));
     }
 
     async function loadToday() {
@@ -1128,6 +1212,7 @@
     function closeSession() {
       if (!S) return;
       clearInterval(S.tick);
+      stopFigure();
       S = null;
       document.body.classList.remove("in-session");
       $("session").classList.add("hidden");
@@ -1137,6 +1222,7 @@
 
     function showPhase(phase) {
       for (const p of ["set", "rest", "done"]) $("ph-" + p).classList.toggle("hidden", p !== phase);
+      if (phase !== "set") stopFigure();
       S.phase = phase;
       $("s-count").textContent = `${runDone()}/${runTotal()}`;
       // One segment per set: done (primary), current (text), upcoming (dim).
@@ -1171,7 +1257,7 @@
       $("ps-log-label").textContent = it.unit === "s" ? "Seconds held" : "Reps done";
       $("ps-cue").textContent = it.cue;
       $("ps-tempo").textContent = LIB[it.exerciseId]?.tempo ?? "";
-      $("ps-fig").replaceChildren($("ps-tempo"), figure(it.exerciseId));
+      liveFigure($("ps-fig"), it.exerciseId, [$("ps-tempo")]);
       renderValue();
       $("ps-done").focus();
     }

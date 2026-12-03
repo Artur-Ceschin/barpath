@@ -6,7 +6,9 @@ tokens and every app style. Approved designs are in `/designs` (Paper file "Scra
 
 Shared pieces in the script: `$`/`el`/`svgUse` (DOM via `textContent`, never `innerHTML` with
 data), `figure(id)` (animated SVG from the server's frames), `loadLibrary()` (fetches
-`/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views).
+`/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views),
+`liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure for exercises with a `guide`,
+SVG until `/_figure.js` loads or when WebGL is missing). The 3D figure lives in `figure/` (own README).
 Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bunny.net`.
 
 ---
@@ -79,7 +81,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 
 - **Goal:** one step at a time so the user never has to think during a workout.
 - **Design:** `designs/session-start-mobile.png`, `session-set-*.png`, `session-rest-mobile.png`, `session-done-mobile.png`.
-- **Phases:** Set (exercise figure, set X of Y, big target, cue, reps stepper, Set done) → Rest
+- **Phases:** Set (exercise figure: 3D for push-up, Australian row and pull-up, drag to turn it;
+  stopped when the set ends, set X of Y, big target, cue, reps stepper, Set done) → Rest
   (countdown, +15s, Skip, what's next) → Done (summary, effort easy / ok / hard, what changes next time).
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume
   the same day, `POST /api/workouts?tz=` on finish) or a routine (`routineRun`: saved only at the end).
@@ -90,7 +93,19 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **Design:** `designs/app-exercises-desktop.png` (cards per chain), `designs/app-exercises-mobile.png` (rows).
 - **API:** `GET /api/exercises` (chains + ring versions); "You're here" comes from `today.chains`.
 - **Details:** chain filter chips (All + 7 chains); tags "You're here", "Pro skill", "Needs a bar",
-  "Needs dip bars"; "With rings: …" when a link has a ring version.
+  "Needs dip bars"; "With rings: …" when a link has a ring version. Cards of exercises with a
+  `guide` open the exercise detail (click, Enter or Space).
+
+## Exercise detail (`#view-exercise`, opened from a library card; the Exercises tab stays lit)
+
+- **Goal:** show how to do the exercise right: which muscles work, the tempo, the steps and the
+  common mistakes.
+- **Design:** `designs/app-exercise-detail-mobile.png` (+ `.jsx`). Desktop is the same column with 4 steps per row.
+- **API:** none of its own; uses the exercise's `guide` from `GET /api/exercises`.
+- **Details:** kicker "Pull chain · Link 4 of 6", name, legend (orange = main muscles, peach =
+  helpers, matching the figure), tempo; "How to": 2×2 steps, each a still of the 3D figure
+  (`stills()` from `/_figure.js`, rendered once per page load; skeleton while loading, SVG figure
+  without WebGL); "Watch out": the mistakes.
 
 ## Account (`#view-account`)
 
