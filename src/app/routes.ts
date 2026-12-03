@@ -14,6 +14,8 @@ import {
   type Baseline, type Effort, type Levels, type PlanDay,
 } from "./coach.js";
 import { figureFor } from "./figures.js";
+import { guideFor } from "./guides.js";
+import figureJs from "figure-bundle";
 import { registerRoutineRoutes } from "./routines.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
@@ -111,7 +113,7 @@ function libraryJson() {
     chains: CHAINS.map((c) => ({
       chain: c,
       label: CHAIN_LABEL[c],
-      exercises: chainOf(c).map((e) => ({ ...e, figure: figureFor(e.id) })),
+      exercises: chainOf(c).map((e) => ({ ...e, figure: figureFor(e.id), guide: guideFor(e.id) })),
     })),
     // Ring versions: swapped in for users with rings (each names the link it replaces in `variantOf`).
     variants: LIBRARY.filter((e) => e.variantOf).map((e) => ({ ...e, figure: figureFor(e.id) })),
@@ -125,6 +127,9 @@ export function registerAppRoutes(r: Router) {
 
   // Public exercise library with animation data. Cached by browsers for 5 minutes.
   r.get("/api/exercises", () => asset(libraryJson(), "application/json; charset=utf-8"));
+
+  // The 3D exercise figure (three.js + model, ~1.3 MB), imported by the page on demand.
+  r.get("/_figure.js", () => asset(figureJs, "text/javascript; charset=utf-8"));
 
   // Sign-up baseline (and later retests). Recalculates the starting levels.
   r.put(

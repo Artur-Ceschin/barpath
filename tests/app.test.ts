@@ -368,6 +368,23 @@ describe("exercise library", () => {
     expect(r.body.variants.find((e: any) => e.id === "ring-dip")).toMatchObject({ variantOf: "dip", figure: expect.any(Object) });
   });
 
+  it("gives the 3D exercises a how-to guide with one step per figure still", async () => {
+    const all = (await call("GET", "/api/exercises")).body.chains.flatMap((c: any) => c.exercises);
+    for (const id of ["pushup", "australian-row", "pullup"]) {
+      const g = all.find((e: any) => e.id === id).guide;
+      expect(g.muscles, id).toHaveLength(2);
+      expect(g.steps, id).toHaveLength(4);
+      expect(g.mistakes.length, id).toBeGreaterThan(0);
+    }
+    expect(all.find((e: any) => e.id === "chin-up").guide).toBeUndefined();
+  });
+
+  it("serves the 3D figure bundle as JavaScript", async () => {
+    const r = await call("GET", "/_figure.js");
+    expect(r.status).toBe(200);
+    expect(r.raw).toContain("export{");
+  });
+
   it("animations keep bone lengths fixed in every frame", () => {
     const len = (f: number[], a: number, b: number) => Math.hypot(f[a * 2]! - f[b * 2]!, f[a * 2 + 1]! - f[b * 2 + 1]!);
     for (const e of LIBRARY) {

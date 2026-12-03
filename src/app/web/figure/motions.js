@@ -1,0 +1,140 @@
+// Exercise motions for the 3D figure, keyed by library id. Each one turns p (0 = start position,
+// 1 = the other end) into joint positions; figure3d.js turns the bones to match. `stills` are the
+// positions of the how-to steps, drawn at `still.aspect` (long bodies get landscape frames).
+//
+// Frame: x = forward, y = up, z = the body's left. Lengths in meters, measured from the model (D).
+import { Vector3 } from "three";
+
+export const V = (x, y, z = 0) => new Vector3(x, y, z);
+const dir2 = (x, y) => V(x, y).normalize();
+const at = (p, z) => p.clone().setZ(z);
+
+/** Two-bone IK: the elbow (or knee) between A and C, bent toward `pole`. */
+function ik(A, C, a, b, pole) {
+  const AC = C.clone().sub(A);
+  const d = Math.min(AC.length(), a + b - 1e-4);
+  const dir = AC.normalize();
+  const along = (a * a - b * b + d * d) / (2 * d);
+  const h = Math.sqrt(Math.max(0, a * a - along * along));
+  const p = pole.clone().sub(A);
+  p.sub(dir.clone().multiplyScalar(p.dot(dir))).normalize();
+  return [A.clone().addScaledVector(dir, along).addScaledVector(p, h), A.clone().addScaledVector(dir, d)];
+}
+
+/** Smallest angle in [lo, hi] where fn(angle) crosses 0 (fn increasing). */
+function solve(fn, lo, hi) {
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; fn(m) > 0 ? (hi = m) : (lo = m); }
+  return (lo + hi) / 2;
+}
+
+export function buildMotions(D) {
+  const ARM = D.upper + D.fore;
+  const L = D.shin + D.thigh + D.torso;
+
+  /** A straight body from the ankles, at angle th above the floor (push-up, row). */
+  function plank(ankleC, th, chestUp) {
+    const u = V(Math.cos(th), Math.sin(th));
+    const up = V(-Math.sin(th), Math.cos(th));
+    const kC = ankleC.clone().addScaledVector(u, D.shin);
+    const hC = kC.clone().addScaledVector(u, D.thigh);
+    return {
+      u, f: chestUp ? up : up.clone().negate(), sC: hC.clone().addScaledVector(u, D.torso), pC: hC,
+      hipL: at(hC, D.hip), hipR: at(hC, -D.hip), kL: at(kC, D.hip * 0.9), kR: at(kC, -D.hip * 0.9),
+      aL: at(ankleC, D.hip * 0.85), aR: at(ankleC, -D.hip * 0.85),
+    };
+  }
+
+  function finish(b, hands, pole, footDir) {
+    b.sL = at(b.sC, D.sh); b.sR = at(b.sC, -D.sh);
+    [b.eL, b.wL] = ik(b.sL, hands[0], D.upper, D.fore, b.sL.clone().add(pole(1)));
+    [b.eR, b.wR] = ik(b.sR, hands[1], D.upper, D.fore, b.sR.clone().add(pole(-1)));
+    b.tL = b.aL.clone().addScaledVector(footDir, D.foot); b.tR = b.aR.clone().addScaledVector(footDir, D.foot);
+    return b;
+  }
+
+  const pushup = (() => {
+    // On the toes: the toes stay planted, the body pivots around them.
+    const footDir = (th) => V(Math.sin(th), -Math.cos(th)).multiplyScalar(0.85).add(V(-Math.cos(th), -Math.sin(th)).multiplyScalar(0.5)).normalize();
+    const ankle = (th) => { const fd = footDir(th); return V(-fd.x * D.foot, 0.025 - fd.y * D.foot); };
+    const shoulderY = (th) => ankle(th).y + L * Math.sin(th);
+    const top = solve((th) => shoulderY(th) - (0.045 + ARM * 0.985), 0, 0.8);
+    const bottom = solve((th) => shoulderY(th) - 0.27, 0, 0.8);
+    const handX = ankle(top).x + L * Math.cos(top) + 0.02;
+    return {
+      hand: { curl: 0.08, dir: V(1, -0.15, 0) },
+      work: { main: ["chest", "triceps"], help: ["delts", "abs"] },
+      target: V(1.15, 0.3, 0), view: V(1.7, 1.0, 2.3), wide: true,
+      phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.35 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.35], still: { aspect: 1.5, zoom: 1.6 },
+      pose(p) {
+        const th = top + (bottom - top) * p;
+        const hands = [V(handX, 0.04, 0.25), V(handX, 0.04, -0.25)];
+        return finish(plank(ankle(th), th, false), hands, (s) => V(-0.8, 0.5, 0.6 * s), footDir(th));
+      },
+    };
+  })();
+
+  const row = (() => {
+    // Heels stay on the floor; the bar sits where straight arms meet it at the bottom.
+    const ankle = V(0, 0.075);
+    const S = (th) => ankle.clone().add(V(Math.cos(th), Math.sin(th)).multiplyScalar(L));
+    const bottom = 0.4;
+    const bar = S(bottom).addScaledVector(V(-Math.sin(bottom), Math.cos(bottom)), 0.52);
+    const top = solve((th) => 0.21 - S(th).distanceTo(bar), bottom, 1.3);
+    return {
+      hand: { curl: 0.95 },
+      work: { main: ["lats", "upperBack"], help: ["biceps", "delts"] },
+      target: V(0.85, 0.55, 0), view: V(1.6, 0.85, 2.0), wide: true, bar: { x: bar.x, y: bar.y, half: 0.62 },
+      phases: [{ to: 1, dur: 1 }, { to: 1, dur: 0.5 }, { to: 0, dur: 2 }, { to: 0, dur: 0.4 }],
+      stills: [0, 0.5, 1, 0.6], still: { aspect: 1.2, zoom: 1.3 },
+      pose(p) {
+        const th = bottom + (top - bottom) * p;
+        const hands = [V(bar.x, bar.y, 0.28), V(bar.x, bar.y, -0.28)];
+        const foot = V(-Math.sin(th), Math.cos(th)).multiplyScalar(0.92).add(V(Math.cos(th), Math.sin(th)).multiplyScalar(0.35)).normalize();
+        return finish(plank(ankle, th, true), hands, (s) => V(-1, -0.45, 0.4 * s), foot);
+      },
+    };
+  })();
+
+  const pullup = (() => {
+    const bar = { x: 0, y: 2.25, half: 0.75 };
+    const reach = Math.sqrt(ARM * ARM - (0.36 - D.sh) ** 2 - 0.04 ** 2) * 0.985;
+    const low = bar.y - reach, high = bar.y - 0.1;
+    return {
+      hand: { curl: 0.95 },
+      work: { main: ["lats", "biceps"], help: ["forearms", "upperBack"] },
+      target: V(0, 1.45, 0), view: V(2.3, 0.5, 2.5), bar,
+      phases: [{ to: 1, dur: 1.1 }, { to: 1, dur: 0.45 }, { to: 0, dur: 3 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.7], still: { aspect: 168 / 331, zoom: 1.12 },
+      pose(p) {
+        const e = p * p * (3 - 2 * p);
+        // The body rises behind the bar so the face clears it and the chest finishes close to it.
+        const sC = V(-0.03 - 0.15 * e, low + (high - low) * p);
+        const u = dir2(-0.06 - 0.12 * e, 1); // lean back more on the way up
+        const pC = sC.clone().addScaledVector(u, -D.torso);
+        const b = { u, f: V(1, 0), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        const kneeDir = dir2(0.1 + 0.12 * e, -1), shinDir = dir2(-0.18 - 0.1 * e, -1); // legs come slightly forward
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          b["k" + s] = b["hip" + s].clone().addScaledVector(kneeDir, D.thigh).setZ(z * D.hip * 0.9);
+          b["a" + s] = b["k" + s].clone().addScaledVector(shinDir, D.shin).setZ(z * D.hip * 0.8);
+        }
+        const hands = [V(bar.x, bar.y, 0.36), V(bar.x, bar.y, -0.36)];
+        return finish(b, hands, (s) => V(0.25, -0.6, 1 * s), dir2(0.55, -0.85));
+      },
+    };
+  })();
+
+  return { pushup, "australian-row": row, pullup };
+}
+
+const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);
+/** Where the motion is (p) after t seconds, looping through its phases. */
+export function phaseAt(m, t) {
+  const total = m.phases.reduce((s, ph) => s + ph.dur, 0);
+  let x = t % total, from = m.phases[m.phases.length - 1].to;
+  for (const ph of m.phases) {
+    if (x < ph.dur) return from + (ph.to - from) * ease(x / ph.dur);
+    x -= ph.dur; from = ph.to;
+  }
+  return from;
+}

@@ -430,6 +430,41 @@ input.switch:disabled { opacity: 0.6; cursor: wait; }
 .lib-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .lib-tags:empty { display: none; }
 .lib-rings { font-size: 13px; }
+.lib-open { cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out); }
+.lib-open:hover { border-color: var(--line-strong); }
+.lib-open:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Exercise detail: the how-to page (designs/app-exercise-detail-mobile.png). Muscle colors match the 3D figure. */
+.fig-stage { position: absolute; inset: 48px 0 0; border-radius: inherit; overflow: hidden; } /* below the tempo label */
+.fig3d { display: block; }
+.s-tempo { z-index: 1; }
+.xd-head { display: grid; gap: 10px; padding-top: 8px; }
+.xd-head h1 { margin: 0; font-size: 72px; line-height: 64px; text-transform: uppercase; }
+.xd-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 13px; line-height: 18px; color: var(--color-muted); }
+.xd-dot { display: inline-flex; align-items: center; gap: 6px; }
+.xd-dot::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--color-accent); }
+.xd-help::before { background: color-mix(in srgb, var(--color-accent) 55%, var(--color-text)); }
+.xd-sec { display: grid; gap: 16px; padding-top: 40px; }
+.xd-sec h2 { margin: 0; font-size: 28px; line-height: 28px; text-transform: uppercase; }
+.xd-sec-head { display: flex; align-items: baseline; justify-content: space-between; }
+.xd-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 14px; margin: 0; padding: 0; list-style: none; }
+.xd-step { display: grid; gap: 10px; align-content: start; }
+.xd-step p { margin: 0; font-size: 14px; line-height: 20px; }
+.xd-shot { aspect-ratio: 168 / 331; border-radius: 12px; overflow: hidden; }
+.xd-shot img, .xd-shot .fig { display: block; width: 100%; height: 100%; object-fit: contain; }
+.xd-step-head { display: flex; align-items: baseline; gap: 8px; }
+.xd-step-head h3 { margin: 0; font-size: 22px; line-height: 24px; text-transform: uppercase; }
+.xd-n { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 30px; color: var(--color-accent); }
+.xd-mistakes { margin: 0; padding: 0; list-style: none; max-width: 640px; }
+.xd-mistake { display: flex; gap: 14px; padding-block: 14px; border-top: 1px solid var(--line); font-size: 15px; line-height: 21px; }
+.xd-mistake:last-child { border-bottom: 1px solid var(--line); }
+.xd-x { flex: none; width: 20px; font-family: var(--font-display); font-size: 20px; font-weight: 800; line-height: 20px; color: var(--color-accent); }
+@media (max-width: 760px) {
+  .xd-head h1 { font-size: 56px; line-height: 52px; }
+  .xd-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xd-sec { padding-top: 36px; }
+  .fig-stage { top: 26px; }
+}
 .tag { font-size: 12px; line-height: 16px; font-weight: 600; padding: 4px 8px; border-radius: 999px; color: var(--color-muted); background: var(--tint-1); }
 .tag-here { color: var(--color-primary-ink); background: var(--color-primary); }
 .tag-pro { color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }

@@ -10,6 +10,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | `library.ts` | The fixed exercise library: 7 chains (pull, push, dip, legs, biceps, triceps, core), each an ordered list of links with tempo, cues, rest, `needsBar` / `needsDips`, `skill` (Pro). Ring versions are separate entries with `variantOf`; the base link points to them with `rings`. | Data only. `chainOf()` never returns ring versions. |
 | `coach.ts` | Pure coaching logic: starting levels from the baseline, equipment caps (`maxStep`, `capLevels`), the exercise a user does (`exerciseFor`), progression after a session, tier, the rule-based weekly plan, the weekday schedule and session status, streaks. | No I/O. Everything here is unit-tested. |
 | `figures.ts` | Animation data for every exercise: a stick figure solved with fixed bone lengths (forward + inverse kinematics) into 25 frames of 11 joints, plus props (bar, bench, rings, dip station). | Bone lengths never change between frames (a test checks it). |
+| `guides.ts` | How-to guides (muscles, tempo, 4 steps, mistakes) for the exercises with a 3D figure: push-up, Australian row, pull-up. | One step per still of the figure's motion (`web/figure/motions.js`), in order. |
 | `routes.ts` | The HTTP API: loads/stores profiles, plans and workouts, calls the AI to rebalance sets. | Validate input and answer errors in en-US. |
 | `routines.ts` | Custom routines: CRUD and finishing a routine workout. Free: 1 routine, no skills (402). | Routine workouts count for streak/totals/activation, never for plan levels or the week's plan. |
 | `goals.ts` | Goals (a target link, e.g. first pull-up): the list, progress from levels + logged sets, active goals. Free: 1, no skills (402); Pro: 3. | Progress is derived, never logged separately. |
@@ -34,7 +35,8 @@ Update this file in the same change whenever a module, route or stored item chan
 
 | Route | Auth | Does |
 | --- | --- | --- |
-| `GET /api/exercises` | public | Library by chain + ring versions, with animation frames. Cached in memory. |
+| `GET /api/exercises` | public | Library by chain + ring versions, with animation frames and `guide` (when the exercise has one). Cached in memory. |
+| `GET /_figure.js` | public | The 3D figure as one browser module (three.js + model + texture, ~1.3 MB, built by `web/figure/bundle.mjs`). |
 | `PUT /api/baseline` | user | Saves sign-up answers and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. If no workout is logged this week yet, it drops this week's saved plan (and any unfinished first session) so Today rebuilds it from the new answers. |
 | `PUT /api/equipment` | user | Changes equipment only; keeps progress, steps levels down to what the equipment allows. |
 | `GET /api/today?tz=` | user | Everything Today needs: status, schedule, the day's resolved items, saved progress, stats, chains, equipment. Generates the week's plan on first visit. |
