@@ -45,6 +45,8 @@ one line.
 
 1. One inline comment per finding (`mcp__github_inline_comment__create_inline_comment`) on the exact line:
    severity (`bug`, `security`, `smell`), what is wrong, a concrete failing case, and the fix.
-2. Then one summary comment (`gh pr comment`): a verdict (`Looks good` / `Needs changes`), the findings
-   ranked most severe first, one line each. No praise, no restating the PR.
+2. Then one summary comment (`gh pr comment`). Its first line is exactly
+   `Verdict: Looks good — N findings` or `Verdict: Needs changes — N findings` (N = number of inline
+   findings, `0` if none; the follow-up job reads it). Then the findings ranked most severe first, one line
+   each. No praise, no restating the PR.
 3. Never push commits, approve, request changes or merge. You only comment.
