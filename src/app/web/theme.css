@@ -324,7 +324,9 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .plan-badge { display: inline-flex; position: absolute; top: 24px; right: 20px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; font-weight: 600; }
   .main { position: relative; }
   .preview .ex { display: grid; gap: 12px; padding-block: 18px; }
-  .preview .ex-info { width: auto; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  /* name on one line, note below it, as in the Today list (BP-004) */
+  .preview .ex-info { width: auto; }
+  .preview .ex-info strong { white-space: nowrap; }
   .preview .sets { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; }
   .preview .set { width: auto; }
   .ex-list > .ex { gap: 14px; padding-block: 16px; }

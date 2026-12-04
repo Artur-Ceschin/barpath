@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 priority: 2
 depends_on: []
 design: []             # bug fix: the landing preview should look like the approved landing frame
@@ -18,8 +18,8 @@ It is the first product screen a visitor sees, so it should look as tidy as the 
   or mid-name breaks.
 
 ## Acceptance criteria
-- [ ] At 390px every preview row shows the exercise name on one line and the note below it.
-- [ ] At 1440px the landing preview looks as it does today.
+- [x] At 390px every preview row shows the exercise name on one line and the note below it.
+- [x] At 1440px the landing preview looks as it does today.
 
 ## Validation
 - Standard, plus 390px and 1440px screenshots of the preview in the PR description.
@@ -31,4 +31,16 @@ It is the first product screen a visitor sees, so it should look as tidy as the 
 - Found on prod on 2026-12-01.
 
 ## Build log
-_Filled in by the agent in the PR._
+- **Cause:** at ≤760px `.preview .ex-info` was a flex row with `space-between`, so the name and the
+  note shared one line and both wrapped once the note was long ("Australian row").
+- **Fix (`theme.css`, mobile block only):** `.ex-info` stays a grid, so the note sits below the name;
+  the name gets `white-space: nowrap`.
+- **390px:** measured in headless Chrome with a 390px viewport: all 3 rows have the name on 1 line
+  and the note on 1 line below it (main: "Australian row" 2 lines, note beside it). No horizontal
+  scroll (`scrollWidth` 390). Before/after: `img/BP-004-390-before.png`, `img/BP-004-390-after.png`.
+- **1440px:** the change sits inside `@media (max-width: 760px)`; the 1440 screenshot matches main
+  (`img/BP-004-1440-after.png`).
+- **Follow-up (not fixed, out of scope):** at ≤760px the "Hollow body hold" row (`.ex.opt`) still
+  shows, because `.preview .ex { display: grid }` comes after `.preview .opt { display: none }`
+  with the same specificity. The note card (`.preview-note.opt`) is hidden as intended. Worth a
+  small ticket if the row was meant to be hidden on phones.
