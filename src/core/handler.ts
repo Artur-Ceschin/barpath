@@ -10,6 +10,7 @@ import { registerEventRoutes } from "./events.js";
 import { asset, html, HttpError, json, Router, type Req, type Res } from "./http.js";
 import { formatMoney, locale, t } from "./i18n.js";
 import { secret } from "./secrets.js";
+import pkg from "../../package.json";
 import baseCss from "./web/base.css";
 import sdkJs from "./web/sdk.txt";
 
@@ -35,7 +36,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
 
 export const router = new Router();
 router.get("/api/health", () =>
-  json({ ok: true, app: process.env.APP_SLUG ?? "dev", stage: process.env.STAGE ?? "dev", version: process.env.APP_VERSION ?? "0" }),
+  json({ ok: true, app: process.env.APP_SLUG ?? "dev", stage: process.env.STAGE ?? "dev", version: pkg.version }),
 );
 registerAuthRoutes(router);
 registerBillingRoutes(router);
@@ -46,6 +47,7 @@ const page = () =>
   indexHtml
     .replaceAll("{{APP_NAME}}", process.env.APP_NAME ?? "App")
     .replaceAll("{{LANG}}", locale())
+    .replaceAll("{{VERSION}}", pkg.version)
     .replaceAll("{{PRICE}}", formatMoney(Number(process.env.PRICE_CENTS ?? 0), process.env.PRICE_CURRENCY ?? "usd"));
 
 export async function handle(req: Req): Promise<Res> {

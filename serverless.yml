@@ -20,7 +20,6 @@ provider:
     APP_SLUG: ${file(./factory.app.json):slug}
     APP_NAME: ${file(./factory.app.json):name}
     STAGE: ${sls:stage}
-    APP_VERSION: ${env:APP_VERSION, 'local'}
     TABLE_NAME: { Ref: Table }
     SECRETS_PATH: /mvp/${file(./factory.app.json):slug}/${sls:stage}
     PRICE_CENTS: ${file(./factory.app.json):priceCents}

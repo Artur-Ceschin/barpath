@@ -130,6 +130,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **Progress:** a row that opens Progress.
 - **Plan:** Free/Pro text and `App.checkout()`.
 - **Your data:** privacy note, Log out, Delete my account (`DELETE /api/auth/me`, with confirm).
+- **Version:** `Version {{VERSION}}` at the bottom, filled from `package.json` so you can see which
+  release prod runs.
 
 ## Not built yet
 
