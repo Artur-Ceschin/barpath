@@ -44,6 +44,14 @@ one DynamoDB table, deployed with `osls` (Serverless Framework v3).
 - **AI:** `completeJson()` with a strict shape, validated, stored so the same request never pays twice.
 - **Web:** DOM via `textContent`/`el`, never `innerHTML` with user data. Only external host:
   `fonts.bunny.net` (CSP). Inline SVG icons, never emoji.
+- **Pro:** the UI shows the price, says what Pro unlocks and upgrades via `App.checkout()`. Account
+  keeps "Delete my account" and a short privacy note.
+- **Manifest:** `manifest.ts` keeps ≥ 3 cheap smoke checks (public page, 401, signed-in happy path; no
+  Bedrock or paid routes, they run against prod) and `track("workout_completed", user.id)` stays where a
+  user first gets value.
+- **Page shell:** `index.html` loads Bunny Fonts, `/_base.css`, `/_theme.css`, `/_sdk.js` in that order
+  and uses the `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}` placeholders.
+- **Language:** code, comments, tests and summaries in English; everything users see in en-US.
 - **Tests:** every route in `tests/app*.test.ts` (happy path, 401, ownership, 402/pro); every bug fix
   gets a test that fails without it. Comment the *why*, not the *what*.
 
