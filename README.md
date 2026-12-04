@@ -25,6 +25,13 @@ pnpm lint && pnpm typecheck && pnpm test
   plus a summary. It never pushes, approves or merges. It runs Sonnet 5.5, at most 15 turns and 10 minutes, and
   skips PRs that only change `backlog/`, `designs/` or Markdown files. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
   (create it with `claude setup-token`); without it the job is skipped with a notice.
+- **Review follow-up** (job `fix` in the same workflow, rules in `.github/fix.md`): runs only when the review
+  reports findings. A third agent checks each finding against the code, then: small ones in the PR's scope
+  are fixed on the PR branch (one commit each, lint/typecheck/test run first); big ones become a `draft`
+  ticket in a new `BP-<n>: … (ticket)` PR; false alarms get a one-line reason. It ends with a "Review
+  follow-up" comment. Sonnet 5.5, at most 40 turns and 20 minutes. It never touches `main`, `.github/`,
+  `serverless.yml` or `src/core/`. Its commits are pushed with the workflow token, so CI doesn't re-run on
+  them (the agent runs the same checks first); push any commit of your own to re-run CI.
 
 ## Deploy
 
