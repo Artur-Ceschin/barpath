@@ -32,6 +32,9 @@ without merging, the ticket stays `ready` and will be picked up again: edit it (
 7. Blocked by a decision only the owner can make? Open the PR as a draft with the question,
    2–3 options and a recommendation, and stop.
 
+Review findings on any PR are handled by the `fix` job (`.github/fix.md`): small ones are fixed on the
+PR, big ones arrive as `draft` tickets in their own `BP-<n>: … (ticket)` PR for the owner to edit and mark `ready`.
+
 ## Validation (every ticket)
 
 - `pnpm install && pnpm lint && pnpm typecheck && pnpm test` pass.
