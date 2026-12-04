@@ -360,7 +360,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .s-next, .s-foot { width: auto; max-width: none; margin-inline: -20px; padding: 20px 20px 32px; }
   .s-foot { position: sticky; bottom: 0; background: var(--color-bg); }
   .s-summary { gap: 24px; }
-  .aside { display: none; } /* mobile mockup: streak and chains live in the Progress tab */
+  .aside { display: none; } /* mobile: the streak row under the goal card opens Progress */
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 0; z-index: 10; height: 84px; padding-bottom: env(safe-area-inset-bottom); background: var(--color-bg); border-top: 1px solid var(--line); }
   .tabbar button { all: unset; display: grid; justify-items: center; align-content: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--color-muted); cursor: pointer; }
   .tabbar button .ico { width: 22px; height: 22px; }
@@ -763,3 +763,10 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .p-teaser p { margin: 0; font-size: 15px; line-height: 22px; }
 .p-teaser-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .p-get-pro { --btn-fg: var(--color-accent); --btn-border: color-mix(in srgb, var(--color-accent) 50%, transparent); min-height: 44px; border-radius: 999px; padding: 0 18px; }
+/* Today → Progress row (designs/app-today-progress-row-mobile.png): mobile only, the desktop aside has the streak card. */
+.progress-row { display: none; margin-top: 12px; }
+.progress-row > b { font-size: 40px; line-height: 36px; }
+.pr-weeks { display: flex; gap: 4px; }
+.pr-weeks i { width: 6px; height: 20px; border-radius: 2px; border: 1.5px dashed var(--line-strong); box-sizing: border-box; }
+.pr-weeks i.on { background: var(--color-primary); border: 0; }
+@media (max-width: 760px) { .progress-row { display: flex; } }

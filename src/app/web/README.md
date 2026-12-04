@@ -43,6 +43,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
     session, secondary "Train now" which shows the session today. A started session skips this.
   - `done` (no `day`) — "Week done." empty state.
 - **Side** (desktop): week streak card (opens Progress) and "Your chains" (current link per chain). Free users see the Pro upsell.
+- **Progress row** (mobile, `designs/app-today-progress-row-mobile.png`): streak, workouts and last 4 weeks under the goal card; opens Progress.
 - **Goal card** (end of the main column, `#t-goal`): first active goal with `step/of` and links to go,
   or "Set a goal". Opens Goals.
 
@@ -107,7 +108,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
   (`stills()` from `/_figure.js`, rendered once per page load; skeleton while loading, SVG figure
   without WebGL); "Watch out": the mistakes.
 
-## Progress (`#view-progress`, opened from the Today streak card or Account; the Today tab stays lit)
+## Progress (`#view-progress`, opened from the Today streak card (desktop), the Today progress row (mobile) or Account; the Today tab stays lit)
 
 - **Goal:** show how far the user has come: weekly streak, totals, where they are on each chain; history is Pro.
 - **Design:** `designs/app-progress-{free,pro,empty}-mobile.png`.

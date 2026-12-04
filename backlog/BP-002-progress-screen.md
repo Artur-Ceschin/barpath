@@ -2,7 +2,7 @@
 status: done
 priority: 2
 depends_on: []
-design: [designs/app-progress-free-mobile.png, designs/app-progress-pro-mobile.png, designs/app-progress-empty-mobile.png]
+design: [designs/app-progress-free-mobile.png, designs/app-progress-pro-mobile.png, designs/app-progress-empty-mobile.png, designs/app-today-progress-row-mobile.png]
 ---
 
 # BP-002: Progress screen
@@ -39,5 +39,7 @@ workouts, current level per chain; history is Pro).
   20 and hides at the end (24 sample workouts: 20, then 24 and the button hidden).
 - **Empty:** total 0 shows "Week 1 · your starting point", gray 0 streak, dashed weeks, "Start <day>"
   (opens today's session) and "From your sign-up test". Screenshot checked against the frame.
-- **Follow-ups:** on mobile the Today streak card is hidden (desktop aside), so phones reach Progress
-  from Account only; see the PR question. History rows aren't tappable (no workout detail view).
+- **Entry points:** Today streak card (desktop), a streak row under the goal card (mobile, approved in
+  the PR) and an Account row. Tapping the mobile row opens Progress (checked in headless Chrome).
+- **Review fix:** "Show older workouts" no longer sticks: every visit resets to the first 20.
+- **Follow-ups:** BP-012 (history past 200 workouts). History rows aren't tappable (no workout detail view).

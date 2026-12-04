@@ -236,6 +236,12 @@
             <b class="accent num" id="t-goal-step"></b>
             <svg class="ico"><use href="#i-arrow" /></svg>
           </button>
+          <button type="button" class="goal-card progress-row" id="t-progress-row">
+            <b class="accent num" id="t-pr-streak">0</b>
+            <span class="goal-card-text"><strong>Week streak</strong><span class="meta" id="t-pr-meta"></span></span>
+            <span class="pr-weeks" id="t-pr-weeks" aria-hidden="true"></span>
+            <svg class="ico"><use href="#i-arrow" /></svg>
+          </button>
         </div>
 
         <div class="aside">
@@ -681,6 +687,10 @@
         return row;
       }));
       renderGoalCard();
+      // Mobile has no aside, so a compact streak row under the goal card opens Progress.
+      $("t-pr-streak").textContent = stats.streak;
+      $("t-pr-meta").textContent = `${stats.total} workout${stats.total === 1 ? "" : "s"} · Progress`;
+      $("t-pr-weeks").replaceChildren(...stats.lastWeeks.map((on) => el("i", on ? "on" : "")));
 
       if (!day) {
         $("t-kicker").textContent = `${short ? weekday.slice(0, 3) : weekday} · Week ${week.number}`;
@@ -1232,6 +1242,7 @@
     // ---------------------------------------------------------------- progress
     // Built from /api/today (streak, totals, chain levels). History is Pro: GET /api/history, newest first.
     $("t-progress").onclick = () => show("progress");
+    $("t-progress-row").onclick = () => show("progress");
     $("a-progress").onclick = () => show("progress");
     $("p-back").onclick = () => show("today");
     $("p-start").onclick = () => { show("today"); openSession(planRun()); };
@@ -1239,6 +1250,7 @@
     let pastWorkouts = null, historyShown = HISTORY_PAGE;
 
     function renderProgress() {
+      historyShown = HISTORY_PAGE; // every visit starts at the newest page
       const { stats, week, day, chains } = today;
       const fresh = stats.total === 0;
       // The plan's first week: this week's Monday minus the weeks since sign-up.
