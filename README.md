@@ -22,7 +22,8 @@ pnpm lint && pnpm typecheck && pnpm test
   (mostly `any` in tests) show up but don't fail. The formatter is off for now.
 - **Code review** (`.github/workflows/review.yml`): when a PR is opened or marked ready, a second Claude agent
   reviews it against `.github/review.md` (TypeScript, Lambda/DynamoDB, project rules) and leaves inline comments
-  plus a summary. It never pushes, approves or merges. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
+  plus a summary. It never pushes, approves or merges. It runs Sonnet 5.5, at most 15 turns and 10 minutes, and
+  skips PRs that only change `backlog/`, `designs/` or Markdown files. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
   (create it with `claude setup-token`); without it the job is skipped with a notice.
 
 ## Deploy

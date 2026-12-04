@@ -7,6 +7,8 @@ name: Code review
 on:
   pull_request:
     types: [opened, ready_for_review]
+    # PRs that only touch tickets, designs or docs aren't worth a review run.
+    paths-ignore: ["backlog/**", "designs/**", "**/*.md"]
 
 concurrency:
   group: review-${{ github.event.pull_request.number }}
@@ -16,7 +18,7 @@ jobs:
   review:
     if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
@@ -41,4 +43,5 @@ jobs:
 
             Review this pull request. Follow .github/review.md exactly.
           claude_args: |
+            --model claude-sonnet-5-5 --max-turns 15
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),mcp__github_inline_comment__create_inline_comment"

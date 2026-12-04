@@ -18,6 +18,8 @@ without merging, the ticket stays `ready` and will be picked up again: edit it (
 
 ## How an agent picks and builds a ticket
 
+0. **Limit:** if 3 or more `claude/*` PRs are open (`gh pr list --state open`), stop and do nothing.
+   The owner reviews every PR; work that waits too long goes stale and conflicts.
 1. Take the `ready` ticket with the lowest `priority`, then the lowest number, whose `depends_on`
    tickets are all `done`, and that has no open PR or remote branch `claude/BP-<number>-*`.
 2. Branch `claude/BP-<number>-<slug>` from the latest `main`.
