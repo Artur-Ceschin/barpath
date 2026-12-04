@@ -62,11 +62,17 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
     steps:
       # The review's summary starts with "Verdict: … — N findings"; skip the agent when N is 0.
+      # The repo is public, so anyone can comment: only this run's comments by the workflow bot count,
+      # which also keeps a stale summary from an earlier run (or a stranger's text) out of the agent.
       - id: findings
         if: env.HAS_TOKEN == 'true'
         run: |
-          gh api "repos/${{ github.repository }}/issues/$PR/comments" --jq '[.[] | select(.body | startswith("Verdict:")) | .body] | last // ""' > "$RUNNER_TEMP/summary.md"
-          gh api "repos/${{ github.repository }}/pulls/$PR/comments" --jq '[.[] | {path, line, body}]' > "$RUNNER_TEMP/inline.json"
+          START=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .run_started_at)
+          MINE="select(.user.login == \"github-actions[bot]\" and .created_at >= \"$START\")"
+          gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | $MINE | select(.body | startswith(\"Verdict:\")) | .body] | last // \"\"" > "$RUNNER_TEMP/summary.md"
+          gh api "repos/${{ github.repository }}/pulls/$PR/comments?per_page=100" \
+            --jq "[.[] | $MINE | {path, line, body}]" > "$RUNNER_TEMP/inline.json"
           if grep -q -- "— 0 findings" "$RUNNER_TEMP/summary.md" || ! grep -q "Verdict:" "$RUNNER_TEMP/summary.md"; then
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
