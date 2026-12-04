@@ -23,7 +23,7 @@ function ik(A, C, a, b, pole) {
 
 /** Smallest angle in [lo, hi] where fn(angle) crosses 0 (fn increasing). */
 function solve(fn, lo, hi) {
-  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; fn(m) > 0 ? (hi = m) : (lo = m); }
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (fn(m) > 0) hi = m; else lo = m; }
   return (lo + hi) / 2;
 }
 

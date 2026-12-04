@@ -11,7 +11,7 @@ import { asset, HttpError, json, requireFields, type Router, type User } from ".
 import {
   EQUIPMENT, GOALS, capLevels, exerciseFor, estimateMinutes, progress, rulePlan, sessionStatus, startingLevels, streak,
   SCHEDULE, tier, validateAiPlan, weekdayOf, weeksBetween, weekStart, addWeeks,
-  type Baseline, type Effort, type Levels, type PlanDay,
+  type Baseline, type Levels, type PlanDay,
 } from "./coach.js";
 import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
@@ -19,7 +19,7 @@ import figureJs from "figure-bundle";
 import { registerRoutineRoutes } from "./routines.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
-import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf, type Chain } from "./library.js";
+import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf } from "./library.js";
 
 type Week = Item & { week: string; days: PlanDay[]; levels: Partial<Levels>; source: "ai" | "rules"; generatedAt: string }
 

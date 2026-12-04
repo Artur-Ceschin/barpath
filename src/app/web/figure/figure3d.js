@@ -245,7 +245,7 @@ function pose(m, p) {
 }
 
 function setUp(m, aspect, zoom = 1) {
-  REGION.forEach((r, i) => tint.setXY(i, m.work.main.includes(r) ? 1 : 0, m.work.help.includes(r) ? 1 : 0));
+  for (const [i, r] of REGION.entries()) tint.setXY(i, m.work.main.includes(r) ? 1 : 0, m.work.help.includes(r) ? 1 : 0);
   tint.needsUpdate = true;
   placeBar(m.bar);
   camera.aspect = aspect;
