@@ -1,8 +1,8 @@
 ---
-status: needs-design
+status: done
 priority: 2
 depends_on: []
-design: []
+design: [designs/app-progress-free-mobile.png, designs/app-progress-pro-mobile.png, designs/app-progress-empty-mobile.png]
 ---
 
 # BP-002: Progress screen
@@ -16,9 +16,9 @@ workouts, current level per chain; history is Pro).
 - Streak, total workouts, current link per chain; Pro: past workouts (`GET /api/history`).
 
 ## Acceptance criteria
-- [ ] Free users see streak, totals and chains; history shows the Pro price and opens checkout.
-- [ ] Pro users see their past workouts, newest first.
-- [ ] Empty state for a user with no workouts.
+- [x] Free users see streak, totals and chains; history shows the Pro price and opens checkout.
+- [x] Pro users see their past workouts, newest first.
+- [x] Empty state for a user with no workouts.
 
 ## Validation
 - Standard.
@@ -30,4 +30,14 @@ workouts, current level per chain; history is Pro).
 - Design first (mobile 390px in Paper), then `status: ready`.
 
 ## Build log
-_Filled in by the agent in the PR._
+- **Changed:** `index.html` gets `#view-progress` (markup + `// ---- progress` section), the Today
+  streak card becomes a button to it, Account gets a Progress row; `theme.css` gets the `.p-*` styles.
+  No API change: the screen reuses `GET /api/today` and the existing Pro route `GET /api/history`.
+- **Free:** streak, totals and chains from `/api/today`; History shows the {{PRICE}} teaser whose Get Pro
+  button is `data-checkout` (`App.checkout()`). Checked in a 390px headless Chrome screenshot.
+- **Pro:** `/api/history` (newest first from the store), 20 rows at a time, "Show older workouts" adds
+  20 and hides at the end (24 sample workouts: 20, then 24 and the button hidden).
+- **Empty:** total 0 shows "Week 1 · your starting point", gray 0 streak, dashed weeks, "Start <day>"
+  (opens today's session) and "From your sign-up test". Screenshot checked against the frame.
+- **Follow-ups:** on mobile the Today streak card is hidden (desktop aside), so phones reach Progress
+  from Account only; see the PR question. History rows aren't tappable (no workout detail view).

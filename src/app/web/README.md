@@ -42,7 +42,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
   - `rest` — "Rest day", week strip (done / today / next / later / rest), card with the next
     session, secondary "Train now" which shows the session today. A started session skips this.
   - `done` (no `day`) — "Week done." empty state.
-- **Side:** week streak bars and "Your chains" (current link per chain). Free users see the Pro upsell.
+- **Side** (desktop): week streak card (opens Progress) and "Your chains" (current link per chain). Free users see the Pro upsell.
 - **Goal card** (end of the main column, `#t-goal`): first active goal with `step/of` and links to go,
   or "Set a goal". Opens Goals.
 
@@ -107,12 +107,27 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
   (`stills()` from `/_figure.js`, rendered once per page load; skeleton while loading, SVG figure
   without WebGL); "Watch out": the mistakes.
 
+## Progress (`#view-progress`, opened from the Today streak card or Account; the Today tab stays lit)
+
+- **Goal:** show how far the user has come: weekly streak, totals, where they are on each chain; history is Pro.
+- **Design:** `designs/app-progress-{free,pro,empty}-mobile.png`.
+- **API:** reuses the loaded `GET /api/today` (`stats`, `chains`, `week`, `day`); Pro adds `GET /api/history`
+  (newest first, cached until Today reloads).
+- **Top:** "N workouts since <first plan week>", the streak (orange; gray at 0) with a hint for the next
+  week, the last 4 weeks as blocks (trained = filled, otherwise dashed), workouts total and this week.
+- **Where you are:** one row per chain: label, current exercise, ladder, `step/of`.
+- **History:** Pro lists workouts 20 at a time (date, name, "Routine" for custom ones, exercises · sets ·
+  minutes, effort) with "Show older workouts". Free shows a teaser with the price and Get Pro (`App.checkout()`).
+- **Empty (no workouts):** "Week 1 · your starting point", chains "From your sign-up test", and one
+  primary "Start <day>" button that opens today's session.
+
 ## Account (`#view-account`)
 
 - **Goal:** equipment, plan and data controls in one place.
 - **Design:** `designs/app-account-desktop.png`.
 - **Equipment:** switches for pull-up bar, dip bars, gymnastic rings (floor always included). A
   change calls `PUT /api/equipment`, reloads Today and keeps progress.
+- **Progress:** a row that opens Progress.
 - **Plan:** Free/Pro text and `App.checkout()`.
 - **Your data:** privacy note, Log out, Delete my account (`DELETE /api/auth/me`, with confirm).
 
@@ -120,4 +135,3 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 
 - **Sign-up baseline** (max pull-ups / push-ups, equipment, days, minutes, goal). The equipment step
   is approved: `designs/signup-equipment-mobile.png`; the rest still needs a Paper draft.
-- **Progress** (not in the nav yet).

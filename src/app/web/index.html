@@ -239,11 +239,11 @@
         </div>
 
         <div class="aside">
-          <div class="side-card">
-            <div class="streak-top"><b class="num" id="s-streak">0</b><span class="meta">week streak</span></div>
+          <button type="button" class="side-card streak-card" id="t-progress">
+            <div class="streak-top"><b class="num" id="s-streak">0</b><span class="meta">week streak<svg class="ico"><use href="#i-arrow" /></svg></span></div>
             <div class="bars" id="s-bars"></div>
             <span class="meta" id="s-meta"></span>
-          </div>
+          </button>
           <div class="side-card">
             <span class="kicker kicker-sm">Your chains</span>
             <div class="chains" id="s-chains"></div>
@@ -269,6 +269,39 @@
       <div class="g-more-head"><span class="kicker kicker-sm">More goals</span><span class="meta" id="g-hint"></span></div>
       <ul class="g-list" id="g-list"></ul>
       <p class="meta g-note" id="g-note"></p>
+    </main>
+
+    <main class="main hidden" id="view-progress">
+      <button type="button" class="back-link" id="p-back"><svg class="ico"><use href="#i-arrow" /></svg>Today</button>
+      <div class="today-head">
+        <div><span class="kicker" id="p-kicker">&nbsp;</span><h1>Progress</h1></div>
+      </div>
+      <div class="p-streak">
+        <div>
+          <div class="p-streak-num"><b class="num" id="p-streak">0</b><span class="display">Week<br>streak</span></div>
+          <p class="meta" id="p-streak-hint"></p>
+        </div>
+        <div class="p-weeks"><div class="p-blocks" id="p-blocks" aria-hidden="true"></div><span class="meta">Last 4 weeks</span></div>
+      </div>
+      <div class="p-stats">
+        <div><b class="num" id="p-total">0</b><span class="meta">workouts total</span></div>
+        <div><b class="num" id="p-week">0/0</b><span class="meta" id="p-week-label"></span></div>
+      </div>
+      <button type="button" class="btn btn-primary-lg hidden" id="p-start"></button>
+      <section class="p-section">
+        <div class="p-section-head"><h2>Where you are</h2><span class="meta" id="p-chains-note"></span></div>
+        <ul class="p-chains" id="p-chains"></ul>
+      </section>
+      <section class="p-section">
+        <div class="p-section-head"><h2>History</h2><span class="tag tag-pro hidden" id="p-pro-tag">Pro</span></div>
+        <ol class="p-history" id="p-history"></ol>
+        <button type="button" class="btn btn-outline p-more hidden" id="p-more">Show older workouts</button>
+        <div class="p-teaser hidden" id="p-teaser">
+          <div class="p-teaser-rows" aria-hidden="true"><div><strong>Pull day</strong><span>Example</span></div><div><strong>Push day</strong><span>Example</span></div></div>
+          <p>Every workout you've logged, newest first: sets, reps and how hard it felt.</p>
+          <div class="p-teaser-foot"><span class="meta">{{PRICE}}/mo · cancel anytime</span><button type="button" class="btn btn-outline p-get-pro" data-checkout>Get Pro</button></div>
+        </div>
+      </section>
     </main>
 
     <main class="main hidden" id="view-routines">
@@ -333,6 +366,10 @@
             <li><svg class="ico" aria-hidden="true"><use href="#i-rings" /></svg><label class="equip-name" for="eq-rings">Gymnastic rings<span class="meta">Swaps in ring rows, ring dips, ring curls from your next session.</span></label><input type="checkbox" role="switch" class="switch" id="eq-rings" value="rings"></li>
           </ul>
         </div>
+        <button type="button" class="side-card a-progress" id="a-progress">
+          <span><span class="kicker kicker-sm">Progress</span><span class="meta">Streak, chains and workout history</span></span>
+          <svg class="ico"><use href="#i-arrow" /></svg>
+        </button>
         <div class="side-card">
           <span class="kicker kicker-sm">Plan</span>
           <p id="a-plan"></p>
@@ -495,14 +532,15 @@
     document.querySelectorAll("[data-checkout]").forEach((b) => (b.onclick = checkout));
 
     // ---------------------------------------------------------------- views
-    const VIEWS = ["today", "week", "routines", "builder", "goals", "exercises", "exercise", "account"];
+    const VIEWS = ["today", "week", "routines", "builder", "goals", "progress", "exercises", "exercise", "account"];
     function show(view) {
       for (const v of VIEWS) $("view-" + v).classList.toggle("hidden", v !== view);
       if (view === "week") renderWeek();
       if (view === "routines") loadRoutines();
       if (view === "goals") loadGoals();
+      if (view === "progress") renderProgress();
       if (view === "exercises") loadLibrary().then(renderLibrary).catch((e) => App.toast(e.message, "error"));
-      const nav = { builder: "routines", goals: "today", exercise: "exercises" }[view] ?? view; // sub-pages light up their parent tab
+      const nav = { builder: "routines", goals: "today", progress: "today", exercise: "exercises" }[view] ?? view; // sub-pages light up their parent tab
       document.querySelectorAll("[data-view]").forEach((b) => {
         if (b.dataset.view === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
       });
@@ -835,6 +873,7 @@
 
     async function loadToday() {
       [today] = await Promise.all([App.api(`/api/today?${tz()}`), loadLibrary()]);
+      pastWorkouts = null; // a new workout may have been logged
       if (today.day) {
         const saved = today.progress?.sets;
         done = saved && saved.length === today.day.items.length ? saved : today.day.items.map(() => []);
@@ -1188,6 +1227,81 @@
         renderGoals();
         loadToday().catch(() => {}); // refresh the Today card
       } catch (e) { App.toast(e.message, "error"); }
+    }
+
+    // ---------------------------------------------------------------- progress
+    // Built from /api/today (streak, totals, chain levels). History is Pro: GET /api/history, newest first.
+    $("t-progress").onclick = () => show("progress");
+    $("a-progress").onclick = () => show("progress");
+    $("p-back").onclick = () => show("today");
+    $("p-start").onclick = () => { show("today"); openSession(planRun()); };
+    const HISTORY_PAGE = 20;
+    let pastWorkouts = null, historyShown = HISTORY_PAGE;
+
+    function renderProgress() {
+      const { stats, week, day, chains } = today;
+      const fresh = stats.total === 0;
+      // The plan's first week: this week's Monday minus the weeks since sign-up.
+      const first = new Date(`${week.start}T00:00:00Z`);
+      first.setUTCDate(first.getUTCDate() - (week.number - 1) * 7);
+      const since = first.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      $("p-kicker").textContent = fresh ? "Week 1 · your starting point"
+        : `${stats.total} workout${stats.total === 1 ? "" : "s"} since ${since}`;
+      $("p-streak").textContent = stats.streak;
+      $("p-streak").classList.toggle("zero", stats.streak === 0);
+      $("p-streak-hint").textContent = stats.streak === 0 ? "Finish one workout this week to start it."
+        : stats.thisWeek ? `This week counts. Train next week to make it ${stats.streak + 1}.`
+        : `Train once this week to make it ${stats.streak + 1}.`;
+      $("p-blocks").replaceChildren(...stats.lastWeeks.map((on) => el("i", on ? "on" : "")));
+      $("p-total").textContent = stats.total;
+      $("p-week").textContent = `${stats.thisWeek}/${week.days}`;
+      $("p-week-label").textContent = day ? `this week · ${day.name} ${fresh ? "first" : "next"}` : "this week · week done";
+      $("p-start").classList.toggle("hidden", !fresh || !day);
+      if (day) $("p-start").textContent = `Start ${day.name}`;
+      $("p-chains-note").textContent = fresh ? "From your sign-up test" : `${chains.length} chains`;
+      $("p-chains").replaceChildren(...chains.map(progressChain));
+      renderHistory();
+    }
+
+    function progressChain(c) {
+      const li = el("li", "p-chain");
+      const mid = el("div");
+      const bars = el("div", "p-ladder");
+      for (let s = 1; s <= c.of; s++) bars.append(el("i", s <= c.step ? "on" : ""));
+      mid.append(el("strong", "", c.exercise), bars);
+      li.append(el("span", "p-chain-label", c.label), mid, el("b", "num", `${c.step}/${c.of}`));
+      li.setAttribute("aria-label", `${c.label}: ${c.exercise}, link ${c.step} of ${c.of}`);
+      return li;
+    }
+
+    async function renderHistory() {
+      const pro = me.plan === "pro";
+      $("p-pro-tag").classList.toggle("hidden", pro);
+      $("p-teaser").classList.toggle("hidden", pro);
+      if (!pro) { $("p-history").replaceChildren(); $("p-more").classList.add("hidden"); return; }
+      try { pastWorkouts ??= (await App.api("/api/history")).workouts; }
+      catch (e) { return App.toast(e.message, "error"); }
+      if (!pastWorkouts.length) {
+        $("p-history").replaceChildren(el("li", "p-history-empty meta", "Your finished workouts show up here."));
+      } else {
+        $("p-history").replaceChildren(...pastWorkouts.slice(0, historyShown).map(historyRow));
+      }
+      $("p-more").classList.toggle("hidden", pastWorkouts.length <= historyShown);
+    }
+    $("p-more").onclick = () => { historyShown += HISTORY_PAGE; renderHistory(); };
+
+    function historyRow(w) {
+      const d = new Date(w.createdAt);
+      const li = el("li", "p-row");
+      const date = el("div", "p-date");
+      date.append(el("span", "", d.toLocaleDateString("en-US", { weekday: "short" })), el("b", "num", String(d.getDate())));
+      const sets = w.items.reduce((a, it) => a + it.reps.length, 0);
+      const n = w.items.length;
+      const meta = [w.routineId ? "Routine" : "", `${n} exercise${n === 1 ? "" : "s"}`, `${sets} set${sets === 1 ? "" : "s"}`, `${Math.max(1, Math.round(w.durationSec / 60))} min`];
+      const info = el("div");
+      info.append(el("strong", "", w.name), el("span", "meta", meta.filter(Boolean).join(" · ")));
+      li.append(date, info, el("span", "meta p-effort", w.effort[0].toUpperCase() + w.effort.slice(1)));
+      return li;
     }
 
     // ---------------------------------------------------------------- session
