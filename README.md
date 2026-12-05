@@ -5,7 +5,13 @@ that adapts to your level, and a guided, step-by-step training session. Full spe
 Approved mockups: `designs/`.
 
 Started from the mvp-factory template (Node 22 / TypeScript, one AWS Lambda behind API Gateway,
-one DynamoDB table, Stripe billing, Amazon Bedrock for AI).
+one DynamoDB table, Stripe billing, Amazon Bedrock for AI). How it all fits together: `ARCHITECTURE.md`.
+
+## Production
+
+- **URL:** https://pd4x8dklef.execute-api.us-east-1.amazonaws.com
+- **Version live:** `curl -s https://pd4x8dklef.execute-api.us-east-1.amazonaws.com/api/health`
+- **Stack:** `mvp-calisthenics-coach-prod` in us-east-1; deployed by the owner with the `barpath-deploy` profile.
 
 ## Develop
 
@@ -70,7 +76,7 @@ Account and in `GET /api/health`, and each release has a git tag `v<version>` on
 git checkout main && git pull && git status --short   # must print nothing
 git tag v0.2.0 && git push origin v0.2.0
 AWS_PROFILE=barpath-deploy pnpm run deploy prod
-curl -s <prod url>/api/health                            # "version":"0.2.0"
+curl -s https://pd4x8dklef.execute-api.us-east-1.amazonaws.com/api/health   # "version":"0.2.0"
 ```
 
 - **Roll back:** `git checkout v<previous>` and deploy that, then `git checkout main`.
