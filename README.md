@@ -53,3 +53,24 @@ pnpm run deploy dev
 After the first deploy, add a Stripe webhook pointing at `<api url>/api/billing/webhook` (events `checkout.session.completed`,
 `customer.subscription.deleted`) and store its
 signing secret as `/mvp/calisthenics-coach/<stage>/STRIPE_WEBHOOK_SECRET`.
+
+## Releases
+
+Every prod deploy is a numbered release. The version lives in `package.json`, shows at the bottom of
+Account and in `GET /api/health`, and each release has a git tag `v<version>` on `main`.
+
+- **Number:** `0.MINOR.PATCH` until public launch (then `1.0.0`). New feature: raise MINOR, reset PATCH.
+  Fixes only: raise PATCH.
+- **Release PR** (`claude/release-<version>`): bump `package.json`, add a `CHANGELOG.md` entry on top with
+  the date and the user-facing `feat`/`fix` commits since the last tag
+  (`git log v<last>..origin/main --no-merges --format=%s`). The owner merges it.
+- **Tag and deploy** (owner, from an up-to-date `main` with no local changes):
+
+```bash
+git checkout main && git pull && git status --short   # must print nothing
+git tag v0.2.0 && git push origin v0.2.0
+AWS_PROFILE=barpath-deploy pnpm run deploy prod
+curl -s <prod url>/api/health                            # "version":"0.2.0"
+```
+
+- **Roll back:** `git checkout v<previous>` and deploy that, then `git checkout main`.

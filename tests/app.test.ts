@@ -6,6 +6,7 @@ import {
 } from "../src/app/coach.js";
 import { figureFor } from "../src/app/figures.js";
 import { LIBRARY } from "../src/app/library.js";
+import pkg from "../package.json";
 import { call, resetDb, signup } from "./helpers.js";
 
 beforeEach(resetDb);
@@ -397,5 +398,19 @@ describe("exercise library", () => {
         expect(len(f, 1, 2), `${e.id} upper arm`).toBeCloseTo(26, 0);
       }
     }
+  });
+});
+
+// BP-014: prod must say which release it runs, so a deploy can be checked against its git tag.
+describe("release version", () => {
+  it("health reports the package.json version", async () => {
+    const r = await call("GET", "/api/health");
+    expect(r.body.version).toBe(pkg.version);
+  });
+
+  it("the page shows it in Account", async () => {
+    const home = await call("GET", "/");
+    expect(home.raw).toContain(`<p class="meta" id="a-version">Version ${pkg.version}</p>`);
+    expect(home.raw).not.toContain("{{VERSION}}");
   });
 });

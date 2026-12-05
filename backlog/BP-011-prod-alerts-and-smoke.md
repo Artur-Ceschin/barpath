@@ -14,7 +14,7 @@ Nothing tells the owner when prod breaks, and the smoke checks in `manifest.ts` 
 - CloudWatch alarms (in `serverless.yml`, core file: owner OK needed): Lambda errors ≥ 1 in 5 minutes,
   API 5xx ≥ 5 in 5 minutes, Lambda p95 duration > 5 s. One SNS topic that emails the owner.
 - `pnpm smoke <url>` runs `manifest.smoke` against a deployed URL; `pnpm run deploy` runs it after deploying.
-- Set `APP_VERSION` to the git SHA on deploy (prod reports `"version":"local"` today).
+- `/api/health` reports the `package.json` version since BP-014; add the git SHA only if a release tag is not enough.
 
 ## Acceptance criteria
 - [ ] A forced error in a test stage emails the owner within 10 minutes.
