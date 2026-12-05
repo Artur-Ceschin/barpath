@@ -95,6 +95,61 @@ resources:
           Enabled: true
         PointInTimeRecoverySpecification:
           PointInTimeRecoveryEnabled: true
+    # BP-011: prod alerts. The owner subscribes their email once (README → Alerts), so no address lives
+    # in the repo and the subscription survives deploys.
+    AlertsTopic:
+      Type: AWS::SNS::Topic
+      Properties:
+        TopicName: ${self:service}-${sls:stage}-alerts
+    LambdaErrorsAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: ${self:service}-${sls:stage}-lambda-errors
+        AlarmDescription: The API Lambda crashed at least once in 5 minutes.
+        Namespace: AWS/Lambda
+        MetricName: Errors
+        Dimensions: [{ Name: FunctionName, Value: { Ref: ApiLambdaFunction } }]
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 1
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions: [{ Ref: AlertsTopic }]
+    Api5xxAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: ${self:service}-${sls:stage}-api-5xx
+        AlarmDescription: The API returned 5 or more 5xx responses in 5 minutes.
+        Namespace: AWS/ApiGateway
+        MetricName: 5xx
+        Dimensions:
+          - { Name: ApiId, Value: { Ref: HttpApi } }
+          - { Name: Stage, Value: $default }
+        Statistic: Sum
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 5
+        ComparisonOperator: GreaterThanOrEqualToThreshold
+        TreatMissingData: notBreaching
+        AlarmActions: [{ Ref: AlertsTopic }]
+    LambdaSlowAlarm:
+      Type: AWS::CloudWatch::Alarm
+      Properties:
+        AlarmName: ${self:service}-${sls:stage}-lambda-p95-slow
+        AlarmDescription: API Lambda p95 duration was over 5 seconds for 5 minutes.
+        Namespace: AWS/Lambda
+        MetricName: Duration
+        Dimensions: [{ Name: FunctionName, Value: { Ref: ApiLambdaFunction } }]
+        ExtendedStatistic: p95
+        Period: 300
+        EvaluationPeriods: 1
+        Threshold: 5000
+        ComparisonOperator: GreaterThanThreshold
+        TreatMissingData: notBreaching
+        AlarmActions: [{ Ref: AlertsTopic }]
   Outputs:
     TableName:
       Value: { Ref: Table }
+    AlertsTopicArn:
+      Value: { Ref: AlertsTopic }

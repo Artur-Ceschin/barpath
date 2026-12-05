@@ -15,7 +15,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | `routines.ts` | Custom routines: CRUD and finishing a routine workout. Free: 1 routine, no skills (402). | Routine workouts count for streak/totals/activation, never for plan levels or the week's plan. |
 | `goals.ts` | Goals (a target link, e.g. first pull-up): the list, progress from levels + logged sets, active goals. Free: 1, no skills (402); Pro: 3. | Progress is derived, never logged separately. |
 | `store.ts` | Helpers shared by the route files: keys, `workoutsOf`, `planWorkouts`, `localNow`, `int`, `parseEffort`. | Keep it small; no business rules. |
-| `manifest.ts` | Activation event (`workout_completed`) and production smoke checks. | Smoke checks never call Bedrock or paid routes. |
+| `manifest.ts` | Activation event (`workout_completed`) and production smoke checks. | Smoke checks never call Bedrock or paid routes. `smoke.ts` runs them after every deploy. |
 
 ## How a plan works
 

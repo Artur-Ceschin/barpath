@@ -11,5 +11,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "tests", "dev.ts", "src/types.d.ts"]
+  "include": ["src", "tests", "dev.ts", "smoke.ts", "src/types.d.ts"]
 }
