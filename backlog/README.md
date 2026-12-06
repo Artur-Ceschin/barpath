@@ -2,7 +2,7 @@
 
 One Markdown file per ticket (`BP-<number>-<slug>.md`), copied from `_template.md`. The folder is
 the board: the `status` line at the top of each file is its column. The owner writes and prioritizes
-tickets; a Claude agent (the weekday scheduled task, or a local session) builds them.
+tickets; the builder agent (`.claude/agents/builder.md`, see `README.md` → Agents) builds them.
 
 ## Statuses
 
@@ -32,7 +32,7 @@ without merging, the ticket stays `ready` and will be picked up again: edit it (
 7. Blocked by a decision only the owner can make? Open the PR as a draft with the question,
    2–3 options and a recommendation, and stop.
 
-Review findings on any PR are handled by the `fix` job (`.github/fix.md`): small ones are fixed on the
+Review findings on any PR are handled by the `fix` job (`.claude/agents/fixer.md`): small ones are fixed on the
 PR, big ones arrive as `draft` tickets in their own `BP-<n>: … (ticket)` PR for the owner to edit and mark `ready`.
 
 ## Validation (every ticket)

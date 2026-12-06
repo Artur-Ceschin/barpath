@@ -21,17 +21,64 @@ pnpm dev                     # http://localhost:3000 — in-memory DB, stub AI
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
+## Agents
+
+Three Claude agents build the backlog in a loop. You stay in it at two gates: you mark tickets `ready`,
+and you merge every PR. Each agent is one Markdown file in `.claude/agents/` (Claude Code subagent format),
+used both by the automation below and by local Claude Code sessions.
+
+```mermaid
+flowchart LR
+  R[you: ticket → ready] --> B[builder<br/>opens PR]
+  B --> V[reviewer<br/>comments findings]
+  V -->|findings| F[fixer<br/>small: fixes on PR<br/>big: draft ticket PR]
+  V -->|none| M
+  F --> M[you: merge]
+  M -->|merge to main fires builder| B
+```
+
+| Agent | File | Runs | Can push |
+|---|---|---|---|
+| builder | `.claude/agents/builder.md` | cloud scheduled task "BarPath: build next backlog ticket": weekdays 08:00 (São Paulo) and after every merge to `main` | its own `claude/BP-*` branch |
+| reviewer | `.claude/agents/reviewer.md` | `review` job in `.github/workflows/review.yml`, when a PR opens | no, comments only |
+| fixer | `.claude/agents/fixer.md` | `fix` job in the same workflow, when the review has findings | the PR branch, and new ticket branches |
+
+The loop stops by itself: the builder does nothing when no ticket is `ready` or 3 `claude/*` PRs are open.
+No agent can merge, push to `main` or deploy.
+
+**Watch the loop:**
+- Phone: the builder sends a push notification for every PR it opens.
+- `gh pr list` or the PR tab: each PR carries the review summary and a "Review follow-up" comment.
+- Builder runs and their logs: https://claude.ai/code/routines (or ask Claude "list runs of the builder").
+- Reviewer and fixer runs: the repo's Actions tab, workflow "Code review".
+
+**Pause it:** disable the scheduled task at https://claude.ai/code/routines (builder), or the "Code review"
+workflow in the Actions tab (reviewer and fixer). Setting tickets back to `draft` also starves the builder.
+
+**Run one by hand** in a local Claude Code session: "use the builder agent", "use the reviewer agent on
+PR 25". `/agents` lists them.
+
+**Add an agent:**
+1. Write `.claude/agents/<name>.md`: frontmatter `name`, `description` (when to use it), `tools`
+   (fewest that work) and `model` (`sonnet` unless it needs more), then its steps and a **Never** list.
+   It reads `CLAUDE.md` for the project rules instead of repeating them.
+2. Pick its trigger: a GitHub event → a job in a workflow under `.github/workflows/` with
+   `anthropics/claude-code-action` and a prompt "Follow `.claude/agents/<name>.md` exactly" (copy the
+   `review` job); a time or a merge → a cloud scheduled task (`/schedule` in Claude Code) with the same prompt.
+3. Give it the narrowest permissions: `allowedTools` in the workflow, or `tools` in the frontmatter.
+4. Add a row to the table above, in the same PR.
+
 ## Checks on every PR
 
 - **CI** (`.github/workflows/ci.yml`): `pnpm lint && pnpm typecheck && pnpm test`.
 - **Lint**: [Biome](https://biomejs.dev) (`biome.json`), recommended rules. `pnpm lint` fails on errors; warnings
   (mostly `any` in tests) show up but don't fail. The formatter is off for now.
 - **Code review** (`.github/workflows/review.yml`): when a PR is opened or marked ready, a second Claude agent
-  reviews it against `.github/review.md` (TypeScript, Lambda/DynamoDB, project rules) and leaves inline comments
+  reviews it against `.claude/agents/reviewer.md` (TypeScript, Lambda/DynamoDB, project rules) and leaves inline comments
   plus a summary. It never pushes, approves or merges. It runs Sonnet 5.5, at most 15 turns and 10 minutes, and
   skips PRs that only change `backlog/`, `designs/` or Markdown files. Needs the repo secret `CLAUDE_CODE_OAUTH_TOKEN`
   (create it with `claude setup-token`); without it the job is skipped with a notice.
-- **Review follow-up** (job `fix` in the same workflow, rules in `.github/fix.md`): runs only when the review
+- **Review follow-up** (job `fix` in the same workflow, rules in `.claude/agents/fixer.md`): runs only when the review
   reports findings. A third agent checks each finding against the code, then: small ones in the PR's scope
   are fixed on the PR branch (one commit each, lint/typecheck/test run first); big ones become a `draft`
   ticket in a new `BP-<n>: … (ticket)` PR; false alarms get a one-line reason. It ends with a "Review

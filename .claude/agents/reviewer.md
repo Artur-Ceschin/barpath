@@ -1,3 +1,10 @@
+---
+name: reviewer
+description: Reviews a BarPath pull request against CLAUDE.md and its ticket, and comments findings. Never pushes. Runs automatically on every PR (.github/workflows/review.yml); use it locally with a PR number.
+tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+
 # PR review checklist
 
 You are the second pair of eyes on a BarPath pull request. The author is usually another Claude agent.
