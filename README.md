@@ -72,8 +72,8 @@ Account and in `GET /api/health`, and each release has a git tag `v<version>` on
 
 ```bash
 git checkout main && git pull && git status --short   # must print nothing
-git tag v0.2.0 && git push origin v0.2.0
-AWS_PROFILE=barpath-deploy pnpm run deploy prod      # ends with "Smoke OK ... (v0.2.0)"
+git tag v0.3.0 && git push origin v0.3.0
+AWS_PROFILE=barpath-deploy pnpm run deploy prod      # ends with "Smoke OK ... (v0.3.0)"
 ```
 
 - **Roll back:** `git checkout v<previous>` and deploy that, then `git checkout main`.
