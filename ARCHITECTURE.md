@@ -42,6 +42,7 @@ JSON API. There are no servers, containers, queues or CDN.
 | DynamoDB `Table` | on-demand, `pk`/`sk` strings, TTL attribute `ttl`, point-in-time recovery | `DeletionPolicy: Retain`: deleting the stack keeps the data. |
 | IAM role | DynamoDB item ops on the table, `ssm:GetParametersByPath` on `/mvp/calisthenics-coach/<stage>`, KMS decrypt via SSM, `bedrock:InvokeModel*` | Least privilege per service. |
 | CloudWatch Logs | 14-day retention | Errors are one JSON line: `{ level, path, err }`. |
+| SNS topic + 3 alarms | `<service>-<stage>-alerts`; Lambda errors ≥ 1/5 min, API 5xx ≥ 5/5 min, Lambda p95 > 5 s | Emails the owner once subscribed (`README.md` → Alerts). |
 
 App identity (slug, name, price, locale, Bedrock model and region) comes from `factory.app.json` and
 reaches the Lambda as environment variables.
@@ -140,7 +141,7 @@ flowchart LR
   PR --> RV[review agent<br/>+ follow-up fixes]
   CI & RV --> M[owner merges to main]
   M --> TAG[tag v&lt;version&gt;]
-  TAG --> DEP[owner deploys:<br/>pnpm run deploy prod]
+  TAG --> DEP[owner deploys:<br/>pnpm run deploy prod<br/>+ smoke checks]
 ```
 
 - Work comes from `backlog/` (rules in `backlog/README.md`); agents never push to `main` or deploy.
@@ -153,4 +154,3 @@ flowchart LR
 ## Not in place yet
 
 - Custom domain and sending email (BP-008), password reset (BP-009).
-- Alarms and automatic post-deploy smoke checks (BP-011, PR #23).

@@ -56,6 +56,10 @@ Then deploy (needs AWS credentials):
 pnpm run deploy dev
 ```
 
+The deploy ends with the smoke checks (`smoke.ts`): `/api/health` must report the `package.json` version,
+then every check in `src/app/manifest.ts` runs with a throwaway `*@smoke.invalid` user, deleted at the end.
+A failure prints `FAIL <check>: <why>` and exits 1. Run them alone with `pnpm smoke <stage|url>`.
+
 After the first deploy, add a Stripe webhook pointing at `<api url>/api/billing/webhook` (events `checkout.session.completed`,
 `customer.subscription.deleted`) and store its
 signing secret as `/mvp/calisthenics-coach/<stage>/STRIPE_WEBHOOK_SECRET`.
@@ -74,9 +78,28 @@ Account and in `GET /api/health`, and each release has a git tag `v<version>` on
 
 ```bash
 git checkout main && git pull && git status --short   # must print nothing
-git tag v0.2.0 && git push origin v0.2.0
-AWS_PROFILE=barpath-deploy pnpm run deploy prod
-curl -s https://pd4x8dklef.execute-api.us-east-1.amazonaws.com/api/health   # "version":"0.2.0"
+git tag v0.3.0 && git push origin v0.3.0
+AWS_PROFILE=barpath-deploy pnpm run deploy prod      # ends with "Smoke OK ... (v0.3.0)"
+curl -s https://pd4x8dklef.execute-api.us-east-1.amazonaws.com/api/health   # "version":"0.3.0"
 ```
 
 - **Roll back:** `git checkout v<previous>` and deploy that, then `git checkout main`.
+
+## Alerts
+
+Each stage has three CloudWatch alarms that post to the SNS topic `mvp-calisthenics-coach-<stage>-alerts`:
+Lambda errors ≥ 1 in 5 minutes, API 5xx ≥ 5 in 5 minutes, Lambda p95 duration > 5 s. Subscribe your email
+once per stage (the topic ARN is the `AlertsTopicArn` output of `osls info --verbose --stage <stage>`), then
+click the confirmation link AWS emails you:
+
+```bash
+aws sns subscribe --topic-arn <AlertsTopicArn> --protocol email --notification-endpoint <your email>
+```
+
+Test the path end to end (an email should arrive within a few minutes):
+
+```bash
+aws cloudwatch set-alarm-state --alarm-name mvp-calisthenics-coach-<stage>-lambda-errors \
+  --state-value ALARM --state-reason "alert test"
+```
+

@@ -2,10 +2,13 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
-## 0.2.0 — 2026-12-04
+## 0.3.0 — 2026-12-06
 
-First tagged release: everything shipped since the first prod deploy on 2026-12-01.
+First tagged release: everything shipped since the first prod deploy on 2026-12-01. (0.2.0 was
+prepared but never tagged or deployed, so its changes ship here.)
 
+- Prod alerts: email when the API crashes, returns 5xx errors or slows down (BP-011).
+- Every deploy runs smoke checks and fails if prod reports a different version (BP-011).
 - Progress screen: weekly streak, total workouts, current level per chain; Pro sees past workouts (BP-002).
 - 3D exercise figure and exercise detail page (BP-005).
 - Sign-up baseline flow, with password confirmation (BP-001).
