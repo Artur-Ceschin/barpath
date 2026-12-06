@@ -145,7 +145,7 @@ flowchart LR
 ```
 
 - Work comes from `backlog/` (rules in `backlog/README.md`); agents never push to `main` or deploy.
-- CI and the review agents: `README.md` → Checks on every PR.
+- The agents (builder, reviewer, fixer) and how the loop runs: `README.md` → Agents; CI: Checks on every PR.
 - Releases, tags, rollback: `README.md` → Releases. `GET /api/health` and the bottom of Account show
   the live version.
 - The owner deploys with the restricted AWS profile `barpath-deploy` (scoped to
