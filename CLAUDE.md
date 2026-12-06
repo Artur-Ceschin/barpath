@@ -23,6 +23,8 @@ one DynamoDB table, deployed with `osls` (Serverless Framework v3).
 
 ## Code map
 
+Infrastructure, request flow, data and delivery: `ARCHITECTURE.md`. Prod URL: `README.md` → Production.
+
 - `src/app/` product code: `routes.ts` (API + I/O), `coach.ts`/`library.ts` (pure logic, no I/O),
   `store.ts`, `figures.ts` (SVG animation data), `guides.ts`, `goals.ts`, `routines.ts`. Data model in
   `src/app/README.md`.

@@ -1,0 +1,156 @@
+# Architecture
+
+How BarPath runs, end to end. Product behavior: `SPEC.md`. Routes and data: `src/app/README.md`.
+Pages: `src/app/web/README.md`. Update this file when infrastructure, a core module or the delivery
+flow changes.
+
+## Environments
+
+| Stage | URL | Stack (CloudFormation) | Data |
+| --- | --- | --- | --- |
+| prod | https://pd4x8dklef.execute-api.us-east-1.amazonaws.com | `mvp-calisthenics-coach-prod`, us-east-1 | DynamoDB, real Stripe |
+| dev (optional) | printed by `pnpm run deploy dev` | `mvp-calisthenics-coach-dev` | DynamoDB, Stripe test mode |
+| local | http://localhost:3000 (`pnpm dev`) | none | in-memory DB, stub AI, any password logs in |
+
+Prod was first deployed on 2026-12-01. There is no custom domain yet (BP-008), so the API Gateway URL is
+the public one.
+
+## Overview
+
+```mermaid
+flowchart LR
+  B[Browser<br/>single-page app] -->|HTTPS| G[API Gateway<br/>HTTP API, $default]
+  B -.->|fonts| F[fonts.bunny.net]
+  G --> L[Lambda `api`<br/>Node 22, arm64]
+  L --> D[(DynamoDB<br/>one table)]
+  L --> S[SSM Parameter Store<br/>secrets]
+  L --> A[Amazon Bedrock<br/>Claude Haiku 4.5]
+  L --> P[Stripe API]
+  P -->|webhook| G
+  L --> C[CloudWatch Logs<br/>14 days]
+```
+
+Everything is one Lambda behind one catch-all HTTP API route. It serves the page, its CSS/JS and the
+JSON API. There are no servers, containers, queues or CDN.
+
+## AWS resources (`serverless.yml`)
+
+| Resource | Settings | Notes |
+| --- | --- | --- |
+| HTTP API | route `*` → Lambda, stage `$default` | Created by `httpApi: "*"`. |
+| Lambda `api` | Node 22, arm64, 512 MB, 29 s timeout, `dist/handler.handler` | One bundle (`dist/handler.mjs`), AWS SDK v3 from the runtime. |
+| DynamoDB `Table` | on-demand, `pk`/`sk` strings, TTL attribute `ttl`, point-in-time recovery | `DeletionPolicy: Retain`: deleting the stack keeps the data. |
+| IAM role | DynamoDB item ops on the table, `ssm:GetParametersByPath` on `/mvp/calisthenics-coach/<stage>`, KMS decrypt via SSM, `bedrock:InvokeModel*` | Least privilege per service. |
+| CloudWatch Logs | 14-day retention | Errors are one JSON line: `{ level, path, err }`. |
+| SNS topic + 3 alarms | `<service>-<stage>-alerts`; Lambda errors ≥ 1/5 min, API 5xx ≥ 5/5 min, Lambda p95 > 5 s | Emails the owner once subscribed (`README.md` → Alerts). |
+
+App identity (slug, name, price, locale, Bedrock model and region) comes from `factory.app.json` and
+reaches the Lambda as environment variables.
+
+### Secrets
+
+Read at cold start from SSM `/mvp/calisthenics-coach/<stage>/<NAME>` (SecureString), from `process.env`
+outside AWS (`src/core/secrets.ts`).
+
+| Name | Used for |
+| --- | --- |
+| `JWT_SECRET` | Signing session tokens. |
+| `ADMIN_TOKEN` | `GET /api/_metrics` (`x-admin-token` header). |
+| `STRIPE_SECRET_KEY` | Checkout sessions. Without it billing answers 503 and everyone stays Free. |
+| `STRIPE_WEBHOOK_SECRET` | Verifying `POST /api/billing/webhook`. |
+
+## Request lifecycle (`src/core/handler.ts`)
+
+1. API Gateway passes the event; `toReq()` turns it into `{ method, path, query, headers, body }`.
+2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, is an app route.)
+3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page
+   (SPA fallback, with `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}`, `{{VERSION}}` filled in).
+4. The `Authorization: Bearer <jwt>` header, if any, becomes `req.user`.
+5. Auth level of the route: `public`; `user` (401 without a user); `pro` (401, then 402
+   `payment_required` on Free); `admin` (403 without the admin token).
+6. The handler runs. An `HttpError` becomes `{ error, message }` with its status; anything else is
+   logged and becomes a 500 with a generic en-US message.
+
+Every response carries a Content-Security-Policy (`self` plus Bunny Fonts; Pluggy hosts are allowed
+by the template but unused), `nosniff` and a strict referrer policy.
+
+## Code
+
+```
+src/core/      template code shared with other apps (change only when needed, and say so)
+  handler.ts   Lambda entry, router wiring, page placeholders, CSP
+  http.ts      Req/Res types, Router with :params and auth levels, HttpError, json(), requireFields()
+  auth.ts      sign-up / login / me / delete account; scrypt hashes, HS256 JWTs
+  billing.ts   Stripe Checkout + webhook over the REST API (no SDK); plan stored on the user
+  ai.ts        completeJson() over Bedrock Converse with the Lambda role; stub driver for tests/dev
+  db.ts        single-table access: DynamoDB, or memory (DB_DRIVER=memory); id(), now()
+  events.ts    track(): daily counters and first-time markers in the same table; /api/_metrics
+  secrets.ts   SSM loader;  i18n.ts  en-US messages and money;  contract.ts  app manifest types
+  pluggy.ts    Open Finance client from the template, unused by BarPath
+  web/         base.css (design tokens), sdk.txt (served as /_sdk.js: App.api, auth, checkout)
+src/app/       BarPath itself
+  routes.ts    API routes and I/O; coach.ts / library.ts pure logic; goals.ts, routines.ts, store.ts
+  figures.ts   stick-figure animation data; guides.ts how-to text; manifest.ts smoke checks
+  web/         index.html (the whole UI, one section per view), theme.css, figure/ (three.js 3D figure)
+tests/         vitest, in-process against the router with the memory DB and stub AI
+```
+
+### Build
+
+`node build.mjs` (esbuild) bundles `src/core/handler.ts` into `dist/handler.mjs`: ESM, Node 22,
+minified, with `.html`/`.css`/`.txt` files and the 3D figure's browser bundle inlined as strings. The
+deployed package is only `dist/**`.
+
+### Front end
+
+One HTML page, no framework or client build step. `index.html` loads Bunny Fonts, `/_base.css`,
+`/_theme.css` and `/_sdk.js`, then switches views by hash. The session token lives in `localStorage`
+and goes out as a Bearer header via `App.api`. The exercise figure is three.js with a glTF body model,
+served as `/_figure.js` only on the pages that show it.
+
+## Data
+
+One DynamoDB table, keys by prefix:
+
+| pk | sk | What |
+| --- | --- | --- |
+| `USER#<id>` | `PROFILE` (email, password hash, plan), `BASELINE`, `WEEK#…`, `WORKOUT#…`, `GOALS`, `ROUTINE#…`, `SESSION#…`, `FIRST#<event>` | Everything personal. Deleting the account deletes every item under it. |
+| `EMAIL#<email>` | `EMAIL` | Email → user id, written with `ifNotExists` so emails stay unique. |
+| `METRIC#<day>` | `<event>` | Daily event counters. |
+| `DAU#<day>` | `<userId>` | Daily active users. |
+
+App items are described in `src/app/README.md`. Unfinished sessions expire through the `ttl` attribute.
+Smoke-test users (`*@smoke.invalid`) get `smoke-` ids, are kept out of metrics and never call Bedrock.
+
+## Integrations
+
+- **Stripe:** `POST /api/billing/checkout` creates a Checkout session at the price from
+  `factory.app.json` ($12.99/month). The webhook (`checkout.session.completed`,
+  `customer.subscription.deleted`) sets the user's plan to `pro` or back to `free`.
+- **Bedrock:** Claude Haiku 4.5 in us-east-1 rebalances Pro users' sets within the rule-based plan.
+  Results are validated and stored with the week, so a plan is never paid for twice.
+- **Bunny Fonts:** the only external host the browser talks to.
+
+## Delivery
+
+```mermaid
+flowchart LR
+  T[backlog ticket<br/>status: ready] --> BR[claude/BP-n branch]
+  BR --> PR[pull request]
+  PR --> CI[CI: lint, typecheck, test]
+  PR --> RV[review agent<br/>+ follow-up fixes]
+  CI & RV --> M[owner merges to main]
+  M --> TAG[tag v&lt;version&gt;]
+  TAG --> DEP[owner deploys:<br/>pnpm run deploy prod<br/>+ smoke checks]
+```
+
+- Work comes from `backlog/` (rules in `backlog/README.md`); agents never push to `main` or deploy.
+- CI and the review agents: `README.md` → Checks on every PR.
+- Releases, tags, rollback: `README.md` → Releases. `GET /api/health` and the bottom of Account show
+  the live version.
+- The owner deploys with the restricted AWS profile `barpath-deploy` (scoped to
+  `mvp-calisthenics-coach-*`; it can write SSM secrets but not read them).
+
+## Not in place yet
+
+- Custom domain and sending email (BP-008), password reset (BP-009).
