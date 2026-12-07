@@ -369,19 +369,14 @@ describe("exercise library", () => {
     expect(r.body.variants.find((e: any) => e.id === "ring-dip")).toMatchObject({ variantOf: "dip", figure: expect.any(Object) });
   });
 
-  it("gives the 3D exercises a how-to guide with one step per figure still", async () => {
-    const all = (await call("GET", "/api/exercises")).body.chains.flatMap((c: any) => c.exercises);
-    for (const id of ["pushup", "australian-row", "pullup", "chin-up", "negative-pullup", "weighted-pullup", "incline-pushup", "diamond-pushup",
-      "bench-dip", "support-hold", "negative-dip", "dip", "weighted-dip",
-      "bodyweight-curl", "chin-up-hold", "close-chin-up", "bench-triceps-extension", "triceps-extension",
-      "dead-bug", "hollow-body-hold", "hanging-knee-raise", "tuck-front-lever",
-      "assisted-squat", "squat", "split-squat", "bulgarian-split-squat", "pistol-squat"]) {
-      const g = all.find((e: any) => e.id === id).guide;
-      expect(g.muscles, id).toHaveLength(2);
-      expect(g.steps, id).toHaveLength(4);
-      expect(g.mistakes.length, id).toBeGreaterThan(0);
+  it("gives every chain exercise a how-to guide with one step per figure still", async () => {
+    const body = (await call("GET", "/api/exercises")).body;
+    for (const e of body.chains.flatMap((c: any) => c.exercises)) {
+      expect(e.guide?.muscles, e.id).toHaveLength(2);
+      expect(e.guide.steps, e.id).toHaveLength(4);
+      expect(e.guide.mistakes.length, e.id).toBeGreaterThan(0);
     }
-    expect(all.find((e: any) => e.id === "muscle-up").guide).toBeUndefined();
+    expect(body.variants.find((e: any) => e.id === "ring-row").guide).toBeUndefined();
   });
 
   it("serves the 3D figure bundle as JavaScript", async () => {

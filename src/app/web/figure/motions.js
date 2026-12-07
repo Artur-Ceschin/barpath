@@ -413,6 +413,82 @@ export function buildMotions(D) {
     },
   };
 
+  // Skills. Pike push-up: hips high, feet on their toes; the head travels down and forward to the floor in front of
+  // the hands. Legs stay straight, so the hips are solved from the feet and the shoulders.
+  const pike = (() => {
+    const handX = 1.0, reach = ARM * 0.985, toes = V(0.215, 0.1), tilt = 0.6;
+    const top = V(handX - reach * Math.sin(tilt), 0.04 + reach * Math.cos(tilt)), bottom = V(handX - 0.1, 0.38); // head just off the floor
+    return {
+      hand: { curl: 0.08, dir: V(1, -0.15, 0) }, work: { main: ["delts", "triceps"], help: ["chest", "abs"] },
+      target: V(0.6, 0.45, 0), view: V(1.5, 0.9, 2.5), wide: true,
+      phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.3 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.4], still: { aspect: 1.3, zoom: 1.4 },
+      pose(p) {
+        const sC = top.clone().lerp(bottom, p);
+        const [pC] = ik(toes, sC, LEG, D.torso, V(0.3, 2, 0)); // hips up between the feet and the shoulders
+        const u = sC.clone().sub(pC).normalize();
+        const b = { u, f: dir2(-u.y, u.x).negate(), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          const hip = b["hip" + s];
+          [b["k" + s], b["a" + s]] = ik(hip, at(toes, z * D.hip * 0.85), D.thigh, D.shin, hip.clone().add(V(0.5, -1, 0)));
+        }
+        return finish(b, [V(handX, 0.04, 0.25), V(handX, 0.04, -0.25)], (s) => V(-0.6, 0.6, 0.5 * s), dir2(0.6, -0.8));
+      },
+    };
+  })();
+
+  // Wall handstand: from a plank with the feet low on the wall, the hands walk in and the feet walk up until the
+  // body is straight, chest to the wall. Shoulders stay over the hands.
+  const wallHandstand = (() => {
+    const reach = ARM * 0.985, toeOff = 0.14;
+    return {
+      hand: { curl: 0.08, dir: V(1, -0.15, 0) }, wall: { x: 0 }, work: { main: ["delts", "triceps"], help: ["abs", "upperBack"] },
+      target: V(0.55, 0.9, 0), view: V(2.4, 0.6, 2.2), wide: true,
+      phases: [{ to: 1, dur: 3 }, { to: 1, dur: 3 }, { to: 0, dur: 2 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.4, 0.8, 1], still: { aspect: 1, zoom: 1.2 },
+      pose(p) {
+        const th = 0.15 + (Math.PI / 2 - 0.27) * p; // body angle above horizontal, feet up the wall
+        const handX = toeOff + L * Math.cos(th);
+        const sC = V(handX, 0.04 + reach);
+        const b = plank(sC.clone().add(V(-Math.cos(th), Math.sin(th)).multiplyScalar(L)), -th, false);
+        return finish(b, [V(handX, 0.04, 0.22), V(handX, 0.04, -0.22)], (s) => V(0.3, 0.3, s), dir2(-0.75, 0.66));
+      },
+    };
+  })();
+
+  // Muscle-up: keyframes for the shoulders and the torso, hands fixed on the bar; the elbows point forward under the
+  // bar and back once the chest is over it.
+  const muscleUp = (() => {
+    const bar = { x: 0, y: 2.25, half: 0.75 }, half = 0.3, reach = Math.sqrt(ARM * ARM - (half - D.sh) ** 2) * 0.985;
+    const keys = [ // [p, shoulder x, shoulder y, lean (x of the up direction)]
+      [0, -0.03, bar.y - reach, -0.06], // dead hang
+      [0.35, -0.24, bar.y - 0.14, -0.4], // explosive pull, chest to the bar, leaning back
+      [0.6, -0.08, bar.y + 0.04, 0.45], // chest over the bar, leaning forward; the bar stays at the belly
+      [0.75, -0.04, bar.y + 0.16, 0.35], // bottom of the dip
+      [1, 0.03, bar.y + reach, 0.12], // locked out above the bar
+    ];
+    const at01 = (p, i) => { let k = 1; while (k < keys.length - 1 && p > keys[k][0]) k++; const [a, b] = [keys[k - 1], keys[k]]; const t = (p - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * t; };
+    return {
+      hand: { curl: 0.95 }, bar, work: { main: ["lats", "triceps"], help: ["biceps", "chest", "abs"] },
+      target: V(0, 1.95, 0), view: V(2.4, 0.4, 2.6),
+      phases: [{ to: 1, dur: 1.4 }, { to: 1, dur: 0.5 }, { to: 0, dur: 2.2 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.35, 0.6, 1], still: { aspect: 0.55, zoom: 1.05 },
+      pose(p) {
+        const sC = V(at01(p, 1), at01(p, 2)), u = dir2(at01(p, 3), 1);
+        const pC = sC.clone().addScaledVector(u, -D.torso);
+        const b = { u, f: V(1, 0), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        const down = u.clone().negate();
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          b["k" + s] = b["hip" + s].clone().addScaledVector(turnTo(down, V(1, 0), 0.12), D.thigh).setZ(z * D.hip * 0.9);
+          b["a" + s] = b["k" + s].clone().addScaledVector(turnTo(down, V(-1, 0), 0.15), D.shin).setZ(z * D.hip * 0.8);
+        }
+        const over = Math.min(1, Math.max(0, (p - 0.45) / 0.2)); // elbows swing from forward to back over the bar
+        const pole = (s) => V(0.25, -0.6, 0.6 * s).lerp(V(-1, 0.3, 0.15 * s), over);
+        return finish(b, [V(bar.x, bar.y, half), V(bar.x, bar.y, -half)], pole, dir2(0.55, -0.85));
+      },
+    };
+  })();
+
   return {
     pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
     "incline-pushup": incline, "diamond-pushup": diamond,
@@ -420,6 +496,7 @@ export function buildMotions(D) {
     "bench-triceps-extension": benchExtension, "triceps-extension": barExtension,
     "dead-bug": deadBug, "hollow-body-hold": hollow, "hanging-knee-raise": kneeRaise, "tuck-front-lever": tuckLever,
     "assisted-squat": assistedSquat, squat, "split-squat": splitSquat, "bulgarian-split-squat": bulgarian, "pistol-squat": pistol,
+    "muscle-up": muscleUp, "pike-pushup": pike, "wall-handstand": wallHandstand,
     "bench-dip": benchDip, "support-hold": supportHold, "negative-dip": negativeDip, dip, "weighted-dip": weightedDip,
   };
 }
