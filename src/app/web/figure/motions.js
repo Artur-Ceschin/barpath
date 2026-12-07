@@ -52,27 +52,36 @@ export function buildMotions(D) {
     return b;
   }
 
-  const pushup = (() => {
-    // On the toes: the toes stay planted, the body pivots around them.
+  /** Push-ups on the toes: the toes stay planted, the body pivots around them. Hands at handY
+   *  (the floor, or a bench edge drawn as a low bar), handZ apart. Top: arms almost straight; bottom: chest low. */
+  function press({ handY = 0.04, handZ = 0.25, handBack = 0, bench = false, pole, ...rest }) {
     const footDir = (th) => V(Math.sin(th), -Math.cos(th)).multiplyScalar(0.85).add(V(-Math.cos(th), -Math.sin(th)).multiplyScalar(0.5)).normalize();
     const ankle = (th) => { const fd = footDir(th); return V(-fd.x * D.foot, 0.025 - fd.y * D.foot); };
     const shoulderY = (th) => ankle(th).y + L * Math.sin(th);
-    const top = solve((th) => shoulderY(th) - (0.045 + ARM * 0.985), 0, 0.8);
-    const bottom = solve((th) => shoulderY(th) - 0.27, 0, 0.8);
-    const handX = ankle(top).x + L * Math.cos(top) + 0.02;
+    const reach = Math.sqrt((ARM * 0.985) ** 2 - (D.sh - handZ) ** 2); // hands closer or wider than the shoulders
+    const top = solve((th) => shoulderY(th) - (handY + 0.005 + reach), 0, 1.4);
+    const bottom = solve((th) => shoulderY(th) - (handY + 0.23), 0, 1.4);
+    const handX = ankle(top).x + L * Math.cos(top) + 0.02 - handBack;
     return {
       hand: { curl: 0.08, dir: V(1, -0.15, 0) },
-      work: { main: ["chest", "triceps"], help: ["delts", "abs"] },
-      target: V(1.15, 0.3, 0), view: V(1.7, 1.0, 2.3), wide: true,
+      target: V(1.15, 0.3, 0), view: V(1.7, 1.0, 2.3), wide: true, bar: bench ? { x: handX, y: handY - 0.04, half: 0.45 } : undefined,
       phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.35 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
       stills: [0, 0.5, 1, 0.35], still: { aspect: 1.5, zoom: 1.6 },
+      ...rest,
       pose(p) {
         const th = top + (bottom - top) * p;
-        const hands = [V(handX, 0.04, 0.25), V(handX, 0.04, -0.25)];
-        return finish(plank(ankle(th), th, false), hands, (s) => V(-0.8, 0.5, 0.6 * s), footDir(th));
+        const hands = [V(handX, handY, handZ), V(handX, handY, -handZ)];
+        return finish(plank(ankle(th), th, false), hands, pole, footDir(th));
       },
     };
-  })();
+  }
+
+  const pushup = press({ work: { main: ["chest", "triceps"], help: ["delts", "abs"] }, pole: (s) => V(-0.8, 0.5, 0.6 * s) });
+  // Hands together under the chest, elbows brushing the ribs on the way down.
+  const diamond = press({ handZ: 0.06, handBack: 0.06, work: { main: ["triceps", "chest"], help: ["delts", "abs"] }, pole: (s) => V(-1, 0.45, 0.15 * s) });
+  // Hands on a bench edge 45 cm up: a steeper body, so less of it to press.
+  const incline = press({ handY: 0.45, bench: true, work: { main: ["chest", "triceps"], help: ["delts", "abs"] }, pole: (s) => V(-0.8, 0.5, 0.6 * s),
+    target: V(0.85, 0.5, 0), view: V(1.7, 0.9, 2.3), still: { aspect: 1.4, zoom: 1.5 } });
 
   const row = (() => {
     // Heels stay on the floor; the bar sits where straight arms meet it at the bottom.
@@ -96,19 +105,19 @@ export function buildMotions(D) {
     };
   })();
 
-  const pullup = (() => {
+  /** Hanging from a bar 2.25 m up. half = hands from the middle; the body rises behind the bar so
+   *  the face clears it and the chest finishes close to it. */
+  function hang({ half = 0.36, pole = (s) => V(0.25, -0.6, 1 * s), hand = { curl: 0.95 }, ...rest }) {
     const bar = { x: 0, y: 2.25, half: 0.75 };
-    const reach = Math.sqrt(ARM * ARM - (0.36 - D.sh) ** 2 - 0.04 ** 2) * 0.985;
+    const reach = Math.sqrt(ARM * ARM - (half - D.sh) ** 2 - 0.04 ** 2) * 0.985;
     const low = bar.y - reach, high = bar.y - 0.1;
     return {
-      hand: { curl: 0.95 },
-      work: { main: ["lats", "biceps"], help: ["forearms", "upperBack"] },
-      target: V(0, 1.45, 0), view: V(2.3, 0.5, 2.5), bar,
+      hand, target: V(0, 1.45, 0), view: V(2.3, 0.5, 2.5), bar,
       phases: [{ to: 1, dur: 1.1 }, { to: 1, dur: 0.45 }, { to: 0, dur: 3 }, { to: 0, dur: 0.6 }],
       stills: [0, 0.5, 1, 0.7], still: { aspect: 168 / 331, zoom: 1.12 },
+      ...rest,
       pose(p) {
         const e = p * p * (3 - 2 * p);
-        // The body rises behind the bar so the face clears it and the chest finishes close to it.
         const sC = V(-0.03 - 0.15 * e, low + (high - low) * p);
         const u = dir2(-0.06 - 0.12 * e, 1); // lean back more on the way up
         const pC = sC.clone().addScaledVector(u, -D.torso);
@@ -118,13 +127,26 @@ export function buildMotions(D) {
           b["k" + s] = b["hip" + s].clone().addScaledVector(kneeDir, D.thigh).setZ(z * D.hip * 0.9);
           b["a" + s] = b["k" + s].clone().addScaledVector(shinDir, D.shin).setZ(z * D.hip * 0.8);
         }
-        const hands = [V(bar.x, bar.y, 0.36), V(bar.x, bar.y, -0.36)];
-        return finish(b, hands, (s) => V(0.25, -0.6, 1 * s), dir2(0.55, -0.85));
+        const hands = [V(bar.x, bar.y, half), V(bar.x, bar.y, -half)];
+        return finish(b, hands, pole, dir2(0.55, -0.85));
       },
     };
-  })();
+  }
 
-  return { pushup, "australian-row": row, pullup };
+  const pull = { main: ["lats", "biceps"], help: ["forearms", "upperBack"] };
+  const pullup = hang({ work: pull });
+  // Shoulder-width, palms toward you: thumbs point out and the elbows travel forward.
+  const chinup = hang({ half: D.sh + 0.03, hand: { curl: 0.95, thumbsOut: true }, pole: (s) => V(1, -0.6, 0.35 * s),
+    work: { main: ["biceps", "lats"], help: ["forearms", "upperBack"] } });
+  // Jump to the top, then five seconds down; the stills start at the top.
+  const negative = hang({ work: pull, phases: [{ to: 1, dur: 0.6 }, { to: 1, dur: 0.5 }, { to: 0, dur: 5 }, { to: 0, dur: 0.8 }], stills: [1, 0.66, 0.33, 0] });
+  // Same strict rep; the load (backpack or plate) is not drawn.
+  const weighted = hang({ work: { main: ["lats", "biceps"], help: ["forearms", "abs"] } });
+
+  return {
+    pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
+    "incline-pushup": incline, "diamond-pushup": diamond,
+  };
 }
 
 const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * t);

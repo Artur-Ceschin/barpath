@@ -212,7 +212,8 @@ function deltas(b, hand) {
     const upper = el.clone().sub(sh), fore = wr.clone().sub(el);
     const crease = perp(fore, upper).add(perp(b.f, upper).multiplyScalar(0.15)); // straight arms fall back to the chest side
     d["upperarm_" + s] = turn(restDir("upperarm_" + s, "lowerarm_" + s), F0, upper, crease);
-    const thumbIn = V(0, 0, -Math.sign(sh.z)); // every grip here turns the thumbs toward the midline
+    // Overhand grips turn the thumbs toward the midline; underhand (chin-up) turns them out.
+    const thumbIn = V(0, 0, -Math.sign(sh.z) * (hand.thumbsOut ? -1 : 1));
     d["lowerarm_" + s] = turn(restDir("lowerarm_" + s, "hand_" + s), F0, fore, perp(thumbIn, fore).add(perp(b.f, fore).multiplyScalar(0.05)));
     const handDir = hand.dir ? hand.dir.clone() : fore;
     d["hand_" + s] = turn(restDir("hand_" + s, "middle_01_" + s), F0, handDir, perp(thumbIn, handDir).add(perp(b.f, handDir).multiplyScalar(0.05)));
