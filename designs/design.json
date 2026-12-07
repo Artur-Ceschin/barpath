@@ -17,8 +17,24 @@
     {
       "name": "landing-mobile",
       "width": 390
+    },
+    {
+      "name": "app-week-desktop",
+      "width": 1440
+    },
+    {
+      "name": "app-routines-desktop",
+      "width": 1440
+    },
+    {
+      "name": "app-routine-builder-desktop",
+      "width": 1440
+    },
+    {
+      "name": "app-goals-desktop",
+      "width": 1440
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-11-30T16:18:30.236Z"
+  "exportedAt": "2026-12-07T12:00:00.000Z"
 }

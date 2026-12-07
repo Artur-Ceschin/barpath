@@ -647,6 +647,56 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 @media (max-width: 760px) {
   #view-goals { gap: 20px; padding-bottom: 24px; }
   #view-goals .head-stats { display: none; }
+  .desk-only { display: none; }
+}
+
+/* Desktop layouts for This week, Routines, builder and Goals (BP-003, designs/app-*-desktop.png).
+   Only min-width rules, so the 390px layouts above stay exactly as they were. */
+@media (min-width: 761px) {
+  #view-week { gap: 8px; }
+  #view-week .today-head, .week-days { max-width: 760px; }
+  #view-week .today-head { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  #view-week .head-stat b { font-size: 48px; line-height: 48px; }
+  .wday-head { gap: 20px; padding-block: 18px; }
+  .wday-name { width: 64px; font-size: 24px; line-height: 26px; }
+  .wday-info strong { font-size: 16px; line-height: 22px; }
+  .wday-info .meta { font-size: 14px; line-height: 20px; }
+  .wday-more { padding-left: 128px; }
+  .wday.next { padding: 24px; gap: 16px; }
+  .wday.next .wday-head { padding-block: 0; }
+  .wday.next .wday-info strong { font-size: 18px; line-height: 24px; }
+  /* exercises in two columns, lined up under the session name (64px day + 20px gap) */
+  .wday.next .wday-list { columns: 2; column-gap: 32px; padding-left: 84px; margin-bottom: 0; }
+  .wday.next .wday-list li { break-inside: avoid; padding-block: 10px; font-size: 15px; line-height: 20px; }
+  .wday.next > button { justify-self: end; width: auto; min-height: 48px; padding-inline: 28px; }
+
+  #view-routines { gap: 32px; }
+  #view-routines .today-head { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .r-intro { max-width: none; font-size: 16px; line-height: 24px; }
+  .routines { grid-template-columns: 1fr 1fr; gap: 24px; max-width: none; }
+  .r-new { padding: 24px; align-content: center; }
+
+  #view-builder { max-width: 760px; }
+  .b-bar { align-items: flex-end; gap: 8px; }
+  .b-title { flex: 1; display: grid; gap: 8px; }
+  .b-bar .b-title strong { font-family: var(--font-display); font-size: 64px; line-height: 60px; font-weight: 800; text-transform: uppercase; }
+  .b-cancel { min-height: 48px; padding-inline: 20px; font-weight: 400; }
+  .b-save { min-height: 48px; padding-inline: 28px; border-radius: 12px; font-size: 16px; color: var(--color-primary-ink); background: var(--color-primary); }
+  .b-save:hover { filter: brightness(1.06); }
+  .b-name { height: 60px; padding-inline: 20px; font-size: 28px; }
+  /* one row per exercise: figure, name, sets, reps, remove */
+  .b-item { display: flex; align-items: center; gap: 16px; }
+  .b-top, .b-steps { display: contents; }
+  .b-top .icon-btn { order: 1; }
+  .b-steps .stepper { width: 176px; flex: none; }
+  .b-delete { align-self: flex-start; }
+
+  #view-goals { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto) 1fr; gap: 8px 48px; align-content: start; }
+  #view-goals > .back-link, #view-goals > .today-head { grid-column: 1 / -1; }
+  #view-goals > .today-head { padding-bottom: 24px; margin-bottom: 32px; border-bottom: 1px solid var(--line); }
+  .goals-active { grid-column: 1; grid-row: 3 / span 3; align-self: start; }
+  .g-more-head, .g-list, .g-note { grid-column: 2; }
+  .goal-active { padding: 28px; gap: 16px; }
 }
 
 /* ---------------------------------------------------------------- sign-up baseline flow (#ob) */
