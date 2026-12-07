@@ -33,8 +33,48 @@
     {
       "name": "app-goals-desktop",
       "width": 1440
+    },
+    {
+      "name": "auth-login-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-forgot-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-check-inbox-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-new-password-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-link-expired-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-enter-code-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-confirm-email-mobile",
+      "width": 390
+    },
+    {
+      "name": "auth-wrong-code-mobile",
+      "width": 390
+    },
+    {
+      "name": "email-reset-password-mobile",
+      "width": 390
+    },
+    {
+      "name": "email-login-code-mobile",
+      "width": 390
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-12-07T12:00:00.000Z"
+  "exportedAt": "2026-12-07T16:30:00.000Z"
 }
