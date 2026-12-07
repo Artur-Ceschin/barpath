@@ -2,6 +2,14 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.5.0 — 2026-12-07
+
+- 3D figure and how-to page for every exercise in the library: the dip chain on parallel bars and a bench (BP-016),
+  biceps and triceps (BP-018), core (BP-019), legs, with the trained leg muscles highlighted (BP-020), muscle-up,
+  pike push-up and wall handstand (BP-021), and every ring version, with rings on straps (BP-022).
+- Sessions can now be ended on every device at once, ready for password reset; nobody is logged out by this
+  update (BP-023).
+
 ## 0.4.0 — 2026-12-07
 
 - 3D figure and how-to page for five more exercises: chin-up, negative pull-up, weighted pull-up,
