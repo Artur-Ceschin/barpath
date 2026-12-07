@@ -18,6 +18,7 @@ first and follow them exactly; this file only adds the order of steps.
      `done`, and no open PR or remote branch `claude/BP-<number>-*` (`git ls-remote --heads origin`).
 3. Branch `claude/BP-<number>-<slug>` from `main` and build exactly the ticket's scope. Follow the design
    files it lists (PNG frames and any spec in `designs/`; read the PNGs as images). No new npm packages.
+   If a skill in `.claude/skills/` covers the work (e.g. `add-3d-exercise`), read its `SKILL.md` and follow it.
 4. Validate as `backlog/README.md` says: `pnpm install && pnpm lint && pnpm typecheck && pnpm test` pass and
    every acceptance criterion has evidence (a test where possible). Fix every failure; never open a PR with
    a failing check.

@@ -33,6 +33,8 @@ Infrastructure, request flow, data and delivery: `ARCHITECTURE.md`. Prod URL: `R
   `src/app/web/README.md`.
 - `src/core/` template code (auth, Stripe billing, Bedrock AI, router, db, `base.css` design system,
   `/_sdk.js`). Change it, `serverless.yml` or build/test configs only when needed, and say so.
+- `.claude/skills/`: step-by-step workflows (`add-3d-exercise`, `design-in-paper`, `release`). Follow the
+  one that matches the task.
 - Helpers to reuse: `requireFields`, `HttpError`, `json` (http.ts); `db()`, `id()`, `now()` (db.ts);
   `track()`; `completeJson()`; `exerciseFor` (coach.ts); in the page `el`, `figure`, `App.api`.
 

@@ -29,5 +29,5 @@ python3 -I src/app/web/figure/make_assets.py "<kit>/Base Characters"
 
 ## Adding an exercise
 
-Add its motion to `motions.js` (keyed by the library id, 4 stills), its guide to `src/app/guides.ts`,
-and check it at 390px in the session and on the detail page.
+Follow `.claude/skills/add-3d-exercise/SKILL.md`: the motion in `motions.js` (keyed by the library id,
+one still per guide step), its guide in `src/app/guides.ts`, tests, and a check at 390px.
