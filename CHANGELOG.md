@@ -2,6 +2,12 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.4.0 — 2026-12-07
+
+- 3D figure and how-to page for five more exercises: chin-up, negative pull-up, weighted pull-up,
+  incline push-up and diamond push-up (BP-015).
+- Desktop layouts for This week, Routines, the routine builder and Goals; phones look the same (BP-003).
+
 ## 0.3.0 — 2026-12-06
 
 First tagged release: everything shipped since the first prod deploy on 2026-12-01. (0.2.0 was
