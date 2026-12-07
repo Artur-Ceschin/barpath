@@ -65,7 +65,8 @@ outside AWS (`src/core/secrets.ts`).
 2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, is an app route.)
 3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page
    (SPA fallback, with `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}`, `{{VERSION}}` filled in).
-4. The `Authorization: Bearer <jwt>` header, if any, becomes `req.user`.
+4. The `Authorization: Bearer <jwt>` header, if any, becomes `req.user`. The token (30 days, no refresh token) carries
+   the user's `tokenVersion`; `revokeSessions(userId)` bumps it, so every earlier token stops working.
 5. Auth level of the route: `public`; `user` (401 without a user); `pro` (401, then 402
    `payment_required` on Free); `admin` (403 without the admin token).
 6. The handler runs. An `HttpError` becomes `{ error, message }` with its status; anything else is
