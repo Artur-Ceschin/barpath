@@ -374,13 +374,14 @@ describe("exercise library", () => {
     for (const id of ["pushup", "australian-row", "pullup", "chin-up", "negative-pullup", "weighted-pullup", "incline-pushup", "diamond-pushup",
       "bench-dip", "support-hold", "negative-dip", "dip", "weighted-dip",
       "bodyweight-curl", "chin-up-hold", "close-chin-up", "bench-triceps-extension", "triceps-extension",
-      "dead-bug", "hollow-body-hold", "hanging-knee-raise", "tuck-front-lever"]) {
+      "dead-bug", "hollow-body-hold", "hanging-knee-raise", "tuck-front-lever",
+      "assisted-squat", "squat", "split-squat", "bulgarian-split-squat", "pistol-squat"]) {
       const g = all.find((e: any) => e.id === id).guide;
       expect(g.muscles, id).toHaveLength(2);
       expect(g.steps, id).toHaveLength(4);
       expect(g.mistakes.length, id).toBeGreaterThan(0);
     }
-    expect(all.find((e: any) => e.id === "squat").guide).toBeUndefined();
+    expect(all.find((e: any) => e.id === "muscle-up").guide).toBeUndefined();
   });
 
   it("serves the 3D figure bundle as JavaScript", async () => {
