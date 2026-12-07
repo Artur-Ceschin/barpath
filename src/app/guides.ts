@@ -1,5 +1,6 @@
 // How-to guides for the exercises that have a 3D figure (see web/figure/). Each step matches one of
-// the figure's still positions, in order; the page renders the stills in the browser.
+// the figure's still positions, in order; the page renders the stills in the browser. A guide and a
+// motion always come together (tests/figure3d.test.mjs).
 
 export interface Guide {
   /** Main muscles (orange on the figure), then helpers (peach). */
@@ -54,6 +55,81 @@ const GUIDES: Record<string, Guide> = {
       "Half reps. Start every rep from straight arms.",
       "Kicking. If the legs swing, the set is over.",
       "Dropping fast. The 3-second lower builds the strength.",
+    ],
+  },
+  "chin-up": {
+    muscles: ["Biceps, lats", "Grip, upper back"],
+    tempo: "1s up · 3s down",
+    steps: [
+      { title: "Dead hang", text: "Hands shoulder-width, palms toward you. Arms long, shoulders down." },
+      { title: "Pull", text: "Elbows drive down and forward. Legs stay still." },
+      { title: "Chest up", text: "Chin over the bar, chest close to it. Pause for a beat." },
+      { title: "Lower slow", text: "Three seconds down, all the way to straight arms." },
+    ],
+    mistakes: [
+      "Half reps. Every rep starts from a dead hang.",
+      "Craning the neck. Bring your chest up, not just your chin.",
+      "Swinging. If your legs kick, the set is over.",
+    ],
+  },
+  "negative-pullup": {
+    muscles: ["Lats, biceps", "Grip, upper back"],
+    tempo: "Jump up · 5s down",
+    steps: [
+      { title: "Jump up", text: "Jump or step to the top. Chin over the bar, elbows tight." },
+      { title: "Lower", text: "Start the five count. Fight the drop the whole way." },
+      { title: "Halfway", text: "Elbows at 90 degrees. Still slow, shoulders still down." },
+      { title: "Dead hang", text: "Arms straight. Step down and reset for the next rep." },
+    ],
+    mistakes: [
+      "Dropping at the bottom. The last third counts most.",
+      "Counting fast. Five real seconds, every rep.",
+      "Shrugging. Keep your shoulders away from your ears.",
+    ],
+  },
+  "weighted-pullup": {
+    muscles: ["Lats, biceps", "Grip, core"],
+    tempo: "1s up · 3s down",
+    steps: [
+      { title: "Load and hang", text: "Backpack or plate on. Dead hang, shoulders down." },
+      { title: "Pull", text: "Elbows to your ribs. The load stays still under you." },
+      { title: "Chin over", text: "Chin clears the bar, same as without weight." },
+      { title: "Lower slow", text: "Three seconds down to a full dead hang." },
+    ],
+    mistakes: [
+      "Too much too soon. Add 5 lb only when every rep is strict.",
+      "Shorter reps with the load. Same range or it doesn't count.",
+      "A swinging load. Brace your core so the weight hangs still.",
+    ],
+  },
+  "incline-pushup": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Plank on the bench", text: "Hands on the edge, under your shoulders. Body in one line." },
+      { title: "Lower", text: "Elbows back at 45 degrees. Two seconds down." },
+      { title: "Bottom", text: "Chest to the edge. Hips stay in line." },
+      { title: "Press", text: "Push the bench away until your arms lock out." },
+    ],
+    mistakes: [
+      "Hips sagging. Squeeze glutes and brace like a plank.",
+      "Stopping short. Chest to the edge on every rep.",
+      "A wobbly bench. Push against something that won't slide.",
+    ],
+  },
+  "diamond-pushup": {
+    muscles: ["Triceps, chest", "Shoulders, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Diamond plank", text: "Thumbs and index fingers touch under your chest. Body in one line." },
+      { title: "Lower", text: "Elbows stay tight and travel back along your ribs." },
+      { title: "Bottom", text: "Chest to your hands. Hips stay in line." },
+      { title: "Press", text: "Push through the palms until your arms lock out." },
+    ],
+    mistakes: [
+      "Elbows flaring. Keep them brushing your sides.",
+      "Hands under your face. They go under your chest.",
+      "Hips piking up. Squeeze glutes, one straight line.",
     ],
   },
 };
