@@ -342,6 +342,51 @@ const GUIDES: Record<string, Guide> = {
       "Free leg dropping. Hold it straight and off the floor.",
     ],
   },
+  "muscle-up": {
+    muscles: ["Lats, triceps", "Biceps, chest, core"],
+    tempo: "Pull high · lean over · press",
+    steps: [
+      { title: "Dead hang", text: "Hands shoulder-width, a slight hollow. Legs together." },
+      { title: "Pull high", text: "Explode up and pull the bar to your lower chest. Lean back a little." },
+      { title: "Lean over", text: "Snap your chest over the bar. Elbows swing back." },
+      { title: "Lock out", text: "Press down until your arms lock above the bar." },
+    ],
+    mistakes: [
+      "Pulling to the chin. Pull the bar to your lower chest or you can't get over.",
+      "One arm first. Both wrists turn over together.",
+      "Kipping wildly. A small swing is fine, a flail isn't.",
+    ],
+  },
+  "pike-pushup": {
+    muscles: ["Shoulders, triceps", "Chest, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Pike", text: "Hands on the floor, hips high, legs straight. An upside-down V." },
+      { title: "Lower", text: "Bend your elbows. Your head travels down and forward." },
+      { title: "Head down", text: "Head just in front of your hands, forming a triangle." },
+      { title: "Press", text: "Push back up until your arms lock." },
+    ],
+    mistakes: [
+      "Hips dropping. Keep them high so the shoulders do the work.",
+      "Head straight down. It goes in front of the hands.",
+      "Elbows flaring. Point them back at 45 degrees.",
+    ],
+  },
+  "wall-handstand": {
+    muscles: ["Shoulders, triceps", "Core, upper back"],
+    tempo: "Walk up · hold · walk down",
+    steps: [
+      { title: "Plank at the wall", text: "Feet against the wall, hands under your shoulders." },
+      { title: "Walk up", text: "Walk your feet up the wall and your hands in." },
+      { title: "Chest to wall", text: "Hands a hand-width from the wall. Body in one straight line." },
+      { title: "Hold", text: "Push the floor away, ribs in, legs squeezed. Walk down slowly." },
+    ],
+    mistakes: [
+      "Banana back. Ribs in and glutes tight for one line.",
+      "Shrugged shoulders. Push the floor away.",
+      "Hands too far from the wall. Walk them in until the chest touches.",
+    ],
+  },
   "bench-dip": {
     muscles: ["Triceps", "Chest, shoulders"],
     tempo: "2s down · press up",

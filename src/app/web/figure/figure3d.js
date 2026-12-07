@@ -98,6 +98,13 @@ function placeBar(spec) {
   posts.forEach((m, i) => { m.position.set(spec.x, spec.y / 2, (i ? -1 : 1) * (spec.half + 0.05)); m.scale.set(1, spec.y, 1); });
 }
 
+// A wall behind the figure (wall handstand): a plane facing +x, toward the camera.
+const wall = new Mesh(new PlaneGeometry(3, 3), toon(0x3a3f47));
+wall.rotation.y = Math.PI / 2;
+wall.position.set(0, 1.5, 0);
+wall.receiveShadow = true;
+scene.add(wall);
+
 // Parallel dip bars: two rails running forward (x) at z = ±spec.z, a post under each end.
 const dipBars = new Group();
 const dipRails = [0, 1].map(() => new Mesh(new CylinderGeometry(0.02, 0.02, 1, 24), metal));
@@ -279,6 +286,8 @@ function setUp(m, aspect, zoom = 1) {
   tint.needsUpdate = true;
   placeBar(m.bar);
   placeBars(m.bars);
+  wall.visible = !!m.wall;
+  if (m.wall) wall.position.x = m.wall.x;
   camera.aspect = aspect;
   camera.zoom = zoom;
   camera.updateProjectionMatrix();
