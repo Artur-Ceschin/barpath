@@ -12,7 +12,15 @@ const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => 
 const TOKEN_TTL_S = 60 * 60 * 24 * 30;
 const MAX_FAILED_PER_HOUR = 10;
 
-type UserItem = User & { pk: string; sk: string; passwordHash: string; stripeCustomerId?: string; [k: string]: unknown };
+// tokenVersion: bumped by revokeSessions(); tokens carry the version they were signed with (missing = 0).
+type UserItem = User & {
+  pk: string;
+  sk: string;
+  passwordHash: string;
+  tokenVersion?: number;
+  stripeCustomerId?: string;
+  [k: string]: unknown;
+};
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
@@ -29,17 +37,17 @@ async function verifyPassword(pw: string, stored: string) {
   return timingSafeEqual(hash, Buffer.from(hashHex, "hex"));
 }
 
-export async function signToken(userId: string) {
+export async function signToken(userId: string, version = 0) {
   const secret = await requireSecret("JWT_SECRET");
   const header = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = b64url(
-    JSON.stringify({ sub: userId, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S }),
+    JSON.stringify({ sub: userId, v: version, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S }),
   );
   const sig = createHmac("sha256", secret).update(`${header}.${payload}`).digest("base64url");
   return `${header}.${payload}.${sig}`;
 }
 
-export async function verifyToken(token: string): Promise<string | undefined> {
+export async function verifyToken(token: string): Promise<{ userId: string; version: number } | undefined> {
   const [h, p, s] = token.split(".");
   if (!h || !p || !s) return undefined;
   const secret = await requireSecret("JWT_SECRET");
@@ -49,7 +57,9 @@ export async function verifyToken(token: string): Promise<string | undefined> {
   try {
     const payload = JSON.parse(Buffer.from(p, "base64url").toString());
     if (typeof payload.exp !== "number" || payload.exp < Date.now() / 1000) return undefined;
-    return typeof payload.sub === "string" ? payload.sub : undefined;
+    if (typeof payload.sub !== "string") return undefined;
+    // Tokens signed before versions existed have no `v`: they count as version 0.
+    return { userId: payload.sub, version: typeof payload.v === "number" ? payload.v : 0 };
   } catch {
     return undefined;
   }
@@ -77,8 +87,19 @@ export async function authenticate(req: Req): Promise<User | undefined> {
   const h = req.headers["authorization"] ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : undefined;
   if (!token) return undefined;
-  const userId = await verifyToken(token);
-  return userId ? getUser(userId) : undefined;
+  const claims = await verifyToken(token);
+  if (!claims) return undefined;
+  const k = userKey(claims.userId);
+  const item = await db().get<UserItem>(k.pk, k.sk);
+  // A token signed before the last revokeSessions() is dead even though its signature and expiry are fine.
+  if (!item || (item.tokenVersion ?? 0) !== claims.version) return undefined;
+  return publicUser(item);
+}
+
+/** Logs the user out everywhere: every token issued so far stops working. Call it after a password change. */
+export async function revokeSessions(userId: string) {
+  const k = userKey(userId);
+  await db().increment(k.pk, k.sk, { tokenVersion: 1 });
 }
 
 function normalizeEmail(e: string) {
@@ -128,7 +149,7 @@ export function registerAuthRoutes(r: Router) {
       throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
     }
     await track("login", user.id);
-    return json({ token: await signToken(user.id), user: publicUser(user) });
+    return json({ token: await signToken(user.id, user.tokenVersion), user: publicUser(user) });
   });
 
   r.get("/api/auth/me", async (req) => json({ user: req.user }), "user");

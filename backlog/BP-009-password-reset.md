@@ -13,7 +13,8 @@ There is no way to recover an account. A paying user who forgets their password 
 ## Scope
 - `POST /api/auth/forgot` `{ email }`: always 200 (no account enumeration); emails a one-time link
   valid 30 minutes, stored hashed with a DynamoDB TTL.
-- `POST /api/auth/reset` `{ token, password }`: sets the password, burns the token, signs the user in.
+- `POST /api/auth/reset` `{ token, password }`: sets the password, burns the token, calls `revokeSessions()` (BP-023)
+  so every other device is logged out, then signs the user in.
 - Screens, in the auth dialog: "Forgot password?" link on Log in → Forgot password (email form) → Check your
   inbox ("Send it again") → New password (from the link) → Link expired (used or older than 30 minutes).
 - **Account email template** (`designs/email-reset-password-*`): dark header with the logo and lime stripe, white
@@ -25,7 +26,7 @@ There is no way to recover an account. A paying user who forgets their password 
 ## Acceptance criteria
 - [ ] Unknown and known emails get the same response.
 - [ ] A token works once, expires after 30 minutes and can't be guessed (≥ 128 bits).
-- [ ] After a reset the old password fails and the new one works.
+- [ ] After a reset the old password fails and the new one works, and tokens issued before the reset get 401.
 - [ ] A used or expired link shows the Link expired screen.
 - [ ] The reset email has an HTML and a plain-text part, and the link in both works (test).
 - [ ] Screens and email match the approved frames at 390px.
