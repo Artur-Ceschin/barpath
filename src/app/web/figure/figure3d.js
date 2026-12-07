@@ -10,7 +10,7 @@ import {
   ACESFilmicToneMapping, BufferAttribute, Color, CylinderGeometry, DataTexture, DirectionalLight, Group,
   HemisphereLight, Matrix4, Mesh, MeshToonMaterial, NearestFilter, NoColorSpace, PCFSoftShadowMap,
   PerspectiveCamera, PlaneGeometry, Quaternion, Scene, ShadowMaterial, SphereGeometry, TextureLoader,
-  Vector3, WebGLRenderer,
+  TorusGeometry, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { OutlineEffect } from "three/examples/jsm/effects/OutlineEffect.js";
@@ -104,6 +104,26 @@ wall.rotation.y = Math.PI / 2;
 wall.position.set(0, 1.5, 0);
 wall.receiveShadow = true;
 scene.add(wall);
+
+// Gymnastic rings: a wooden ring around each hand (the grip sits on its lower edge) on a strap up to `spec.top`,
+// anchored wider than the hands so the straps pass outside the arms.
+const ringParts = [0, 1].map(() => {
+  const ring = new Mesh(new TorusGeometry(0.085, 0.013, 12, 40), toon(0xc9a66b));
+  const strap = new Mesh(new CylinderGeometry(0.008, 0.008, 1, 8), toon(0x2a2e35));
+  for (const m of [ring, strap]) { m.castShadow = true; scene.add(m); }
+  return { ring, strap };
+});
+function placeRings(spec, b) {
+  ringParts.forEach(({ ring, strap }, i) => {
+    ring.visible = strap.visible = !!spec;
+    if (!spec) return;
+    const w = i ? b.wR : b.wL, from = new Vector3(w.x, w.y + 0.165, w.z), to = new Vector3(w.x, spec.top, w.z * 1.5);
+    ring.position.set(w.x, w.y + 0.08, w.z);
+    strap.position.copy(from).lerp(to, 0.5);
+    strap.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    strap.scale.set(1, from.distanceTo(to), 1);
+  });
+}
 
 // Parallel dip bars: two rails running forward (x) at z = ±spec.z, a post under each end.
 const dipBars = new Group();
@@ -269,6 +289,7 @@ function deltas(b, hand) {
 
 function pose(m, p) {
   const b = m.pose(p), d = deltas(b, m.hand), world = new Map();
+  placeRings(m.rings, b);
   model.traverse((o) => {
     if (!o.isBone) return;
     const parentQ = world.get(o.parent) ?? topQ;

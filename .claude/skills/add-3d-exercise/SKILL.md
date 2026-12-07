@@ -22,6 +22,7 @@ on what makes it different.
 | `support({...})` | parallel dip bars (`bars`) | `range` (part of the dip to play) |
 | `extension(handY)` | triceps extension on the toes | hand height |
 | `supine(pose)` | on the back, hands free | the pose function |
+| `onRings(base, y)` | ring version of any motion | grip height; draws rings on straps |
 | `standing({...})` | on the feet (squats) | `ankles`, `kneePole`, `feet`, `hands`; see `squatMotion`, `split` |
 
 Any key you pass (`work`, `phases`, `stills`, `still`, `target`, `view`) overrides the factory default.

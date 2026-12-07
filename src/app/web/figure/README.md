@@ -7,7 +7,8 @@ pull-up, chin-up, negative and weighted pull-up, and the dip chain (bench dip, s
 regular and weighted dip, on parallel bars), and the arms (bodyweight curl, chin-up hold, close-grip chin-up,
 bench and low-bar triceps extension), and the core (dead bug, hollow body hold, hanging knee raise, tuck front
 lever), and the legs (assisted squat, squat, split squat, Bulgarian split squat, pistol squat), and the skills
-(muscle-up, pike push-up, wall handstand, with a wall prop). Ring versions keep their SVG figure
+(muscle-up, pike push-up, wall handstand, with a wall prop), and every ring version
+(gymnastic rings on straps in place of the bar). The SVG figures remain for the library cards
 (`figure(id)` in `index.html`).
 
 | File | Goal |
