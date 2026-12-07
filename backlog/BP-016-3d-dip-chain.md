@@ -1,5 +1,5 @@
 ---
-status: draft
+status: done
 priority: 1
 depends_on: [BP-015]
 design: [designs/app-exercise-detail-mobile.png]
@@ -37,12 +37,12 @@ Follow `.claude/skills/add-3d-exercise/SKILL.md`.
     figure, e.g. `squat`.
 
 ## Acceptance criteria
-- [ ] The 5 exercises play their 3D motion in the Set phase and open a detail page with 4 steps.
-- [ ] Dip, negative dip, weighted dip and support hold are drawn on two parallel bars. Bench dip is drawn on
+- [x] The 5 exercises play their 3D motion in the Set phase and open a detail page with 4 steps.
+- [x] Dip, negative dip, weighted dip and support hold are drawn on two parallel bars. Bench dip is drawn on
       a bench behind the hips.
-- [ ] Bone lengths stay fixed, and the hands stay on their bars or bench, in every pose (test).
-- [ ] On the bars, the feet never touch the floor (test).
-- [ ] Pull-up, push-up and the other existing figures look and move the same as before.
+- [x] Bone lengths stay fixed, and the hands stay on their bars or bench, in every pose (test).
+- [x] On the bars, the feet never touch the floor (test).
+- [x] Pull-up, push-up and the other existing figures look and move the same as before.
 
 ## Validation
 - Standard, plus a visual check at 390px of the Set phase and the 5 detail pages (the dip bottom reads
@@ -62,4 +62,13 @@ Follow `.claude/skills/add-3d-exercise/SKILL.md`.
 - If the neutral grip needs a new hand option in `figure3d.js` (like `thumbsOut`), add it there.
 
 ## Build log
-_Filled in by the agent in the PR._
+- `motions.js`: `support()` for the four bar exercises (`bars` 1.3 m up, 50 cm apart; the bottom is solved so the
+  shoulders sit 3 cm under the elbows; lean 6° at the top to 23° at the bottom; knees bent, feet together behind).
+  Support hold maps p onto the top 30% of a dip (land on bent arms, press to lockout, hold); negative dip's stills
+  start at the top; weighted dip doesn't draw the load. `benchDip`: hands on a bench edge 45 cm up behind the hips,
+  heels fixed on the floor (knees solved by IK), upper arms level at the bottom.
+- `figure3d.js`: parallel bars (`m.bars`: two rails along x with four posts) and `hand.thumb` for the neutral grip.
+- `guides.ts`: 5 guides. Tests: the guide loop covers the 5 ids (the "no guide" example moved to `squat`); the hand
+  check reads `bars`; a new check keeps knees, ankles and toes above 10 cm on the bars.
+- Legs on the bars: bent with feet behind (the ticket's recommended option; the PR question went unanswered).
+- **Validation:** see the PR. The 390px visual check is left to the owner (no browser available to the agent).
