@@ -255,7 +255,7 @@
     <main class="main hidden" id="view-week">
       <div class="today-head">
         <div><span class="kicker" id="w-kicker"></span><h1>This week</h1></div>
-        <div class="head-stats"><div class="head-stat"><b class="accent num" id="w-done">–</b><span class="meta">done</span></div></div>
+        <div class="head-stats"><div class="head-stat"><b class="accent num" id="w-done">–</b><span class="meta"><span class="desk-only">sessions </span>done</span></div></div>
       </div>
       <ol class="week-days" id="w-days" aria-label="Sessions by day"></ol>
     </main>
@@ -314,7 +314,7 @@
     <main class="main hidden" id="view-builder">
       <div class="b-bar">
         <button type="button" class="b-cancel" id="b-cancel">Cancel</button>
-        <strong id="b-title">New routine</strong>
+        <div class="b-title"><span class="kicker desk-only">Routines</span><strong id="b-title">New routine</strong></div>
         <button type="button" class="b-save" id="b-save">Save</button>
       </div>
       <div class="field"><label for="b-name">Name</label><input id="b-name" class="b-name" maxlength="40" placeholder="Arms after work" autocomplete="off" /></div>
@@ -1151,7 +1151,9 @@
       $("g-kicker").textContent = `${active.length} of ${limit} active${pro ? "" : " on Free"}`;
       const mine = active.map((id) => goals.find((g) => g.id === id));
       $("g-active").replaceChildren(...(mine.length ? mine.map(goalCard) : [noGoalCard()]));
-      $("g-hint").textContent = pro ? (active.length < limit ? "Tap to add" : `${limit} of ${limit} active`) : active.length ? "Tap to switch" : "Tap to pick";
+      // "Click" with a mouse, "Tap" on touch screens (BP-003).
+      const tap = matchMedia("(hover: hover) and (pointer: fine)").matches ? "Click" : "Tap";
+      $("g-hint").textContent = pro ? (active.length < limit ? `${tap} to add` : `${limit} of ${limit} active`) : `${tap} to ${active.length ? "switch" : "pick"}`;
       $("g-list").replaceChildren(...goals.filter((g) => !active.includes(g.id)).map(goalRow));
       $("g-note").textContent = pro ? "Pro: up to three goals at a time, skills included." : "Free: one goal at a time. Pro: up to three, including muscle-up, front lever, handstand and pistol squat. {{PRICE}}/mo.";
     }

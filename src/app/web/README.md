@@ -49,7 +49,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 ## This week (`#view-week`)
 
 - **Goal:** see the whole week at a glance and know what's next.
-- **Design:** `designs/app-week-mobile.png`.
+- **Design:** `designs/app-week-mobile.png`, `designs/app-week-desktop.png` (760px column; the next
+  session's exercises in two columns, its button right-aligned).
 - **API:** none of its own; renders `today.schedule` from `GET /api/today`.
 - **Rows** (one per weekday): done (check), next session (highlighted card with exercises and
   "Start workout" when due, "Train now" when it's later in the week; both open the guided session),
@@ -58,7 +59,9 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 ## Routines (`#view-routines`) and builder (`#view-builder`)
 
 - **Goal:** the user's own workouts from the library, run in the guided session. They never change plan levels.
-- **Design:** `designs/app-routines-mobile.png`, `designs/app-routine-builder-mobile.png`.
+- **Design:** `designs/app-routines-mobile.png`, `designs/app-routine-builder-mobile.png`; desktop:
+  `designs/app-routines-desktop.png` (cards two per row), `designs/app-routine-builder-desktop.png`
+  (title + Cancel/Save header, one row per exercise: figure, name, sets, reps, remove).
 - **API:** `GET /api/routines`, `POST /api/routines`, `PUT/DELETE /api/routines/:id`,
   `POST /api/routines/:id/workouts?tz=` (when a routine session is saved).
 - **List:** one card per routine (exercises, sets × target, ~minutes, Edit, "Start routine").
@@ -70,7 +73,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 ## Goals (`#view-goals`, opened from the Today card; the Today tab stays lit)
 
 - **Goal:** a concrete target (first pull-up, 10 push-ups…) and how far the user is, with nothing extra to log.
-- **Design:** `designs/app-goals-mobile.png`.
+- **Design:** `designs/app-goals-mobile.png`, `designs/app-goals-desktop.png` (active goal left,
+  more goals right). The hint says "Click to …" with a mouse and "Tap to …" on touch screens.
 - **API:** `GET /api/goals?tz=`, `PUT /api/goals?tz=` (then Today reloads for its card).
 - **Active card:** name, `step/of` links, the ladder (done ✓, "You're here" with target and easy sessions
   left, next, goal ★), a note; "Goal reached" when done. Pro (or a reached goal) shows Remove/Clear.
