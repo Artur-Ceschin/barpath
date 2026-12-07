@@ -467,7 +467,12 @@ export function buildMotions(D) {
       [0.75, -0.04, bar.y + 0.16, 0.35], // bottom of the dip
       [1, 0.03, bar.y + reach, 0.12], // locked out above the bar
     ];
-    const at01 = (p, i) => { let k = 1; while (k < keys.length - 1 && p > keys[k][0]) k++; const [a, b] = [keys[k - 1], keys[k]]; const t = (p - a[0]) / (b[0] - a[0]); return a[i] + (b[i] - a[i]) * t; };
+    const at01 = (p, i) => { // linear between the two keys around p
+      let k = 1;
+      while (k < keys.length - 1 && p > keys[k][0]) k++;
+      const [a, b] = [keys[k - 1], keys[k]];
+      return a[i] + (b[i] - a[i]) * ((p - a[0]) / (b[0] - a[0]));
+    };
     return {
       hand: { curl: 0.95 }, bar, work: { main: ["lats", "triceps"], help: ["biceps", "chest", "abs"] },
       target: V(0, 1.95, 0), view: V(2.4, 0.4, 2.6),

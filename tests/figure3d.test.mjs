@@ -49,4 +49,18 @@ describe("3D figure motions", () => {
       }
     }
   });
+
+  it("keep the muscle-up's torso off the bar: the bar stays 7-12 cm in front of the torso line", () => {
+    const m = M["muscle-up"];
+    let crossings = 0;
+    for (let i = 0; i <= 40; i++) {
+      const { sC, pC } = m.pose(i / 40);
+      if (m.bar.y < Math.min(sC.y, pC.y) || m.bar.y > Math.max(sC.y, pC.y)) continue; // torso not at bar height
+      crossings++;
+      const torsoX = pC.x + (sC.x - pC.x) * ((m.bar.y - pC.y) / (sC.y - pC.y));
+      expect(m.bar.x - torsoX, `torso at p=${i / 40}`).toBeGreaterThan(0.07);
+      expect(m.bar.x - torsoX, `torso at p=${i / 40}`).toBeLessThan(0.12);
+    }
+    expect(crossings).toBeGreaterThan(0); // the check really ran
+  });
 });
