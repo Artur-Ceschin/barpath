@@ -132,6 +132,81 @@ const GUIDES: Record<string, Guide> = {
       "Hips piking up. Squeeze glutes, one straight line.",
     ],
   },
+  "bench-dip": {
+    muscles: ["Triceps", "Chest, shoulders"],
+    tempo: "2s down · press up",
+    steps: [
+      { title: "Set up", text: "Hands on the bench edge behind you, fingers forward. Heels on the floor." },
+      { title: "Lower", text: "Bend your elbows straight back. Two seconds down, back close to the bench." },
+      { title: "Bottom", text: "Upper arms level with the floor. Shoulders stay down." },
+      { title: "Press", text: "Push the bench away until your arms lock out." },
+    ],
+    mistakes: [
+      "Shoulders rolling forward. Chest up, shoulders down and back.",
+      "Elbows flaring out. Point them straight behind you.",
+      "Going too deep. Stop when your upper arms are level.",
+    ],
+  },
+  "support-hold": {
+    muscles: ["Triceps, shoulders", "Chest, core"],
+    tempo: "Arms locked · shoulders down",
+    steps: [
+      { title: "Jump up", text: "Hands on the bars, then jump or step up onto your hands." },
+      { title: "Lock out", text: "Press until your elbows lock. Arms stay straight." },
+      { title: "Shoulders down", text: "Push the bars away. Shoulders far from your ears." },
+      { title: "Hold", text: "Legs together, body still. Breathe and count the seconds." },
+    ],
+    mistakes: [
+      "Shrugging. Push the bars down so your neck stays long.",
+      "Soft elbows. Lock them, the hold is on straight arms.",
+      "Swinging legs. Squeeze them together and stay still.",
+    ],
+  },
+  "negative-dip": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Jump up · 5s down",
+    steps: [
+      { title: "Jump up", text: "Jump to the top. Arms locked, shoulders down." },
+      { title: "Lower", text: "Lean slightly forward and start the five count." },
+      { title: "Halfway", text: "Elbows travel back, not out. Still slow." },
+      { title: "Bottom", text: "Shoulders just below your elbows. Step down and reset." },
+    ],
+    mistakes: [
+      "Dropping at the bottom. The last part counts most.",
+      "Counting fast. Five real seconds, every rep.",
+      "Going too deep. Stop when your shoulders pass your elbows.",
+    ],
+  },
+  dip: {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Lean in · 2s down · lock out",
+    steps: [
+      { title: "Lock out", text: "Arms straight on the bars, shoulders down, knees bent behind you." },
+      { title: "Lean in", text: "Tip slightly forward. Elbows go back as you lower for two seconds." },
+      { title: "Bottom", text: "Shoulders just below your elbows. No bounce." },
+      { title: "Press", text: "Drive the bars down until your arms lock out." },
+    ],
+    mistakes: [
+      "Half reps. Shoulders below the elbows, then full lockout.",
+      "Elbows flaring. Keep them pointing back.",
+      "Shrugging at the top. Push the bars away from your ears.",
+    ],
+  },
+  "weighted-dip": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Strict reps · full lockout",
+    steps: [
+      { title: "Load and lock", text: "Backpack or belt on. Arms locked on the bars, shoulders down." },
+      { title: "Lean in", text: "Tip slightly forward, elbows back. Two seconds down." },
+      { title: "Bottom", text: "Same depth as without weight. Shoulders below the elbows." },
+      { title: "Press", text: "Drive to a full lockout. No bounce out of the bottom." },
+    ],
+    mistakes: [
+      "Too much too soon. Add 5 lb only when every rep is strict.",
+      "Shorter reps with the load. Same depth or it doesn't count.",
+      "A swinging load. Brace your core so the weight hangs still.",
+    ],
+  },
 };
 
 export const guideFor = (id: string): Guide | undefined => GUIDES[id];

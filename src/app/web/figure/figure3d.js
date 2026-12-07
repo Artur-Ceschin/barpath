@@ -98,6 +98,24 @@ function placeBar(spec) {
   posts.forEach((m, i) => { m.position.set(spec.x, spec.y / 2, (i ? -1 : 1) * (spec.half + 0.05)); m.scale.set(1, spec.y, 1); });
 }
 
+// Parallel dip bars: two rails running forward (x) at z = ±spec.z, a post under each end.
+const dipBars = new Group();
+const dipRails = [0, 1].map(() => new Mesh(new CylinderGeometry(0.02, 0.02, 1, 24), metal));
+const dipPosts = [0, 1, 2, 3].map(() => new Mesh(new CylinderGeometry(0.025, 0.025, 1, 20), metal));
+for (const m of [...dipRails, ...dipPosts]) m.castShadow = true;
+for (const r of dipRails) r.rotation.z = Math.PI / 2;
+dipBars.add(...dipRails, ...dipPosts);
+scene.add(dipBars);
+function placeBars(spec) {
+  dipBars.visible = !!spec;
+  if (!spec) return;
+  dipRails.forEach((m, i) => { m.position.set(spec.x, spec.y, (i ? -1 : 1) * spec.z); m.scale.set(1, spec.length, 1); });
+  dipPosts.forEach((m, i) => {
+    m.position.set(spec.x + ((i & 1) ? 0.42 : -0.42) * spec.length, spec.y / 2, (i & 2 ? -1 : 1) * spec.z);
+    m.scale.set(1, spec.y, 1);
+  });
+}
+
 // ---------------------------------------------------------------- body surface
 const body = model.getObjectByName("SuperHero_Male");
 const geo = body.geometry, pos = geo.attributes.position;
@@ -212,8 +230,9 @@ function deltas(b, hand) {
     const upper = el.clone().sub(sh), fore = wr.clone().sub(el);
     const crease = perp(fore, upper).add(perp(b.f, upper).multiplyScalar(0.15)); // straight arms fall back to the chest side
     d["upperarm_" + s] = turn(restDir("upperarm_" + s, "lowerarm_" + s), F0, upper, crease);
-    // Overhand grips turn the thumbs toward the midline; underhand (chin-up) turns them out.
-    const thumbIn = V(0, 0, -Math.sign(sh.z) * (hand.thumbsOut ? -1 : 1));
+    // Overhand grips turn the thumbs toward the midline; underhand (chin-up) turns them out; dip bars
+    // (neutral grip) point them forward (`hand.thumb`).
+    const thumbIn = hand.thumb ? hand.thumb.clone() : V(0, 0, -Math.sign(sh.z) * (hand.thumbsOut ? -1 : 1));
     d["lowerarm_" + s] = turn(restDir("lowerarm_" + s, "hand_" + s), F0, fore, perp(thumbIn, fore).add(perp(b.f, fore).multiplyScalar(0.05)));
     const handDir = hand.dir ? hand.dir.clone() : fore;
     d["hand_" + s] = turn(restDir("hand_" + s, "middle_01_" + s), F0, handDir, perp(thumbIn, handDir).add(perp(b.f, handDir).multiplyScalar(0.05)));
@@ -249,6 +268,7 @@ function setUp(m, aspect, zoom = 1) {
   for (const [i, r] of REGION.entries()) tint.setXY(i, m.work.main.includes(r) ? 1 : 0, m.work.help.includes(r) ? 1 : 0);
   tint.needsUpdate = true;
   placeBar(m.bar);
+  placeBars(m.bars);
   camera.aspect = aspect;
   camera.zoom = zoom;
   camera.updateProjectionMatrix();

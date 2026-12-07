@@ -143,9 +143,79 @@ export function buildMotions(D) {
   // Same strict rep; the load (backpack or plate) is not drawn.
   const weighted = hang({ work: { main: ["lats", "biceps"], help: ["forearms", "abs"] } });
 
+  /** Dips on parallel bars (`bars`, 1.3 m up, along x): straight arms at the top; at the bottom the shoulders
+   *  sit just below the elbows, the torso leans in and the elbows go back. Knees bent, feet together behind.
+   *  `range` maps p onto the depth (0 = top, 1 = bottom). */
+  function support({ range = [0, 1], ...rest }) {
+    const bars = { x: 0, y: 1.3, z: D.sh + 0.07, length: 1.2 };
+    const hand = (s) => V(bars.x, bars.y, s * bars.z);
+    const pole = (s) => V(-1, 0.3, 0.15 * s);
+    const top = V(0.02, bars.y + Math.sqrt((ARM * 0.985) ** 2 - (bars.z - D.sh) ** 2));
+    const elbowOver = (y) => { const s = V(0.1, y, D.sh); return ik(s, hand(1), D.upper, D.fore, s.clone().add(pole(1)))[0].y - y; };
+    const bottom = V(0.1, solve((y) => 0.03 - elbowOver(y), bars.y + 0.05, top.y)); // shoulders 3 cm under the elbows
+    return {
+      hand: { curl: 0.9, thumb: V(1, 0, 0) }, bars, target: V(0.05, 1.25, 0), view: V(2.3, 0.45, 2.5),
+      phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.3 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.4], still: { aspect: 0.62, zoom: 1.15 },
+      ...rest,
+      pose(p) {
+        const t = range[0] + (range[1] - range[0]) * p;
+        const sC = top.clone().lerp(bottom, t);
+        const u = dir2(0.1 + 0.32 * t, 1); // lean in on the way down
+        const pC = sC.clone().addScaledVector(u, -D.torso);
+        const b = { u, f: V(1, 0), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          b["k" + s] = b["hip" + s].clone().addScaledVector(dir2(0.25, -1), D.thigh).setZ(z * D.hip * 0.7);
+          b["a" + s] = b["k" + s].clone().addScaledVector(dir2(-1, -0.3), D.shin).setZ(z * 0.05);
+        }
+        return finish(b, [hand(1), hand(-1)], pole, dir2(-0.7, -0.7));
+      },
+    };
+  }
+
+  const dipWork = { main: ["chest", "triceps"], help: ["delts", "abs"] };
+  const dip = support({ work: dipWork });
+  // Jump to the top, then five seconds down; the stills start at the top.
+  const negativeDip = support({ work: dipWork, phases: [{ to: 0, dur: 0.6 }, { to: 0, dur: 0.5 }, { to: 1, dur: 5 }, { to: 1, dur: 0.8 }], stills: [0, 0.33, 0.66, 1] });
+  // Same strict rep; the load (backpack or belt) is not drawn.
+  const weightedDip = support({ work: dipWork });
+  // A timed hold: land on slightly bent arms, press to locked elbows and stay there.
+  const supportHold = support({ range: [0.3, 0], work: { main: ["triceps", "delts"], help: ["chest", "abs"] },
+    phases: [{ to: 1, dur: 0.8 }, { to: 1, dur: 3 }, { to: 0, dur: 0.8 }, { to: 0, dur: 0.6 }], stills: [0, 0.6, 1, 1] });
+
+  const benchDip = (() => {
+    // Hands on a bench edge 45 cm up behind the hips, heels on the floor, back close to the bench.
+    const handY = 0.45, handZ = 0.2;
+    const hand = (s) => V(0, handY, s * handZ);
+    const pole = (s) => V(-1, 0.1, 0.2 * s);
+    const top = V(0.13, handY + Math.sqrt((ARM * 0.985) ** 2 - (handZ - D.sh) ** 2 - 0.13 ** 2));
+    const elbowOver = (y) => { const s = V(0.16, y, D.sh); return ik(s, hand(1), D.upper, D.fore, s.clone().add(pole(1)))[0].y - y; };
+    const bottom = V(0.16, solve((y) => -elbowOver(y), handY + 0.05, top.y)); // upper arms level
+    const heel = V(0.8, 0.09);
+    return {
+      hand: { curl: 0.6, dir: dir2(0.8, -0.6) }, bar: { x: -0.02, y: handY - 0.04, half: 0.45 },
+      work: { main: ["triceps"], help: ["chest", "delts"] },
+      target: V(0.35, 0.6, 0), view: V(1.7, 0.8, 2.3), wide: true,
+      phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.3 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.4], still: { aspect: 1.3, zoom: 1.4 },
+      pose(p) {
+        const sC = top.clone().lerp(bottom, p);
+        const u = dir2(0.08 + 0.07 * p, 1);
+        const pC = sC.clone().addScaledVector(u, -D.torso);
+        const b = { u, f: V(1, 0), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          const hip = b["hip" + s];
+          [b["k" + s], b["a" + s]] = ik(hip, at(heel, z * D.hip * 1.1), D.thigh, D.shin, hip.clone().add(V(0.3, 1, 0)));
+        }
+        return finish(b, [hand(1), hand(-1)], pole, dir2(0.55, 0.83)); // toes up, heels down
+      },
+    };
+  })();
+
   return {
     pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
     "incline-pushup": incline, "diamond-pushup": diamond,
+    "bench-dip": benchDip, "support-hold": supportHold, "negative-dip": negativeDip, dip, "weighted-dip": weightedDip,
   };
 }
 

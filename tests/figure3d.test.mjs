@@ -23,9 +23,18 @@ describe("3D figure motions", () => {
           expect(b["s" + s].distanceTo(b["e" + s]), `${id} upper arm`).toBeCloseTo(D.upper, 3);
           expect(b["e" + s].distanceTo(b["w" + s]), `${id} forearm`).toBeCloseTo(D.fore, 3);
           // A hand that can't reach its grip stops short of it: the bar's height or the floor.
-          const gripY = m.bar ? m.bar.y : 0;
+          const gripY = m.bars ? m.bars.y : m.bar ? m.bar.y : 0;
           expect(Math.abs(b["w" + s].y - gripY), `${id} hand at p=${i / 10}`).toBeLessThan(0.06);
         }
+      }
+    }
+  });
+
+  it("keep the feet off the floor on the dip bars", () => {
+    for (const [id, m] of Object.entries(M).filter(([, m]) => m.bars)) {
+      for (let i = 0; i <= 10; i++) {
+        const b = m.pose(i / 10);
+        for (const j of ["aL", "aR", "tL", "tR", "kL", "kR"]) expect(b[j].y, `${id} ${j} at p=${i / 10}`).toBeGreaterThan(0.1);
       }
     }
   });

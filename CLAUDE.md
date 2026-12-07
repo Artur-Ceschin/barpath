@@ -79,4 +79,4 @@ pnpm dev        # http://localhost:3000, in-memory DB, stub AI, any password log
 ## Status
 
 Built: landing, Today, guided session, This week, Routines, Goals, Exercises library + detail (3D figure
-for push-up, Australian row, pull-up), Account, sign-up baseline, Progress.
+for the pull, push and dip chains), Account, sign-up baseline, Progress.

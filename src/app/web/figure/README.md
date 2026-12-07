@@ -3,7 +3,8 @@
 A drawn-looking 3D figure for the exercise pages: a yellow, mask-headed mannequin with flat cel
 shading, ink outlines and muscle lines, plain charcoal shorts, and the trained muscles filled in
 (orange = main, peach = helpers). It covers push-up, incline and diamond push-up, Australian row,
-pull-up, chin-up, negative and weighted pull-up; every other exercise keeps its SVG figure
+pull-up, chin-up, negative and weighted pull-up, and the dip chain (bench dip, support hold, negative,
+regular and weighted dip, on parallel bars); every other exercise keeps its SVG figure
 (`figure(id)` in `index.html`).
 
 | File | Goal |

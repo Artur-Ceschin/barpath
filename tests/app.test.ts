@@ -371,13 +371,14 @@ describe("exercise library", () => {
 
   it("gives the 3D exercises a how-to guide with one step per figure still", async () => {
     const all = (await call("GET", "/api/exercises")).body.chains.flatMap((c: any) => c.exercises);
-    for (const id of ["pushup", "australian-row", "pullup", "chin-up", "negative-pullup", "weighted-pullup", "incline-pushup", "diamond-pushup"]) {
+    for (const id of ["pushup", "australian-row", "pullup", "chin-up", "negative-pullup", "weighted-pullup", "incline-pushup", "diamond-pushup",
+      "bench-dip", "support-hold", "negative-dip", "dip", "weighted-dip"]) {
       const g = all.find((e: any) => e.id === id).guide;
       expect(g.muscles, id).toHaveLength(2);
       expect(g.steps, id).toHaveLength(4);
       expect(g.mistakes.length, id).toBeGreaterThan(0);
     }
-    expect(all.find((e: any) => e.id === "dip").guide).toBeUndefined();
+    expect(all.find((e: any) => e.id === "squat").guide).toBeUndefined();
   });
 
   it("serves the 3D figure bundle as JavaScript", async () => {
