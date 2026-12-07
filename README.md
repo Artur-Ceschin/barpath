@@ -44,6 +44,17 @@ flowchart LR
 | fixer | `.claude/agents/fixer.md` | `fix` job in the same workflow, when the review has findings | the PR branch, and new ticket branches |
 
 The loop stops by itself: the builder does nothing when no ticket is `ready` or 3 `claude/*` PRs are open.
+
+### Skills
+
+Repeated workflows live in `.claude/skills/<name>/SKILL.md`. Local sessions load them on their own when a task
+matches; the builder reads the one that fits its ticket.
+
+| Skill | For |
+|---|---|
+| `add-3d-exercise` | an exercise gets the 3D figure and a how-to guide |
+| `design-in-paper` | a new screen or UI change: Paper draft, owner approval, export to `designs/` |
+| `release` | the `claude/release-<version>` PR and the owner's tag and deploy commands |
 No agent can merge, push to `main` or deploy.
 
 **Watch the loop:**
