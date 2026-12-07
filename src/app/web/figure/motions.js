@@ -489,6 +489,18 @@ export function buildMotions(D) {
     };
   })();
 
+  // Ring versions: the same motion with the hands on gymnastic rings (strapped to an anchor 2.6 m up) instead of a
+  // bar; `rings.y` is the grip height.
+  const onRings = (base, y, extra = {}) => ({ ...base, bar: undefined, bars: undefined, rings: { y, top: 2.6 }, ...extra });
+  const ringRow = onRings(row, row.bar.y);
+  const ringCurl = onRings(curl, curl.bar.y);
+  // Rings a hand off the floor: a push-up with the hands 14 cm up, gripping.
+  const ringPushup = onRings(press({ handY: 0.14, handZ: 0.3, work: { main: ["chest", "triceps"], help: ["delts", "abs"] }, pole: (s) => V(-0.8, 0.5, 0.6 * s) }), 0.14, { hand: { curl: 0.9 } });
+  // Thumbs turned out at the top: the hold that makes rings harder than bars.
+  const ringSupport = onRings(supportHold, 1.3, { hand: { curl: 0.9, thumbsOut: true } });
+  const ringDip = onRings(dip, 1.3);
+  const ringExtension = onRings(barExtension, 0.45);
+
   return {
     pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
     "incline-pushup": incline, "diamond-pushup": diamond,
@@ -497,6 +509,8 @@ export function buildMotions(D) {
     "dead-bug": deadBug, "hollow-body-hold": hollow, "hanging-knee-raise": kneeRaise, "tuck-front-lever": tuckLever,
     "assisted-squat": assistedSquat, squat, "split-squat": splitSquat, "bulgarian-split-squat": bulgarian, "pistol-squat": pistol,
     "muscle-up": muscleUp, "pike-pushup": pike, "wall-handstand": wallHandstand,
+    "ring-row": ringRow, "ring-pushup": ringPushup, "ring-support-hold": ringSupport, "ring-dip": ringDip, "ring-curl": ringCurl,
+    "ring-triceps-extension": ringExtension,
     "bench-dip": benchDip, "support-hold": supportHold, "negative-dip": negativeDip, dip, "weighted-dip": weightedDip,
   };
 }

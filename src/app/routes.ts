@@ -116,7 +116,7 @@ function libraryJson() {
       exercises: chainOf(c).map((e) => ({ ...e, figure: figureFor(e.id), guide: guideFor(e.id) })),
     })),
     // Ring versions: swapped in for users with rings (each names the link it replaces in `variantOf`).
-    variants: LIBRARY.filter((e) => e.variantOf).map((e) => ({ ...e, figure: figureFor(e.id) })),
+    variants: LIBRARY.filter((e) => e.variantOf).map((e) => ({ ...e, figure: figureFor(e.id), guide: guideFor(e.id) })),
   });
   return exercisesJson;
 }

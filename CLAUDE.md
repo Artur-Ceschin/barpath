@@ -79,4 +79,4 @@ pnpm dev        # http://localhost:3000, in-memory DB, stub AI, any password log
 ## Status
 
 Built: landing, Today, guided session, This week, Routines, Goals, Exercises library + detail (3D figure
-for every chain exercise; ring versions still SVG), Account, sign-up baseline, Progress.
+and how-to page for every exercise, ring versions included), Account, sign-up baseline, Progress.

@@ -24,7 +24,7 @@ describe("3D figure motions", () => {
           expect(b["e" + s].distanceTo(b["w" + s]), `${id} forearm`).toBeCloseTo(D.fore, 3);
           // A hand that can't reach its grip stops short of it: the bar's height or the floor.
           if (m.free) continue; // hands in the air (dead bug, hollow body)
-          const gripY = m.bars ? m.bars.y : m.bar ? m.bar.y : 0;
+          const gripY = (m.rings ?? m.bars ?? m.bar)?.y ?? 0;
           expect(Math.abs(b["w" + s].y - gripY), `${id} hand at p=${i / 10}`).toBeLessThan(0.06);
         }
       }
