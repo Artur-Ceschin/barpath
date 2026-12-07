@@ -373,7 +373,8 @@ describe("exercise library", () => {
     const all = (await call("GET", "/api/exercises")).body.chains.flatMap((c: any) => c.exercises);
     for (const id of ["pushup", "australian-row", "pullup", "chin-up", "negative-pullup", "weighted-pullup", "incline-pushup", "diamond-pushup",
       "bench-dip", "support-hold", "negative-dip", "dip", "weighted-dip",
-      "bodyweight-curl", "chin-up-hold", "close-chin-up", "bench-triceps-extension", "triceps-extension"]) {
+      "bodyweight-curl", "chin-up-hold", "close-chin-up", "bench-triceps-extension", "triceps-extension",
+      "dead-bug", "hollow-body-hold", "hanging-knee-raise", "tuck-front-lever"]) {
       const g = all.find((e: any) => e.id === id).guide;
       expect(g.muscles, id).toHaveLength(2);
       expect(g.steps, id).toHaveLength(4);

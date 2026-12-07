@@ -207,6 +207,66 @@ const GUIDES: Record<string, Guide> = {
       "Dropping fast. Two seconds down, every rep.",
     ],
   },
+  "dead-bug": {
+    muscles: ["Abs", "Shoulders"],
+    tempo: "Slow · exhale as you reach",
+    steps: [
+      { title: "Tabletop", text: "On your back, arms up, knees over hips and bent at 90 degrees." },
+      { title: "Reach", text: "Exhale and reach one arm overhead and the opposite leg long." },
+      { title: "Long and low", text: "Arm and leg hover just off the floor. Low back stays down." },
+      { title: "Return", text: "Back to tabletop, then switch sides." },
+    ],
+    mistakes: [
+      "Low back arching. Press it into the floor, shorten the reach if it lifts.",
+      "Rushing. Slow is the exercise.",
+      "Holding your breath. Exhale every time you reach.",
+    ],
+  },
+  "hollow-body-hold": {
+    muscles: ["Abs", "Shoulders"],
+    tempo: "Low back down · hold",
+    steps: [
+      { title: "Lie flat", text: "On your back, arms overhead, legs together." },
+      { title: "Lift", text: "Press your low back down, then lift shoulders and legs." },
+      { title: "Hollow", text: "Arms by your ears, legs a hand off the floor. One curved shape." },
+      { title: "Hold", text: "Breathe and hold. Bend your knees before the back lifts." },
+    ],
+    mistakes: [
+      "Low back lifting. Shorten the lever: knees bent or arms forward.",
+      "Chin jutting. Look at your toes.",
+      "Holding your breath. Short breaths, keep the shape.",
+    ],
+  },
+  "hanging-knee-raise": {
+    muscles: ["Abs", "Grip, lats"],
+    tempo: "No swing · lower slow",
+    steps: [
+      { title: "Dead hang", text: "Hands shoulder-width, arms long, legs still." },
+      { title: "Curl", text: "Tilt your hips and drive your knees up." },
+      { title: "Knees high", text: "Knees to your chest. Pause without swinging." },
+      { title: "Lower slow", text: "Two seconds down to a still hang." },
+    ],
+    mistakes: [
+      "Swinging. Stop at the bottom until your body is still.",
+      "Lifting only the thighs. Curl your hips up too.",
+      "Dropping the legs. Lower them slowly every rep.",
+    ],
+  },
+  "tuck-front-lever": {
+    muscles: ["Lats, abs", "Upper back, grip"],
+    tempo: "Straight arms · back level",
+    steps: [
+      { title: "Dead hang", text: "Overhand grip, arms long, knees tucked." },
+      { title: "Pull back", text: "Straight arms. Push the bar toward your hips." },
+      { title: "Level", text: "Back flat and level under the bar, knees to your chest." },
+      { title: "Hold", text: "Breathe and hold. Lower slowly when you lose the line." },
+    ],
+    mistakes: [
+      "Bent arms. Lock the elbows, the lats do the work.",
+      "Rounded back. Hips up until the back is flat.",
+      "Hips sinking. End the hold when they drop.",
+    ],
+  },
   "bench-dip": {
     muscles: ["Triceps", "Chest, shoulders"],
     tempo: "2s down · press up",

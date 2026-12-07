@@ -253,11 +253,101 @@ export function buildMotions(D) {
     };
   })();
 
+  // Core. Lying on the back (dead bug, hollow body): hips on the floor, head toward -x, chest up; hands free.
+  function supine(pose) {
+    return { hand: { curl: 0.3 }, free: true, target: V(0.05, 0.35, 0), view: V(1.2, 1.3, 2.4), wide: true,
+      still: { aspect: 1.5, zoom: 1.5 }, pose };
+  }
+  const limb = (from, dir, len) => from.clone().addScaledVector(dir, len);
+  const turnTo = (a, b, t) => a.clone().lerp(b, t).normalize();
+
+  // Dead bug: arms up and legs in a tabletop; the left arm reaches overhead while the right leg straightens.
+  const deadBug = {
+    ...supine((p) => {
+      const pC = V(0, 0.11), sC = V(-D.torso, 0.13);
+      const b = { u: dir2(-1, 0.04), f: V(0, 1), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+      for (const [s, z, reach] of [["L", 1, 0], ["R", -1, p]]) {
+        const thigh = turnTo(V(0, 1), V(1, 0.12), reach), shin = turnTo(V(1, 0), V(1, 0.12), reach);
+        b["k" + s] = limb(b["hip" + s], thigh, D.thigh).setZ(z * D.hip);
+        b["a" + s] = limb(b["k" + s], shin, D.shin).setZ(z * D.hip);
+      }
+      const arm = (s, t) => limb(at(sC, s * D.sh), turnTo(V(0, 1), V(-1, 0.12), t), ARM * 0.985);
+      return finish(b, [arm(1, p), arm(-1, 0)], (s) => V(0.2, 0, s), turnTo(V(0.3, 1), V(1, 0.6), p));
+    }),
+    work: { main: ["abs"], help: ["delts"] },
+    phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.5 }, { to: 0, dur: 2 }, { to: 0, dur: 0.6 }], stills: [0, 0.5, 1, 0.3],
+  };
+
+  // Hollow body: from flat, shoulders and straight legs lift off the floor, arms by the ears; low back stays down.
+  const hollow = {
+    ...supine((p) => {
+      const pC = V(0, 0.11);
+      const u = turnTo(V(-1, 0), V(-1, 0.3), p), sC = limb(pC, u, D.torso);
+      const b = { u, f: V(0, 1), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+      const leg = turnTo(V(1, 0.02), V(1, 0.3), p);
+      for (const [s, z] of [["L", 1], ["R", -1]]) {
+        b["k" + s] = limb(b["hip" + s], leg, D.thigh).setZ(z * D.hip * 0.6);
+        b["a" + s] = limb(b["k" + s], leg, D.shin).setZ(z * D.hip * 0.4);
+      }
+      const arm = (s) => limb(at(sC, s * D.sh), turnTo(V(-0.3, 1), V(-1, 0.35), p), ARM * 0.985);
+      return finish(b, [arm(1), arm(-1)], (s) => V(0, 0, s), leg);
+    }),
+    work: { main: ["abs"], help: ["delts"] },
+    phases: [{ to: 1, dur: 1.2 }, { to: 1, dur: 3 }, { to: 0, dur: 1.2 }, { to: 0, dur: 0.6 }], stills: [0, 0.5, 1, 1],
+  };
+
+  // Hanging knee raise: a dead hang where only the legs move, knees curling up to the chest.
+  const hangBase = hang({ work: pull });
+  const kneeRaise = {
+    ...hangBase,
+    work: { main: ["abs"], help: ["forearms", "lats"] },
+    phases: [{ to: 1, dur: 1 }, { to: 1, dur: 0.4 }, { to: 0, dur: 2 }, { to: 0, dur: 0.6 }], stills: [0, 0.5, 1, 0.5],
+    pose(p) {
+      const b = hangBase.pose(0);
+      const thigh = dir2(Math.sin(0.15 + 1.75 * p), -Math.cos(0.15 + 1.75 * p)), shin = dir2(0.2 * (1 - p) - 0.1, -1);
+      for (const [s, z] of [["L", 1], ["R", -1]]) {
+        b["k" + s] = limb(b["hip" + s], thigh, D.thigh).setZ(z * D.hip * 0.9);
+        b["a" + s] = limb(b["k" + s], shin, D.shin).setZ(z * D.hip * 0.8);
+        b["t" + s] = limb(b["a" + s], dir2(0.55, -0.85), D.foot);
+      }
+      return b;
+    },
+  };
+
+  // Tuck front lever: from a dead hang, straight arms pull the body back until the back is level under the bar,
+  // knees tucked to the chest. Face up.
+  const tuckLever = (() => {
+    const bar = { x: 0, y: 2.25, half: 0.75 }, half = 0.36;
+    const reach = Math.sqrt(ARM * ARM - (half - D.sh) ** 2) * 0.985;
+    return {
+      hand: { curl: 0.95 }, bar, work: { main: ["lats", "abs"], help: ["upperBack", "forearms"] },
+      target: V(0.15, 1.6, 0), view: V(1.5, 0.4, 2.8), wide: true,
+      phases: [{ to: 1, dur: 1.5 }, { to: 1, dur: 3 }, { to: 0, dur: 1.5 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 1], still: { aspect: 1.1, zoom: 1.2 },
+      pose(p) {
+        const e = p * p * (3 - 2 * p);
+        const armAngle = 0.05 + 0.4 * e; // shoulders swing toward the head side of the bar
+        const sC = V(-reach * Math.sin(armAngle), bar.y - reach * Math.cos(armAngle));
+        const u = dir2(-Math.sin(e * Math.PI / 2), Math.cos(e * Math.PI / 2)); // head up -> head pointing back (-x)
+        const pC = limb(sC, u, -D.torso);
+        const b = { u, f: dir2(Math.cos(e * Math.PI / 2), Math.sin(e * Math.PI / 2)), sC, pC, hipL: at(pC, D.hip), hipR: at(pC, -D.hip) };
+        // Thighs fold onto the chest, shins tuck back over them.
+        const thigh = turnTo(dir2(0.1, -1), turnTo(u, b.f, 0.3), e), shin = turnTo(dir2(-0.1, -1), turnTo(u.clone().negate(), b.f, 0.25), e);
+        for (const [s, z] of [["L", 1], ["R", -1]]) {
+          b["k" + s] = limb(b["hip" + s], thigh, D.thigh).setZ(z * D.hip * 0.9);
+          b["a" + s] = limb(b["k" + s], shin, D.shin).setZ(z * D.hip * 0.8);
+        }
+        return finish(b, [V(bar.x, bar.y, half), V(bar.x, bar.y, -half)], (s) => V(0.3, 0, s), shin);
+      },
+    };
+  })();
+
   return {
     pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
     "incline-pushup": incline, "diamond-pushup": diamond,
     "bodyweight-curl": curl, "chin-up-hold": chinHold, "close-chin-up": closeChin,
     "bench-triceps-extension": benchExtension, "triceps-extension": barExtension,
+    "dead-bug": deadBug, "hollow-body-hold": hollow, "hanging-knee-raise": kneeRaise, "tuck-front-lever": tuckLever,
     "bench-dip": benchDip, "support-hold": supportHold, "negative-dip": negativeDip, dip, "weighted-dip": weightedDip,
   };
 }

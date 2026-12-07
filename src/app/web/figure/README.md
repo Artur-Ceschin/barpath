@@ -5,7 +5,8 @@ shading, ink outlines and muscle lines, plain charcoal shorts, and the trained m
 (orange = main, peach = helpers). It covers push-up, incline and diamond push-up, Australian row,
 pull-up, chin-up, negative and weighted pull-up, and the dip chain (bench dip, support hold, negative,
 regular and weighted dip, on parallel bars), and the arms (bodyweight curl, chin-up hold, close-grip chin-up,
-bench and low-bar triceps extension); every other exercise keeps its SVG figure
+bench and low-bar triceps extension), and the core (dead bug, hollow body hold, hanging knee raise, tuck front
+lever); every other exercise keeps its SVG figure
 (`figure(id)` in `index.html`).
 
 | File | Goal |
