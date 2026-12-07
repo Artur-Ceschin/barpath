@@ -52,12 +52,15 @@ export function buildMotions(D) {
     return b;
   }
 
-  /** Push-ups on the toes: the toes stay planted, the body pivots around them. Hands at handY
-   *  (the floor, or a bench edge drawn as a low bar), handZ apart. Top: arms almost straight; bottom: chest low. */
+  // On the toes (push-ups, triceps extensions): the toes stay planted, the body pivots around them at angle th.
+  const footDir = (th) => V(Math.sin(th), -Math.cos(th)).multiplyScalar(0.85).add(V(-Math.cos(th), -Math.sin(th)).multiplyScalar(0.5)).normalize();
+  const ankle = (th) => { const fd = footDir(th); return V(-fd.x * D.foot, 0.025 - fd.y * D.foot); };
+  const shoulderOnToes = (th) => ankle(th).add(V(Math.cos(th), Math.sin(th)).multiplyScalar(L));
+  const shoulderY = (th) => shoulderOnToes(th).y;
+
+  /** Push-ups. Hands at handY (the floor, or a bench edge drawn as a low bar), handZ apart.
+   *  Top: arms almost straight; bottom: chest low. */
   function press({ handY = 0.04, handZ = 0.25, handBack = 0, bench = false, pole, ...rest }) {
-    const footDir = (th) => V(Math.sin(th), -Math.cos(th)).multiplyScalar(0.85).add(V(-Math.cos(th), -Math.sin(th)).multiplyScalar(0.5)).normalize();
-    const ankle = (th) => { const fd = footDir(th); return V(-fd.x * D.foot, 0.025 - fd.y * D.foot); };
-    const shoulderY = (th) => ankle(th).y + L * Math.sin(th);
     const reach = Math.sqrt((ARM * 0.985) ** 2 - (D.sh - handZ) ** 2); // hands closer or wider than the shoulders
     const top = solve((th) => shoulderY(th) - (handY + 0.005 + reach), 0, 1.4);
     const bottom = solve((th) => shoulderY(th) - (handY + 0.23), 0, 1.4);
@@ -83,27 +86,36 @@ export function buildMotions(D) {
   const incline = press({ handY: 0.45, bench: true, work: { main: ["chest", "triceps"], help: ["delts", "abs"] }, pole: (s) => V(-0.8, 0.5, 0.6 * s),
     target: V(0.85, 0.5, 0), view: V(1.7, 0.9, 2.3), still: { aspect: 1.4, zoom: 1.5 } });
 
-  const row = (() => {
-    // Heels stay on the floor; the bar sits where straight arms meet it at the bottom.
-    const ankle = V(0, 0.075);
-    const S = (th) => ankle.clone().add(V(Math.cos(th), Math.sin(th)).multiplyScalar(L));
+  /** Leaning back under a low bar, heels on the floor (Australian row, bodyweight curl). The bar sits where
+   *  straight arms meet it at the bottom; at the top the shoulders are `gap` from it. */
+  function lean({ gap = 0.21, half = 0.28, overhead = 0, pole = (s) => V(-1, -0.45, 0.4 * s), ...rest }) {
+    const heel = V(0, 0.075);
+    const S = (th) => heel.clone().add(V(Math.cos(th), Math.sin(th)).multiplyScalar(L));
     const bottom = 0.4;
-    const bar = S(bottom).addScaledVector(V(-Math.sin(bottom), Math.cos(bottom)), 0.52);
-    const top = solve((th) => 0.21 - S(th).distanceTo(bar), bottom, 1.3);
+    // `overhead` moves the bar toward the head, so the arms reach over it (curl).
+    const bar = S(bottom).addScaledVector(V(-Math.sin(bottom), Math.cos(bottom)), Math.sqrt(0.52 ** 2 - overhead ** 2))
+      .addScaledVector(V(Math.cos(bottom), Math.sin(bottom)), overhead);
+    const closest = Math.atan2(bar.y - heel.y, bar.x - heel.x); // the body's nearest pass to the bar
+    const top = solve((th) => gap - S(th).distanceTo(bar), bottom, closest);
     return {
       hand: { curl: 0.95 },
-      work: { main: ["lats", "upperBack"], help: ["biceps", "delts"] },
       target: V(0.85, 0.55, 0), view: V(1.6, 0.85, 2.0), wide: true, bar: { x: bar.x, y: bar.y, half: 0.62 },
       phases: [{ to: 1, dur: 1 }, { to: 1, dur: 0.5 }, { to: 0, dur: 2 }, { to: 0, dur: 0.4 }],
       stills: [0, 0.5, 1, 0.6], still: { aspect: 1.2, zoom: 1.3 },
+      ...rest,
       pose(p) {
         const th = bottom + (top - bottom) * p;
-        const hands = [V(bar.x, bar.y, 0.28), V(bar.x, bar.y, -0.28)];
+        const hands = [V(bar.x, bar.y, half), V(bar.x, bar.y, -half)];
         const foot = V(-Math.sin(th), Math.cos(th)).multiplyScalar(0.92).add(V(Math.cos(th), Math.sin(th)).multiplyScalar(0.35)).normalize();
-        return finish(plank(ankle, th, true), hands, (s) => V(-1, -0.45, 0.4 * s), foot);
+        return finish(plank(heel, th, true), hands, pole, foot);
       },
     };
-  })();
+  }
+
+  const row = lean({ work: { main: ["lats", "upperBack"], help: ["biceps", "delts"] } });
+  // Palms up, elbows high and still: only the elbows bend, the forehead comes to the bar.
+  const curl = lean({ overhead: 0.28, gap: 0.36, half: 0.2, hand: { curl: 0.95, thumbsOut: true }, pole: (s) => V(0.3, 1, 0.25 * s),
+    work: { main: ["biceps"], help: ["forearms", "abs"] }, phases: [{ to: 1, dur: 1 }, { to: 1, dur: 0.4 }, { to: 0, dur: 3 }, { to: 0, dur: 0.4 }] });
 
   /** Hanging from a bar 2.25 m up. half = hands from the middle; the body rises behind the bar so
    *  the face clears it and the chest finishes close to it. */
@@ -173,6 +185,35 @@ export function buildMotions(D) {
     };
   }
 
+  // Arms. Chin-up hold: pull to the top and stay there.
+  const chinHold = hang({ half: D.sh + 0.03, hand: { curl: 0.95, thumbsOut: true }, pole: (s) => V(1, -0.6, 0.35 * s),
+    work: { main: ["biceps"], help: ["lats", "forearms"] },
+    phases: [{ to: 1, dur: 1.1 }, { to: 1, dur: 3 }, { to: 0, dur: 1.5 }, { to: 0, dur: 0.6 }], stills: [0, 0.5, 1, 1] });
+  // Hands touching, palms toward you; slow up, three seconds down.
+  const closeChin = hang({ half: 0.05, hand: { curl: 0.95, thumbsOut: true }, pole: (s) => V(1, -0.5, 0.3 * s),
+    work: { main: ["biceps"], help: ["lats", "forearms"] }, phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.4 }, { to: 0, dur: 3 }, { to: 0, dur: 0.6 }] });
+  // Triceps extensions: a high push-up where only the elbows bend, pointing at the bench; the head goes past the
+  // hands. On a bench (high, easier) or a low bar (more bodyweight).
+  function extension(handY) {
+    const reach = ARM * 0.985, tilt = 0.6; // straight arms 34 degrees ahead of vertical at the top
+    const top = solve((th) => shoulderY(th) - reach * Math.cos(tilt) - handY, 0, 1.4);
+    const grip = V(shoulderOnToes(top).x + reach * Math.sin(tilt), handY);
+    const bottom = solve((th) => shoulderY(th) - (handY - 0.06), 0, top); // forehead under the bar
+    return {
+      hand: { curl: 0.9 }, bar: { x: grip.x, y: handY, half: 0.45 }, work: { main: ["triceps"], help: ["abs", "delts"] },
+      target: V(0.85, 0.5, 0), view: V(1.7, 0.9, 2.3), wide: true,
+      phases: [{ to: 1, dur: 2 }, { to: 1, dur: 0.3 }, { to: 0, dur: 1 }, { to: 0, dur: 0.6 }],
+      stills: [0, 0.5, 1, 0.4], still: { aspect: 1.4, zoom: 1.5 },
+      pose(p) {
+        const th = top + (bottom - top) * p;
+        const hands = [V(grip.x, handY, 0.2), V(grip.x, handY, -0.2)];
+        return finish(plank(ankle(th), th, false), hands, (s) => V(0.6, -1, 0.05 * s), footDir(th));
+      },
+    };
+  }
+  const benchExtension = extension(0.7);
+  const barExtension = extension(0.45);
+
   const dipWork = { main: ["chest", "triceps"], help: ["delts", "abs"] };
   const dip = support({ work: dipWork });
   // Jump to the top, then five seconds down; the stills start at the top.
@@ -215,6 +256,8 @@ export function buildMotions(D) {
   return {
     pushup, "australian-row": row, pullup, "chin-up": chinup, "negative-pullup": negative, "weighted-pullup": weighted,
     "incline-pushup": incline, "diamond-pushup": diamond,
+    "bodyweight-curl": curl, "chin-up-hold": chinHold, "close-chin-up": closeChin,
+    "bench-triceps-extension": benchExtension, "triceps-extension": barExtension,
     "bench-dip": benchDip, "support-hold": supportHold, "negative-dip": negativeDip, dip, "weighted-dip": weightedDip,
   };
 }
