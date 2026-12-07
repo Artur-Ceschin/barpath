@@ -31,6 +31,16 @@ describe("3D figure motions", () => {
     }
   });
 
+  it("never put a joint through the floor", () => {
+    const joints = ["s", "e", "w", "hip", "k", "a", "t"].flatMap((j) => [j + "L", j + "R"]);
+    for (const [id, m] of Object.entries(M)) {
+      for (let i = 0; i <= 10; i++) {
+        const b = m.pose(i / 10);
+        for (const j of joints) expect(b[j].y, `${id} ${j} at p=${i / 10}`).toBeGreaterThan(-0.005);
+      }
+    }
+  });
+
   it("keep the feet off the floor on the dip bars", () => {
     for (const [id, m] of Object.entries(M).filter(([, m]) => m.bars)) {
       for (let i = 0; i <= 10; i++) {

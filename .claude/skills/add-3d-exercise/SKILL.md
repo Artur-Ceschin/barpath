@@ -18,7 +18,11 @@ on what makes it different.
 | --- | --- | --- |
 | `press({...})` | push-ups on the toes | `handY` (0.04 floor, 0.45 bench), `handZ` (half grip width), `handBack`, `bench`, `pole` |
 | `hang({...})` | bar 2.25 m up | `half` (half grip width), `hand: { curl, thumbsOut }`, `pole` |
-| `row` | Australian row | one-off, copy its shape for another lean-back movement |
+| `lean({...})` | under a low bar, heels down (row, curl) | `gap`, `half`, `overhead`, `pole` |
+| `support({...})` | parallel dip bars (`bars`) | `range` (part of the dip to play) |
+| `extension(handY)` | triceps extension on the toes | hand height |
+| `supine(pose)` | on the back, hands free | the pose function |
+| `standing({...})` | on the feet (squats) | `ankles`, `kneePole`, `feet`, `hands`; see `squatMotion`, `split` |
 
 Any key you pass (`work`, `phases`, `stills`, `still`, `target`, `view`) overrides the factory default.
 
@@ -31,8 +35,8 @@ A new movement family (dip, squat, hollow body...) gets its own factory next to 
 
 Fields every motion needs:
 - `work: { main: [...], help: [...] }`, using the muscle regions in `figure3d.js` (`REGION`): chest, abs,
-  delts, biceps, triceps, forearms, lats, upperBack. Legs have **no regions yet**: add them to `REGION`
-  before the first legs exercise, and check the fill at 390px.
+  delts, biceps, triceps, forearms, lats, upperBack, quads, hamstrings, calves. Glutes have no region: the
+  shorts always draw over them.
 - `phases`: `{ to, dur }` loop matching the guide's tempo (seconds).
 - `stills`: one `p` per guide step, in step order; `still: { aspect, zoom }` for their frames.
 - `pole(s)` per side (`s` = 1 left, -1 right): where the elbows point.
@@ -53,8 +57,9 @@ brand voice: short, direct, no emoji.
 
 - Add the id to the guide loop in `tests/app.test.ts`. If the "no guide" check uses this exercise,
   move it to one still without a figure.
-- `tests/figure3d.test.mjs` already checks every motion: arm lengths stay fixed and hands stay on
-  their bar or floor. Add a check there only for something new (a leg length, a foot on a box).
+- `tests/figure3d.test.mjs` already checks every motion: arm lengths stay fixed, hands stay on their bar,
+  bars or floor (skipped for `free: true` motions, hands in the air), and no joint goes through the floor.
+  Add a check there only for something new (a foot on a box).
 
 ## 4. Docs and check
 

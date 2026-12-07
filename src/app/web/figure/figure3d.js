@@ -133,8 +133,18 @@ const REGION = Array.from({ length: pos.count }, (_, i) => {
   if (x < 0.12 && y > 1.0 && y <= 1.29 && z > 0.03) return "abs";
   if (x < 0.17 && y > 1.32 && y < 1.53 && z < -0.07) return "upperBack";
   if (x > 0.07 && x < 0.2 && y > 1.08 && y <= 1.4 && z < -0.02) return "lats";
-  return null;
+  return legRegion(x, y, z);
 });
+
+/** Legs: front of the thigh = quads, back = hamstrings, back of the lower leg = calves (split by the leg's own axis
+ *  between hip, knee and ankle). Glutes sit under the shorts, which always draw on top, so they get no region. */
+function legRegion(x, y, z) {
+  const hip = REST.thigh_l.p, knee = REST.calf_l.p, ankle = REST.foot_l.p;
+  if (x > 0.3 || y > hip.y - 0.02) return null;
+  if (y > knee.y + 0.03) return z > hip.z + (knee.z - hip.z) * ((hip.y - y) / (hip.y - knee.y)) ? "quads" : "hamstrings";
+  if (y > ankle.y + 0.06 && y < knee.y - 0.04 && z < knee.z + (ankle.z - knee.z) * ((knee.y - y) / (knee.y - ankle.y))) return "calves";
+  return null;
+}
 const tint = new BufferAttribute(new Float32Array(pos.count * 2), 2);
 geo.setAttribute("tint", tint);
 geo.setAttribute("face", new BufferAttribute(Float32Array.from(REGION, (r) => (r === "head" ? 1 : 0)), 1));
