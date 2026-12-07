@@ -132,6 +132,81 @@ const GUIDES: Record<string, Guide> = {
       "Hips piking up. Squeeze glutes, one straight line.",
     ],
   },
+  "bodyweight-curl": {
+    muscles: ["Biceps", "Forearms, core"],
+    tempo: "Curl up · 3s down",
+    steps: [
+      { title: "Lean back", text: "Under a low bar, palms up, heels down. Body straight, arms long." },
+      { title: "Curl", text: "Bend only at the elbows. They stay high and still." },
+      { title: "Forehead to bar", text: "Bring your forehead to the bar. Squeeze for a beat." },
+      { title: "Lower slow", text: "Three seconds back to straight arms." },
+    ],
+    mistakes: [
+      "Rowing instead of curling. Elbows stay high, only the forearms move.",
+      "Hips sagging. Squeeze glutes, one straight line.",
+      "Dropping fast. Three seconds down builds the biceps.",
+    ],
+  },
+  "chin-up-hold": {
+    muscles: ["Biceps", "Lats, grip"],
+    tempo: "Chin over · elbows tight",
+    steps: [
+      { title: "Grip", text: "Palms toward you, hands shoulder-width. Start from a hang or jump up." },
+      { title: "Pull", text: "Drive your elbows down to your ribs." },
+      { title: "Chin over", text: "Chin above the bar, elbows tight to your sides." },
+      { title: "Hold", text: "Stay there and breathe. Lower slowly when the time is up." },
+    ],
+    mistakes: [
+      "Chin sinking under the bar. If it drops, the hold is over.",
+      "Elbows drifting out. Keep them tight to your ribs.",
+      "Holding your breath. Breathe slow through the whole hold.",
+    ],
+  },
+  "close-chin-up": {
+    muscles: ["Biceps", "Lats, grip"],
+    tempo: "Slow up · 3s down",
+    steps: [
+      { title: "Dead hang", text: "Hands touching, palms toward you. Arms long, shoulders down." },
+      { title: "Pull slow", text: "Elbows drive down and forward. No kick." },
+      { title: "Chest up", text: "Chin over the bar, chest close to your hands." },
+      { title: "Lower slow", text: "Three seconds down to a full hang." },
+    ],
+    mistakes: [
+      "Half reps. Every rep starts from straight arms.",
+      "Hands drifting apart. Keep them touching.",
+      "Swinging. If your legs kick, the set is over.",
+    ],
+  },
+  "bench-triceps-extension": {
+    muscles: ["Triceps", "Core, shoulders"],
+    tempo: "Head down · press out",
+    steps: [
+      { title: "Set up", text: "Hands on the bench edge, arms straight and ahead of you. Body in one line." },
+      { title: "Bend", text: "Only the elbows bend. They point down at the bench." },
+      { title: "Head past", text: "Lower until your head passes your hands." },
+      { title: "Press out", text: "Straighten your arms back to the start. Hips stay in line." },
+    ],
+    mistakes: [
+      "Bending at the hips. Keep one straight line from head to heels.",
+      "Elbows flaring. Point them at the bench.",
+      "Short reps. Head past the hands, then lock out.",
+    ],
+  },
+  "triceps-extension": {
+    muscles: ["Triceps", "Core, shoulders"],
+    tempo: "Elbows still · 2s down",
+    steps: [
+      { title: "Set up", text: "Hands on a low bar, arms straight and ahead. Body in one line." },
+      { title: "Lower", text: "Only the elbows bend. Two seconds down." },
+      { title: "Under the bar", text: "Forehead goes under the bar. Elbows point down." },
+      { title: "Lock out", text: "Press back to straight arms." },
+    ],
+    mistakes: [
+      "Turning it into a push-up. Upper arms stay still, only the elbows bend.",
+      "Hips piking. Squeeze glutes, one straight line.",
+      "Dropping fast. Two seconds down, every rep.",
+    ],
+  },
   "bench-dip": {
     muscles: ["Triceps", "Chest, shoulders"],
     tempo: "2s down · press up",
