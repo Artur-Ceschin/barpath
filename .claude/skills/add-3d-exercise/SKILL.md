@@ -1,6 +1,6 @@
 ---
 name: add-3d-exercise
-description: Give a BarPath library exercise the 3D mannequin and a how-to guide (motion in src/app/web/figure/motions.js, guide in src/app/guides.ts, tests, docs). Use for any ticket that adds or changes a 3D exercise figure.
+description: Give a BarPath library exercise the 3D mannequin and a how-to guide (motion in src/app/web/figure/motions-*.js, guide in src/app/guides/, tests, docs). Use for any ticket that adds or changes a 3D exercise figure.
 ---
 
 # Add a 3D exercise
@@ -9,7 +9,11 @@ An exercise shows the 3D figure in the session's Set phase and gets a detail pag
 **both** a motion and a guide; `tests/figure3d.test.mjs` fails if one exists without the other.
 Background: `src/app/web/figure/README.md`. Ids come from `src/app/library.ts`.
 
-## 1. Motion (`motions.js`, inside `buildMotions(D)`)
+## 1. Motion (`src/app/web/figure/`)
+
+Shared helpers (`V`, `ik`, `solve`, `plank`, `finish`, body lengths) live in `rig.js`. Put the motion in its
+chain's file: `motions-upper.js` (push, pull, arms, dips), `motions-core.js` (core and skills) or
+`motions-legs.js`, and add its id to that file's return map. Ring versions are in `motions.js` (`onRings`).
 
 Reuse a factory before writing a new one. Each variant should be a few lines with a one-line comment
 on what makes it different.
@@ -48,7 +52,7 @@ Lessons already paid for:
 - Underhand grip: `hand.thumbsOut: true` turns the forearms (chin-up).
 - Load (vest, plate) is not drawn; say so in the comment and the ticket's build log.
 
-## 2. Guide (`src/app/guides.ts`)
+## 2. Guide (`src/app/guides/<group>.ts`, same grouping as the motions)
 
 `muscles` [main, helpers] matching `work`; `tempo` like "2s down · 1s up"; exactly one step per still
 (title 1–3 words, text one or two short sentences); 3 `mistakes` written as "Problem. Fix.". en-US,
