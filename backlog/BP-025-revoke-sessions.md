@@ -5,7 +5,7 @@ depends_on: []
 design: []
 ---
 
-# BP-023: Revoke sessions
+# BP-025: Revoke sessions
 
 ## Why
 Session tokens are stateless 30-day JWTs, so a password reset (BP-009) couldn't log out a stolen session: the token
