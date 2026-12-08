@@ -8,7 +8,7 @@ User-facing changes per release. How releases work: `README.md` → Releases.
   biceps and triceps (BP-018), core (BP-019), legs, with the trained leg muscles highlighted (BP-020), muscle-up,
   pike push-up and wall handstand (BP-021), and every ring version, with rings on straps (BP-022).
 - Sessions can now be ended on every device at once, ready for password reset; nobody is logged out by this
-  update (BP-023).
+  update (BP-025).
 
 ## 0.4.0 — 2026-12-07
 
