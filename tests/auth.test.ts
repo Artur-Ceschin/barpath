@@ -1,4 +1,4 @@
-// Session revocation (BP-023): tokens are stateless JWTs, so revoking them relies on the user's tokenVersion.
+// Session revocation (BP-025): tokens are stateless JWTs, so revoking them relies on the user's tokenVersion.
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { revokeSessions } from "../src/core/auth.js";
@@ -23,7 +23,7 @@ describe("sessions", () => {
 
   it("keeps tokens issued before versions existed working until the first revoke", async () => {
     const { user } = await signup("old@test.local");
-    // The pre-BP-023 token shape: sub and exp, no `v`. Users already logged in must not be kicked out by the deploy.
+    // The pre-BP-025 token shape: sub and exp, no `v`. Users already logged in must not be kicked out by the deploy.
     const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
     const head = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 60 })}`;
     const sig = createHmac("sha256", await requireSecret("JWT_SECRET")).update(head).digest("base64url");

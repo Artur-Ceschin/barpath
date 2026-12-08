@@ -13,7 +13,7 @@ There is no way to recover an account. A paying user who forgets their password 
 ## Scope
 - `POST /api/auth/forgot` `{ email }`: always 200 (no account enumeration); emails a one-time link
   valid 30 minutes, stored hashed with a DynamoDB TTL.
-- `POST /api/auth/reset` `{ token, password }`: sets the password, burns the token, calls `revokeSessions()` (BP-023)
+- `POST /api/auth/reset` `{ token, password }`: sets the password, burns the token, calls `revokeSessions()` (BP-025)
   so every other device is logged out, then signs the user in.
 - Screens, in the auth dialog: "Forgot password?" link on Log in → Forgot password (email form) → Check your
   inbox ("Send it again") → New password (from the link) → Link expired (used or older than 30 minutes).
