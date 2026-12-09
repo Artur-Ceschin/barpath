@@ -1,8 +1,8 @@
 ---
-status: draft
-priority: 3
+status: ready
+priority: 2
 depends_on: [BP-002]
-design: []
+design: [designs/app-progress-pro-mobile.png]
 ---
 
 # BP-012: History past 200 workouts
@@ -28,6 +28,8 @@ older workouts exist (found by the review of PR #18, BP-002).
 - Workout detail view, search or filters.
 
 ## Notes
+- Owner marked ready on 2026-12-09. The button reuses the Progress list style from the frame above
+  (an outline button under the last workout); no new screen.
 - Source: review summary on PR #18.
 
 ## Build log
