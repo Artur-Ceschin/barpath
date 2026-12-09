@@ -76,8 +76,17 @@ outside AWS (`src/core/secrets.ts`).
 6. The handler runs. An `HttpError` becomes `{ error, message }` with its status; anything else is
    logged and becomes a 500 with a generic en-US message.
 
-Every response carries a Content-Security-Policy (`self` plus Bunny Fonts; Pluggy hosts are allowed
-by the template but unused), `nosniff` and a strict referrer policy.
+Every response carries a Content-Security-Policy and hardening headers (`cspFor()` and `securityHeaders()`
+in `handler.ts`, tested in `tests/security.test.ts`):
+
+- Scripts: `self` plus the page's one inline `<script>`, allowed by its SHA-256 hash (computed once per
+  container from the rendered page), never `'unsafe-inline'`. Editing that script needs no CSP change.
+- Fonts and styles: only Bunny Fonts as an external host. Images: `self`, `data:`, `blob:`.
+- `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `object-src 'none'`, `base-uri 'none'`,
+  `form-action 'self'`, HSTS (2 years), `nosniff`, strict referrer policy, `Cross-Origin-Opener-Policy`,
+  and a `Permissions-Policy` that turns off camera, microphone, location, payment and USB.
+
+The admin token is compared in constant time, and a malformed `%`-escape in a path parameter is a 400.
 
 ## Code
 

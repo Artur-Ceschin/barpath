@@ -412,3 +412,37 @@ describe("release version", () => {
     expect(home.raw).not.toContain("{{VERSION}}");
   });
 });
+
+// UI audit against the Paper frames: regressions found by screenshotting every screen at 390 and 1440px.
+describe("ui polish", () => {
+  it("goal buttons say Pick until a goal is active, so nothing claims to switch from nothing", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`const verb = adds ? "Add" : active.length ? "Switch" : "Pick";`);
+  });
+
+  it("Account keeps its first card off the header rule on mobile and a long email on one line", async () => {
+    const theme = (await call("GET", "/_theme.css")).raw;
+    expect(theme).toMatch(/@media \(max-width: 760px\)[\s\S]*?\.account \{ margin-top: 24px; \}/);
+    expect(theme).toMatch(/#a-email \{[^}]*text-overflow: ellipsis/);
+  });
+
+  it("sign-up steps focus the title, not the Skip link, so no stray focus ring shows on open", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain("h1.focus();");
+    expect(home).not.toContain(`root.querySelector(".ob-link")?.focus()`);
+  });
+
+  it("This week follows its frames: minutes on the next card, chevron rows, closing rest days merged", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`el("span", "wday-min num", \`~\${s.minutes} min\`)`);
+    expect(home).toContain(`head.append(svgUse("i-chevron"));`);
+    expect(home).not.toContain(`"Show exercises"`);
+    expect(home).toContain(`Rest · \${from === 5 ? "Sun too" : "through Sun"}. New plan Monday.`);
+  });
+
+  it("Delete my account is outlined, so Go Pro stays the one filled action on Account", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`class="btn btn-outline" id="a-delete"`);
+    expect(home).not.toContain("btn-danger");
+  });
+});

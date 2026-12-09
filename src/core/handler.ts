@@ -7,6 +7,7 @@ import themeCss from "../app/web/theme.css";
 import { authenticate, registerAuthRoutes } from "./auth.js";
 import { registerBillingRoutes } from "./billing.js";
 import { registerEventRoutes } from "./events.js";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { asset, html, HttpError, json, Router, type Req, type Res } from "./http.js";
 import { formatMoney, locale, t } from "./i18n.js";
 import { secret } from "./secrets.js";
@@ -15,23 +16,36 @@ import baseCss from "./web/base.css";
 import sdkJs from "./web/sdk.txt";
 
 /**
- * Content-Security-Policy for every response. Fonts come only from Bunny Fonts; Pluggy Connect
- * is the only third-party script/frame (loaded by the SDK for Open Finance apps).
+ * Content-Security-Policy for every response. Scripts: our own files plus the page's one inline
+ * <script>, allowed by its hash (not 'unsafe-inline'), so an injected script can't run. Fonts come only
+ * from Bunny Fonts. No framing (clickjacking), no plugins, no <base> rewrites.
+ * (The Pluggy hosts the template allowed are gone: this app doesn't use bank connections.)
  */
-export const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.pluggy.ai",
-  "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
-  "font-src https://fonts.bunny.net",
-  "img-src 'self' data:",
-  "connect-src 'self' https://*.pluggy.ai",
-  "frame-src https://*.pluggy.ai",
-].join("; ");
+export function cspFor(pageHtml: string) {
+  const hashes = [...pageHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    (m) => `'sha256-${createHash("sha256").update(m[1]!).digest("base64")}'`,
+  );
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${hashes.join(" ")}`.trim(),
+    "style-src 'self' 'unsafe-inline' https://fonts.bunny.net",
+    "font-src https://fonts.bunny.net",
+    "img-src 'self' data: blob:", // data:/blob: for the 3D figure stills and the share card
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
 
-export const SECURITY_HEADERS: Record<string, string> = {
-  "content-security-policy": CSP,
+const BASE_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
+  "strict-transport-security": "max-age=63072000; includeSubDomains",
+  "x-frame-options": "DENY",
+  "cross-origin-opener-policy": "same-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 };
 
 export const router = new Router();
@@ -69,6 +83,26 @@ function crossSite(req: Req) {
   }
 }
 
+// The page only changes with env vars, so render it and its CSP once per Lambda container.
+let rendered: { html: string; headers: Record<string, string> } | undefined;
+function renderedPage() {
+  if (!rendered) {
+    const body = page();
+    rendered = { html: body, headers: { "content-security-policy": cspFor(body), ...BASE_HEADERS } };
+  }
+  return rendered;
+}
+
+/** Headers added to every response. */
+export const securityHeaders = () => renderedPage().headers;
+
+/** Constant-time string compare, so the admin token can't be guessed byte by byte from response times. */
+function sameSecret(got: string | undefined, want: string) {
+  const a = Buffer.from(got ?? "");
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export async function handle(req: Req): Promise<Res> {
   try {
     if (crossSite(req)) throw new HttpError(403, "Cross-site request refused", "forbidden");
@@ -79,7 +113,7 @@ export async function handle(req: Req): Promise<Res> {
     const m = router.match(req.method, req.path);
     if (!m) {
       if (req.path.startsWith("/api/")) throw new HttpError(404, "Not found", "not_found");
-      if (req.method === "GET") return html(page()); // SPA fallback
+      if (req.method === "GET") return html(renderedPage().html); // SPA fallback
       throw new HttpError(405, "Method not allowed", "method_not_allowed");
     }
     req.params = m.params;
@@ -95,7 +129,7 @@ export async function handle(req: Req): Promise<Res> {
         break;
       case "admin": {
         const token = await secret("ADMIN_TOKEN");
-        if (!token || req.headers["x-admin-token"] !== token) throw new HttpError(403, "Forbidden", "forbidden");
+        if (!token || !sameSecret(req.headers["x-admin-token"], token)) throw new HttpError(403, "Forbidden", "forbidden");
         break;
       }
     }
@@ -134,7 +168,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   const res = await handle(toReq(event));
   return {
     statusCode: res.status,
-    headers: { ...SECURITY_HEADERS, ...res.headers },
+    headers: { ...securityHeaders(), ...res.headers },
     body: res.body,
   };
 }
