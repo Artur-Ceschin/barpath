@@ -77,6 +77,15 @@ functions:
       - httpApi: "*"
 
 resources:
+  # BP-032: caps the whole API so a flood can't scale Lambda, DynamoDB and Bedrock (and the bill) without
+  # limit. Requests over it get 429 from API Gateway before reaching the Lambda. Per-client limits are in
+  # src/core/ratelimit.ts.
+  extensions:
+    HttpApiStage:
+      Properties:
+        DefaultRouteSettings:
+          ThrottlingRateLimit: 50
+          ThrottlingBurstLimit: 100
   Resources:
     Table:
       Type: AWS::DynamoDB::Table

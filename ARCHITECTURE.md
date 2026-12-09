@@ -37,7 +37,7 @@ JSON API. There are no servers, containers, queues or CDN.
 
 | Resource | Settings | Notes |
 | --- | --- | --- |
-| HTTP API | route `*` → Lambda, stage `$default` | Created by `httpApi: "*"`. |
+| HTTP API | route `*` → Lambda, stage `$default` | Created by `httpApi: "*"`. Throttled to 50 req/s, burst 100 (429 above that). |
 | Lambda `api` | Node 22, arm64, 512 MB, 29 s timeout, `dist/handler.handler` | One bundle (`dist/handler.mjs`), AWS SDK v3 from the runtime. |
 | DynamoDB `Table` | on-demand, `pk`/`sk` strings, TTL attribute `ttl`, point-in-time recovery | `DeletionPolicy: Retain`: deleting the stack keeps the data. |
 | IAM role | DynamoDB item ops on the table, `ssm:GetParametersByPath` on `/mvp/calisthenics-coach/<stage>`, KMS decrypt via SSM, `bedrock:InvokeModel*` | Least privilege per service. |
@@ -123,6 +123,8 @@ One DynamoDB table, keys by prefix:
 | `USER#<id>` | `PROFILE` (email, password hash, plan), `BASELINE`, `WEEK#…`, `WORKOUT#…`, `GOALS`, `ROUTINE#…`, `SESSION#…`, `FIRST#<event>` | Everything personal. Deleting the account deletes every item under it. |
 | `EMAIL#<email>` | `EMAIL` | Email → user id, written with `ifNotExists` so emails stay unique. |
 | `THROTTLE#<email>` | `<hour>` | Failed logins in that hour (max 10). Expires after 2 h through `ttl`. |
+| `IP#<sha256 of IP>` | `RATE#<name>#<hour>` | Per-IP hits: sign-ups (max 10/h), `POST /api/events` (max 600/h). Only a hash of the IP; expires after 2 hours. |
+| `USER#<id>` | `RATE#plan#<day>` | Pro plan rebuilds that day (max 10). Expires after 2 days; removed with the account. |
 | `STRIPE_CUS#<customer>` | `C` | Stripe customer → user id. Removed with the account. |
 | `STRIPE_EVT#<event>` | `E` | Webhook events already handled, written after handling so failures are retried. 30-day `ttl`. |
 | `METRIC#<day>` | `<event>` | Daily event counters. |
