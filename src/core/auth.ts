@@ -2,6 +2,7 @@
 // CORE FILE — generated apps must not edit anything under src/core.
 import { createHmac, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { deleteCustomer } from "./billing.js";
 import { ConflictError, db, id, now } from "./db.js";
 import { SMOKE_PREFIX, track } from "./events.js";
 import { HttpError, json, requireFields, type Req, type Router, type User } from "./http.js";
@@ -11,6 +12,8 @@ import { requireSecret } from "./secrets.js";
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const TOKEN_TTL_S = 60 * 60 * 24 * 30;
 const MAX_FAILED_PER_HOUR = 10;
+// scrypt cost grows with the input; a cap keeps a huge password from tying up the Lambda.
+const MAX_PASSWORD = 200;
 
 // tokenVersion: bumped by revokeSessions(); tokens carry the version they were signed with (missing = 0).
 type UserItem = User & {
@@ -114,6 +117,7 @@ export function registerAuthRoutes(r: Router) {
     const body = requireFields(req.body, { email: "string", password: "string" });
     const email = normalizeEmail(body.email);
     if (body.password.length < 8) throw new HttpError(400, t("weak_password"), "weak_password");
+    if (body.password.length > MAX_PASSWORD) throw new HttpError(400, t("password_too_long"), "password_too_long");
     // Factory smoke tests sign up as *@smoke.invalid; those users are excluded from metrics.
     const userId = email.endsWith("@smoke.invalid") ? `${SMOKE_PREFIX}${id()}` : id();
     try {
@@ -142,10 +146,13 @@ export function registerAuthRoutes(r: Router) {
     const throttle = await db().get(`THROTTLE#${email}`, hour);
     if (((throttle?.failed as number) ?? 0) >= MAX_FAILED_PER_HOUR)
       throw new HttpError(429, t("rate_limited"), "rate_limited");
+    if (body.password.length > MAX_PASSWORD) throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
     const ref = await db().get(emailKey(email).pk, "EMAIL");
     const user = ref ? await db().get<UserItem>(`USER#${ref.userId}`, "PROFILE") : undefined;
     if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
       await db().increment(`THROTTLE#${email}`, hour, { failed: 1 });
+      // The counter holds the email outside USER#, so it must expire on its own (2 h covers its hour).
+      await db().patch(`THROTTLE#${email}`, hour, { ttl: Math.floor(Date.now() / 1000) + 2 * 3600 });
       throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
     }
     await track("login", user.id);
@@ -160,6 +167,9 @@ export function registerAuthRoutes(r: Router) {
     "/api/auth/me",
     async (req) => {
       const user = req.user!;
+      const profile = await db().get<UserItem>(userKey(user.id).pk, userKey(user.id).sk);
+      // Cancel billing first: if Stripe fails, nothing is deleted and the user can retry.
+      if (profile?.stripeCustomerId) await deleteCustomer(profile.stripeCustomerId);
       const items = await db().query(`USER#${user.id}`);
       for (const it of items) await db().delete(it.pk, it.sk);
       await db().delete(emailKey(user.email).pk, "EMAIL");

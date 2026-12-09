@@ -16,17 +16,28 @@ function form(obj: Record<string, string | number>) {
   return new URLSearchParams(Object.entries(obj).map(([k, v]) => [k, String(v)])).toString();
 }
 
-async function stripe(path: string, body: Record<string, string | number>) {
+async function stripe(path: string, body: Record<string, string | number>, method = "POST") {
   const key = await secret("STRIPE_SECRET_KEY");
   if (!key) throw new HttpError(503, t("billing_disabled"), "billing_disabled");
   const r = await fetch(`${STRIPE}${path}`, {
-    method: "POST",
+    method,
     headers: { authorization: `Bearer ${key}`, "content-type": "application/x-www-form-urlencoded" },
-    body: form(body),
+    body: method === "DELETE" ? undefined : form(body),
   });
   const data = (await r.json()) as any;
   if (!r.ok) throw new HttpError(502, data?.error?.message ?? "Stripe error", "stripe_error");
   return data;
+}
+
+/** Deleting the Stripe customer cancels its subscriptions at once, so a deleted account is never charged again.
+ *  Already gone in Stripe counts as done. */
+export async function deleteCustomer(customerId: string) {
+  try {
+    await stripe(`/customers/${encodeURIComponent(customerId)}`, {}, "DELETE");
+  } catch (e) {
+    if (!(e instanceof HttpError && /no such customer/i.test(e.message))) throw e;
+  }
+  await db().delete(`STRIPE_CUS#${customerId}`, "C");
 }
 
 /** Verifies a Stripe-Signature header (t=...,v1=...) with 5-minute tolerance. */
@@ -85,10 +96,10 @@ export function registerBillingRoutes(r: Router) {
       throw new HttpError(400, "Invalid signature", "bad_signature");
     const event = JSON.parse(req.rawBody);
     const obj = event.data?.object ?? {};
-    // Idempotency: Stripe retries deliveries.
+    // Idempotency: Stripe retries deliveries. The event is marked seen only after it was handled, so a failure
+    // (500) lets Stripe's retry run it again instead of skipping it as a duplicate.
     const seen = await db().get(`STRIPE_EVT#${event.id}`, "E");
     if (seen) return json({ received: true, duplicate: true });
-    await db().put({ pk: `STRIPE_EVT#${event.id}`, sk: "E", ttl: Math.floor(Date.now() / 1000) + 30 * 86400 });
 
     if (event.type === "checkout.session.completed") {
       const userId = obj.metadata?.userId ?? obj.client_reference_id;
@@ -105,6 +116,7 @@ export function registerBillingRoutes(r: Router) {
         await track("subscription_canceled", userId);
       }
     }
+    await db().put({ pk: `STRIPE_EVT#${event.id}`, sk: "E", ttl: Math.floor(Date.now() / 1000) + 30 * 86400 });
     return json({ received: true });
   });
 }
