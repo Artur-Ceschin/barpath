@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { deleteCustomer } from "./billing.js";
 import { ConflictError, db, id, now } from "./db.js";
 import { SMOKE_PREFIX, track } from "./events.js";
-import { HttpError, json, requireFields, type Req, type Router, type User } from "./http.js";
+import { HttpError, json, requireFields, type Req, type Res, type Router, type User } from "./http.js";
 import { t } from "./i18n.js";
 import { requireSecret } from "./secrets.js";
 
@@ -86,9 +86,33 @@ function publicUser(u: UserItem): User {
   return { id: u.id, email: u.email, plan: u.plan, createdAt: u.createdAt };
 }
 
+/**
+ * The browser keeps its session in an httpOnly cookie, so page scripts (and any injected script) can't read it.
+ * `__Host-` pins it to this host over HTTPS with Path=/. SameSite=Strict keeps other sites from sending it.
+ */
+export const SESSION_COOKIE = "__Host-bp_session";
+const sessionCookie = (token: string) =>
+  `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${TOKEN_TTL_S}`;
+const clearedCookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+
+/** A JSON response that also sets (or, with no token, clears) the session cookie. */
+function withSession(res: Res, token: string | undefined): Res {
+  return { ...res, headers: { ...res.headers, "set-cookie": token ? sessionCookie(token) : clearedCookie } };
+}
+
+function cookieToken(req: Req) {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [name, ...value] = part.trim().split("=");
+    if (name === SESSION_COOKIE) return value.join("=") || undefined;
+  }
+  return undefined;
+}
+
+// Bearer stays for API clients (the deploy's smoke checks, tests) and for the one-time move of old
+// localStorage tokens into the cookie (POST /api/auth/session).
 export async function authenticate(req: Req): Promise<User | undefined> {
   const h = req.headers["authorization"] ?? "";
-  const token = h.startsWith("Bearer ") ? h.slice(7) : undefined;
+  const token = h.startsWith("Bearer ") ? h.slice(7) : cookieToken(req);
   if (!token) return undefined;
   const claims = await verifyToken(token);
   if (!claims) return undefined;
@@ -136,7 +160,8 @@ export function registerAuthRoutes(r: Router) {
     };
     await db().put(user);
     await track("signup", userId);
-    return json({ token: await signToken(userId), user: publicUser(user) }, 201);
+    const token = await signToken(userId);
+    return withSession(json({ token, user: publicUser(user) }, 201), token);
   });
 
   r.post("/api/auth/login", async (req) => {
@@ -156,10 +181,25 @@ export function registerAuthRoutes(r: Router) {
       throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
     }
     await track("login", user.id);
-    return json({ token: await signToken(user.id, user.tokenVersion), user: publicUser(user) });
+    const token = await signToken(user.id, user.tokenVersion);
+    return withSession(json({ token, user: publicUser(user) }), token);
   });
 
   r.get("/api/auth/me", async (req) => json({ user: req.user }), "user");
+
+  r.post("/api/auth/logout", async () => withSession(json({ ok: true }), undefined));
+
+  // Moves a pre-cookie localStorage token (sent as Bearer) into the cookie, keeping its token version, so the
+  // switch logs no one out. The token never goes back in the body: scripts can't read the session again.
+  r.post(
+    "/api/auth/session",
+    async (req) => {
+      const k = userKey(req.user!.id);
+      const item = await db().get<UserItem>(k.pk, k.sk);
+      return withSession(json({ user: req.user }), await signToken(req.user!.id, item?.tokenVersion));
+    },
+    "user",
+  );
 
   // LGPD: users can delete their account and every item stored under USER#<id>.
   // Apps must keep all personal data under pk=USER#<id> so this stays complete.
@@ -173,7 +213,7 @@ export function registerAuthRoutes(r: Router) {
       const items = await db().query(`USER#${user.id}`);
       for (const it of items) await db().delete(it.pk, it.sk);
       await db().delete(emailKey(user.email).pk, "EMAIL");
-      return json({ deleted: true });
+      return withSession(json({ deleted: true }), undefined);
     },
     "user",
   );

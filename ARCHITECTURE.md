@@ -62,10 +62,14 @@ outside AWS (`src/core/secrets.ts`).
 ## Request lifecycle (`src/core/handler.ts`)
 
 1. API Gateway passes the event; `toReq()` turns it into `{ method, path, query, headers, body }`.
+   CSRF guard first: a non-GET request whose `Origin` isn't this host, or whose `Sec-Fetch-Site` is
+   `cross-site`/`same-site`, gets 403. Callers without those headers (Stripe, smoke checks) pass.
 2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, is an app route.)
 3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page
    (SPA fallback, with `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}`, `{{VERSION}}` filled in).
-4. The `Authorization: Bearer <jwt>` header, if any, becomes `req.user`. The token (30 days, no refresh token) carries
+4. The session becomes `req.user`. Browsers send it as the `__Host-bp_session` cookie (httpOnly, Secure,
+   SameSite=Strict, set by signup/login, cleared by `POST /api/auth/logout` and account deletion); API clients
+   (smoke checks, tests) send `Authorization: Bearer <jwt>`, which wins if both are present. The token (30 days, no refresh token) carries
    the user's `tokenVersion`; `revokeSessions(userId)` bumps it, so every earlier token stops working.
 5. Auth level of the route: `public`; `user` (401 without a user); `pro` (401, then 402
    `payment_required` on Free); `admin` (403 without the admin token).
@@ -105,8 +109,9 @@ deployed package is only `dist/**`.
 ### Front end
 
 One HTML page, no framework or client build step. `index.html` loads Bunny Fonts, `/_base.css`,
-`/_theme.css` and `/_sdk.js`, then switches views by hash. The session token lives in `localStorage`
-and goes out as a Bearer header via `App.api`. The exercise figure is three.js with a glTF body model,
+`/_theme.css` and `/_sdk.js`, then switches views by hash. The session lives in an httpOnly cookie that
+page scripts can't read; `localStorage` only keeps a `mvp_signed_in` hint. An old `mvp_token` from before
+the cookie (BP-031) is moved into it once by `POST /api/auth/session` and deleted. The exercise figure is three.js with a glTF body model,
 served as `/_figure.js` only on the pages that show it.
 
 ## Data
