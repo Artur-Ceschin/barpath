@@ -20,6 +20,7 @@
     <symbol id="i-account" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2" /><path d="M4 17c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5" /></symbol>
     <symbol id="i-trend" viewBox="0 0 20 20"><path d="M3 14l5-5 3 3 6-6M12 6h5v5" /></symbol>
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
+    <symbol id="i-chevron" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
     <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 6h18M6 6v13M18 6v13" /></symbol>
@@ -378,7 +379,7 @@
         <div class="side-card">
           <span class="kicker kicker-sm">Your data</span>
           <p>We store your email, your baseline and your workouts. Nothing is sold or shared. Deleting your account removes all of it, permanently.</p>
-          <div class="cluster"><button type="button" class="btn btn-outline" id="a-logout">Log out</button><button type="button" class="btn btn-danger" id="a-delete">Delete my account</button></div>
+          <div class="cluster"><button type="button" class="btn btn-outline" id="a-logout">Log out</button><button type="button" class="btn btn-outline" id="a-delete">Delete my account</button></div>
         </div>
         <p class="meta">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
         <p class="meta" id="a-version">Version {{VERSION}}</p>
@@ -675,7 +676,7 @@
       $("s-chains").replaceChildren(...today.chains.map((c) => {
         const row = el("div", "chain-row");
         const top = el("div");
-        top.append(el("b", "", c.label), el("span", "muted", `${c.exercise} · ${c.step}/${c.of}`));
+        top.append(el("b", "", c.label), el("span", "muted", `${c.exercise}\u00a0·\u00a0${c.step}/${c.of}`)); // nbsp: the step never wraps alone
         const bars = el("div", "bars");
         for (let s = 1; s <= c.of; s++) bars.append(el("i", s < c.step ? "on" : s === c.step ? "here" : ""));
         row.append(top, bars);
@@ -894,24 +895,33 @@
       $("w-kicker").textContent = `Week ${week.number} · ${fmtDate(week.start, 0)} to ${fmtDate(week.start, 6)}`;
       $("w-done").textContent = `${today.stats.thisWeek}/${week.days}`;
       const byWeekday = new Map(schedule.map((d, i) => [d.weekday, { ...d, i }]));
-      $("w-days").replaceChildren(...DAYS.map((name, wd) => weekRow(name, wd, byWeekday.get(wd))));
+      // Rest days that close the week share one row ("Rest · Sun too."), from today if today is one of them.
+      const last = Math.max(-1, ...byWeekday.keys());
+      const from = today.weekday > last + 1 ? today.weekday : last + 1;
+      const rows = DAYS.flatMap((name, wd) => {
+        if (wd > from && from < 6) return [];
+        const note = wd === from && from < 6 ? `Rest · ${from === 5 ? "Sun too" : "through Sun"}. New plan Monday.` : "";
+        return [weekRow(name, wd, byWeekday.get(wd), note)];
+      });
+      $("w-days").replaceChildren(...rows);
     }
 
-    function weekRow(name, wd, s) {
+    function weekRow(name, wd, s, restNote) {
       const next = s && !s.done && s.i === today.dayIndex;
       const state = !s ? "off" : s.done ? "done" : next ? "next" : "planned";
-      const li = el("li", `wday ${state}`);
+      const li = el("li", `wday ${state}${wd === today.weekday ? " today" : ""}`);
       const head = el("div", "wday-head");
       const mark = el("span", "wday-mark");
       if (s?.done) mark.append(svgUse("i-check"));
       const info = el("div", "wday-info");
       if (next) info.append(el("span", "wday-kicker", "Next session"));
-      if (!s) info.append(el("span", "meta", "Rest day"));
-      else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`), el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
+      if (!s) info.append(el("span", "meta", restNote || "Rest day"));
+      else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`));
+      if (s && !next) info.append(el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
       head.append(el("span", "wday-name", name.slice(0, 3)), mark, info);
       if (wd === today.weekday) head.append(el("span", "pill", "Today"));
-      li.append(head);
-      if (!s || s.done) return li;
+      if (next) head.append(el("span", "wday-min num", `~${s.minutes} min`));
+      if (!s || s.done) { li.append(head); return li; }
 
       const list = el("ul", "wday-list");
       for (const it of s.items) {
@@ -920,8 +930,13 @@
         list.append(row);
       }
       if (!next) {
+        // The whole row opens the exercises; the chevron says so (designs/app-week-*.png).
         const more = el("details", "wday-more");
-        more.append(el("summary", "", "Show exercises"), list);
+        const summary = el("summary");
+        summary.setAttribute("aria-label", `${name}: ${s.name}, show exercises`);
+        head.append(svgUse("i-chevron"));
+        summary.append(head);
+        more.append(summary, list);
         li.append(more);
         return li;
       }
@@ -929,7 +944,7 @@
       const start = el("button", due ? "btn-primary-lg" : "btn btn-outline btn-block", due ? "Start workout" : "Train now");
       start.type = "button";
       start.onclick = () => { trainNow = true; show("today"); renderToday(); openSession(planRun()); };
-      li.append(list, start);
+      li.append(head, list, start);
       return li;
     }
 
@@ -1215,10 +1230,11 @@
       info.append(name, el("span", "meta", g.needs ? `${g.needs} Add it in Account.` : g.reached ? `${g.chainLabel} · reached` : `${g.chainLabel} · ${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`));
       const { active, limit } = GOALS;
       const adds = me.plan === "pro" && active.length < limit;
-      const b = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : adds ? "Add" : "Switch");
+      const verb = adds ? "Add" : active.length ? "Switch" : "Pick"; // "Switch" only when it replaces a goal
+      const b = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : verb);
       b.type = "button";
       b.disabled = Boolean(g.needs) || (me.plan === "pro" && !adds);
-      b.setAttribute("aria-label", locked ? `${g.name} is a Pro goal. Go Pro` : `${adds ? "Add" : "Switch to"} ${g.name}`);
+      b.setAttribute("aria-label", locked ? `${g.name} is a Pro goal. Go Pro` : `${verb === "Switch" ? "Switch to" : verb} ${g.name}`);
       b.onclick = locked ? checkout : () => saveGoals(adds ? [...active, g.id] : [g.id]);
       li.append(info, b);
       return li;
@@ -1517,8 +1533,9 @@
       for (let i = 1; i <= 4; i++) bars.append(el("i", i <= OB.step && !summary ? "on" : ""));
       const btn = el("button", "btn btn-block ob-next", label); btn.type = "button"; btn.onclick = () => next(btn);
       const head = summary ? [el("span", "kicker hl", "Your starting point")] : [];
-      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, el("h1", "", title), el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 3 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
-      root.querySelector(".ob-link")?.focus();
+      const h1 = el("h1", "", title); h1.tabIndex = -1;
+      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, h1, el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 3 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
+      h1.focus(); // screen readers announce the step; no focus ring on a secondary link
     }
 
     function obStepper(key, max) {
