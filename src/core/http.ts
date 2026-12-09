@@ -84,7 +84,7 @@ export class Router {
       for (let i = 0; i < parts.length; i++) {
         const want = route.parts[i]!;
         const got = parts[i]!;
-        if (want.startsWith(":")) params[want.slice(1)] = decodeURIComponent(got);
+        if (want.startsWith(":")) params[want.slice(1)] = decodeParam(got);
         else if (want !== got) { ok = false; break; }
       }
       if (ok) return { route, params };
@@ -94,6 +94,15 @@ export class Router {
 
   list() {
     return this.routes.map((r) => `${r.method} /${r.parts.join("/")} [${r.auth}]`);
+  }
+}
+
+// A bad %-escape (e.g. /api/routines/%E0) is the client's mistake: answer 400, not a logged 500.
+function decodeParam(s: string) {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    throw new HttpError(400, "Malformed URL", "bad_request");
   }
 }
 

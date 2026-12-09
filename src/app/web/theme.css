@@ -298,6 +298,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .chains { display: grid; gap: 18px; }
 .chain-row { display: grid; gap: 8px; font-size: 14px; line-height: 18px; }
 .chain-row > div { display: flex; justify-content: space-between; gap: 8px; }
+.chain-row .muted { text-align: right; } /* a long exercise name wraps flush right */
 .chain-row .bars { gap: 4px; }
 .chain-row .bars i { height: 4px; border-radius: 2px; }
 .chain-row .bars i.here { background: var(--color-primary); }
@@ -306,6 +307,9 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .coach ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; line-height: 23px; }
 
 .account { max-width: 640px; display: grid; gap: 24px; }
+#view-account .today-head > div { min-width: 0; }
+#a-delete { --btn-fg: var(--color-danger); --btn-border: color-mix(in srgb, var(--color-danger) 45%, transparent); } /* outlined: Go Pro stays the one filled action */
+#a-email { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* long emails stay one line */
 .account .side-card p { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 21px; }
 
 .tabbar { display: none; }
@@ -336,6 +340,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .start-bar { position: sticky; bottom: 84px; z-index: 5; flex-direction: column; align-items: stretch; gap: 10px; margin-inline: -20px; padding: 16px 20px; background: var(--color-bg); }
   .start-bar .btn-primary-lg { width: 100%; min-height: 60px; border-radius: 14px; }
   .chips { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .account { margin-top: 24px; } /* .main has no gap on mobile; keeps the first card off the header rule */
 
   .session { padding: max(12px, env(safe-area-inset-top)) 20px 0; }
   .s-desk { display: none; }
@@ -514,10 +519,18 @@ input.switch:disabled { opacity: 0.6; cursor: wait; }
 .wday-list { list-style: none; margin: 0; padding: 0; }
 .wday-list li { display: flex; justify-content: space-between; gap: 12px; padding-block: 9px; border-top: 1px solid var(--line); font-size: 14px; line-height: 18px; }
 .wday.next .wday-list { margin-bottom: 12px; }
-.wday-more { padding: 0 0 12px 82px; }
-.wday-more summary { cursor: pointer; font-size: 13px; color: var(--color-muted); min-height: 32px; display: flex; align-items: center; }
-.wday-more summary:hover { color: var(--color-text); }
-.wday-more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.wday.off.today .wday-mark { border: 1.5px solid var(--color-text); } /* today, resting */
+.wday.off.today .wday-mark::after { display: none; }
+.wday-min { flex: none; font-family: var(--font-display); font-size: 22px; line-height: 24px; font-weight: 800; color: var(--color-accent); }
+/* A later session is one tappable row with a chevron (designs/app-week-*.png); reset base.css details. */
+.wday-more { border-bottom: 0; padding: 0; }
+.wday-more summary { display: block; font-weight: inherit; border-radius: 8px; }
+.wday-more summary::after { content: none; }
+.wday-more > .wday-list { margin-top: 0; color: inherit; padding: 0 0 12px 96px; }
+.wday-head > svg { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--color-muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur) var(--ease-out); }
+.wday-more[open] .wday-head > svg { transform: rotate(180deg); }
+.wday-more summary:hover .wday-head > svg { stroke: var(--color-text); }
+.wday-more summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Routines */
 .r-intro { margin: 8px 0 0; max-width: 40ch; }
@@ -589,7 +602,6 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 @media (max-width: 760px) {
   #view-week, #view-routines, #view-builder { gap: 20px; padding-bottom: 24px; }
   #view-builder .b-bar { margin-top: -8px; }
-  .wday-more { padding-left: 58px; }
 }
 
 /* Goals: Today card */
@@ -661,7 +673,8 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
   .wday-name { width: 64px; font-size: 24px; line-height: 26px; }
   .wday-info strong { font-size: 16px; line-height: 22px; }
   .wday-info .meta { font-size: 14px; line-height: 20px; }
-  .wday-more { padding-left: 128px; }
+  .wday-more > .wday-list { padding-left: 128px; }
+  .wday-min { font-size: 32px; line-height: 32px; }
   .wday.next { padding: 24px; gap: 16px; }
   .wday.next .wday-head { padding-block: 0; }
   .wday.next .wday-info strong { font-size: 18px; line-height: 24px; }
@@ -703,6 +716,7 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .ob { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 520px; margin-inline: auto; padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); background: var(--color-bg); box-sizing: border-box; }
 .ob.hidden { display: none; }
 .ob h1 { margin: 0; font-size: 48px; line-height: 46px; }
+.ob h1:focus { outline: none; } /* focused only so screen readers announce the step */
 .ob .kicker.hl { color: var(--color-primary); }
 .ob-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: -8px; }
 .ob-link { all: unset; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--color-muted); min-height: 44px; display: inline-flex; align-items: center; }

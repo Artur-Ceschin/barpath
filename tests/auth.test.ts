@@ -44,6 +44,9 @@ describe("account hardening (BP-030)", () => {
     expect(r.status).toBe(400);
     await signup("cap@test.local");
     expect((await call("POST", "/api/auth/login", { body: { email: "cap@test.local", password: long } })).status).toBe(401);
+    // Without the cap this is a hashed wrong password, which writes a failed-login counter; the early return skips it.
+    const hour = new Date().toISOString().slice(0, 13);
+    expect(await db().get("THROTTLE#cap@test.local", hour)).toBeUndefined();
   });
 
   it("lets failed-login counters expire, since they hold the email outside the user's data", async () => {

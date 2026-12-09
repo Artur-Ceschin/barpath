@@ -34,7 +34,7 @@ describe("core", () => {
     for (const href of ["/_base.css", "/_theme.css", "https://fonts.bunny.net/"]) expect(home).toContain(href);
   });
 
-  it("sends a Content-Security-Policy that only allows Bunny Fonts and Pluggy", async () => {
+  it("sends a Content-Security-Policy that only allows Bunny Fonts", async () => {
     const res = await handler({
       rawPath: "/",
       headers: { host: "test.local" },
@@ -46,8 +46,9 @@ describe("core", () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("font-src https://fonts.bunny.net");
     expect(csp).toContain("style-src 'self' 'unsafe-inline' https://fonts.bunny.net");
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://cdn.pluggy.ai");
-    expect(csp).toContain("frame-src https://*.pluggy.ai");
+    // BarPath allows its inline script by hash and dropped the unused Pluggy hosts (tests/security.test.ts).
+    expect(csp).toMatch(/script-src 'self' 'sha256-[A-Za-z0-9+/=]+'/);
+    expect(csp).toContain("frame-ancestors 'none'");
     expect(headers["x-content-type-options"]).toBe("nosniff");
   });
 
