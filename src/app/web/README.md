@@ -78,7 +78,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **API:** `GET /api/goals?tz=`, `PUT /api/goals?tz=` (then Today reloads for its card).
 - **Active card:** name, `step/of` links, the ladder (done ✓, "You're here" with target and easy sessions
   left, next, goal ★), a note; "Goal reached" when done. Pro (or a reached goal) shows Remove/Clear.
-- **More goals:** every other goal. Free: "Switch" (replaces), skill goals show Pro and open checkout.
+- **More goals:** every other goal. Free: "Switch" (replaces; "Pick" while no goal is active), skill goals show Pro and open checkout.
   Pro: "Add" up to 3. Goals the equipment can't reach are disabled with what's missing.
 
 ## Guided session (`#session`, full-screen dialog)

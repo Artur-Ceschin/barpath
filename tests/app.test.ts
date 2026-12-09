@@ -412,3 +412,23 @@ describe("release version", () => {
     expect(home.raw).not.toContain("{{VERSION}}");
   });
 });
+
+// UI audit against the Paper frames: regressions found by screenshotting every screen at 390 and 1440px.
+describe("ui polish", () => {
+  it("goal buttons say Pick until a goal is active, so nothing claims to switch from nothing", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`const verb = adds ? "Add" : active.length ? "Switch" : "Pick";`);
+  });
+
+  it("Account keeps its first card off the header rule on mobile and a long email on one line", async () => {
+    const theme = (await call("GET", "/_theme.css")).raw;
+    expect(theme).toMatch(/@media \(max-width: 760px\)[\s\S]*?\.account \{ margin-top: 24px; \}/);
+    expect(theme).toMatch(/#a-email \{[^}]*text-overflow: ellipsis/);
+  });
+
+  it("sign-up steps focus the title, not the Skip link, so no stray focus ring shows on open", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain("h1.focus();");
+    expect(home).not.toContain(`root.querySelector(".ob-link")?.focus()`);
+  });
+});

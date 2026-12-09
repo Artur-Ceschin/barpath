@@ -675,7 +675,7 @@
       $("s-chains").replaceChildren(...today.chains.map((c) => {
         const row = el("div", "chain-row");
         const top = el("div");
-        top.append(el("b", "", c.label), el("span", "muted", `${c.exercise} · ${c.step}/${c.of}`));
+        top.append(el("b", "", c.label), el("span", "muted", `${c.exercise}\u00a0·\u00a0${c.step}/${c.of}`)); // nbsp: the step never wraps alone
         const bars = el("div", "bars");
         for (let s = 1; s <= c.of; s++) bars.append(el("i", s < c.step ? "on" : s === c.step ? "here" : ""));
         row.append(top, bars);
@@ -1215,10 +1215,11 @@
       info.append(name, el("span", "meta", g.needs ? `${g.needs} Add it in Account.` : g.reached ? `${g.chainLabel} · reached` : `${g.chainLabel} · ${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`));
       const { active, limit } = GOALS;
       const adds = me.plan === "pro" && active.length < limit;
-      const b = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : adds ? "Add" : "Switch");
+      const verb = adds ? "Add" : active.length ? "Switch" : "Pick"; // "Switch" only when it replaces a goal
+      const b = el("button", locked ? "pk-add locked" : "pk-add", locked ? "Pro" : verb);
       b.type = "button";
       b.disabled = Boolean(g.needs) || (me.plan === "pro" && !adds);
-      b.setAttribute("aria-label", locked ? `${g.name} is a Pro goal. Go Pro` : `${adds ? "Add" : "Switch to"} ${g.name}`);
+      b.setAttribute("aria-label", locked ? `${g.name} is a Pro goal. Go Pro` : `${verb === "Switch" ? "Switch to" : verb} ${g.name}`);
       b.onclick = locked ? checkout : () => saveGoals(adds ? [...active, g.id] : [g.id]);
       li.append(info, b);
       return li;
@@ -1517,8 +1518,9 @@
       for (let i = 1; i <= 4; i++) bars.append(el("i", i <= OB.step && !summary ? "on" : ""));
       const btn = el("button", "btn btn-block ob-next", label); btn.type = "button"; btn.onclick = () => next(btn);
       const head = summary ? [el("span", "kicker hl", "Your starting point")] : [];
-      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, el("h1", "", title), el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 3 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
-      root.querySelector(".ob-link")?.focus();
+      const h1 = el("h1", "", title); h1.tabIndex = -1;
+      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, h1, el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 3 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
+      h1.focus(); // screen readers announce the step; no focus ring on a secondary link
     }
 
     function obStepper(key, max) {

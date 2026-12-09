@@ -298,6 +298,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .chains { display: grid; gap: 18px; }
 .chain-row { display: grid; gap: 8px; font-size: 14px; line-height: 18px; }
 .chain-row > div { display: flex; justify-content: space-between; gap: 8px; }
+.chain-row .muted { text-align: right; } /* a long exercise name wraps flush right */
 .chain-row .bars { gap: 4px; }
 .chain-row .bars i { height: 4px; border-radius: 2px; }
 .chain-row .bars i.here { background: var(--color-primary); }
@@ -306,6 +307,8 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .coach ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 15px; line-height: 23px; }
 
 .account { max-width: 640px; display: grid; gap: 24px; }
+#view-account .today-head > div { min-width: 0; }
+#a-email { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* long emails stay one line */
 .account .side-card p { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 21px; }
 
 .tabbar { display: none; }
@@ -336,6 +339,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .start-bar { position: sticky; bottom: 84px; z-index: 5; flex-direction: column; align-items: stretch; gap: 10px; margin-inline: -20px; padding: 16px 20px; background: var(--color-bg); }
   .start-bar .btn-primary-lg { width: 100%; min-height: 60px; border-radius: 14px; }
   .chips { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .account { margin-top: 24px; } /* .main has no gap on mobile; keeps the first card off the header rule */
 
   .session { padding: max(12px, env(safe-area-inset-top)) 20px 0; }
   .s-desk { display: none; }
@@ -703,6 +707,7 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .ob { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 520px; margin-inline: auto; padding: calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); background: var(--color-bg); box-sizing: border-box; }
 .ob.hidden { display: none; }
 .ob h1 { margin: 0; font-size: 48px; line-height: 46px; }
+.ob h1:focus { outline: none; } /* focused only so screen readers announce the step */
 .ob .kicker.hl { color: var(--color-primary); }
 .ob-top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: -8px; }
 .ob-link { all: unset; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--color-muted); min-height: 44px; display: inline-flex; align-items: center; }
