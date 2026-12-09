@@ -1,0 +1,275 @@
+// How-to guides, upper body: push-ups, rows, pull-ups and chin-ups, curls, triceps extensions and dips.
+import type { Guide } from "../guides.js";
+
+export const UPPER: Record<string, Guide> = {
+  pushup: {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Plank", text: "Hands under shoulders, body in one line from head to heels." },
+      { title: "Lower", text: "Elbows back at 45 degrees. Two seconds on the way down." },
+      { title: "Bottom", text: "Chest a fist off the floor. Hips stay in line." },
+      { title: "Press", text: "Push the floor away until your arms lock out." },
+    ],
+    mistakes: [
+      "Hips sagging. Squeeze glutes and brace like a plank.",
+      "Elbows flared wide. Keep them at 45 degrees to save your shoulders.",
+      "Short reps. Chest low, arms locked, every rep.",
+    ],
+  },
+  "australian-row": {
+    muscles: ["Lats, upper back", "Biceps, rear delts"],
+    tempo: "1s up · 2s down",
+    steps: [
+      { title: "Hang", text: "Heels down, arms long, body straight under the bar." },
+      { title: "Pull", text: "Squeeze your shoulder blades, then drive your elbows back." },
+      { title: "Chest up", text: "Bar to your lower chest. Hold for a beat." },
+      { title: "Lower", text: "Two seconds down until your arms are long again." },
+    ],
+    mistakes: [
+      "Hips dropping. Your body moves as one straight board.",
+      "Shrugging. Keep your shoulders away from your ears.",
+      "Stopping short. Touch the bar with your chest, then all the way down.",
+    ],
+  },
+  pullup: {
+    muscles: ["Lats, biceps", "Grip, upper back"],
+    tempo: "1s up · 3s down",
+    steps: [
+      { title: "Dead hang", text: "Hands just wider than shoulders. Arms long, shoulders down." },
+      { title: "Pull", text: "Drive your elbows down to your ribs. Legs stay quiet." },
+      { title: "Chin over", text: "Chin clears the bar, chest comes to it. Pause for a beat." },
+      { title: "Lower slow", text: "Three seconds down, all the way to a dead hang." },
+    ],
+    mistakes: [
+      "Half reps. Start every rep from straight arms.",
+      "Kicking. If the legs swing, the set is over.",
+      "Dropping fast. The 3-second lower builds the strength.",
+    ],
+  },
+  "chin-up": {
+    muscles: ["Biceps, lats", "Grip, upper back"],
+    tempo: "1s up · 3s down",
+    steps: [
+      { title: "Dead hang", text: "Hands shoulder-width, palms toward you. Arms long, shoulders down." },
+      { title: "Pull", text: "Elbows drive down and forward. Legs stay still." },
+      { title: "Chest up", text: "Chin over the bar, chest close to it. Pause for a beat." },
+      { title: "Lower slow", text: "Three seconds down, all the way to straight arms." },
+    ],
+    mistakes: [
+      "Half reps. Every rep starts from a dead hang.",
+      "Craning the neck. Bring your chest up, not just your chin.",
+      "Swinging. If your legs kick, the set is over.",
+    ],
+  },
+  "negative-pullup": {
+    muscles: ["Lats, biceps", "Grip, upper back"],
+    tempo: "Jump up · 5s down",
+    steps: [
+      { title: "Jump up", text: "Jump or step to the top. Chin over the bar, elbows tight." },
+      { title: "Lower", text: "Start the five count. Fight the drop the whole way." },
+      { title: "Halfway", text: "Elbows at 90 degrees. Still slow, shoulders still down." },
+      { title: "Dead hang", text: "Arms straight. Step down and reset for the next rep." },
+    ],
+    mistakes: [
+      "Dropping at the bottom. The last third counts most.",
+      "Counting fast. Five real seconds, every rep.",
+      "Shrugging. Keep your shoulders away from your ears.",
+    ],
+  },
+  "weighted-pullup": {
+    muscles: ["Lats, biceps", "Grip, core"],
+    tempo: "1s up · 3s down",
+    steps: [
+      { title: "Load and hang", text: "Backpack or plate on. Dead hang, shoulders down." },
+      { title: "Pull", text: "Elbows to your ribs. The load stays still under you." },
+      { title: "Chin over", text: "Chin clears the bar, same as without weight." },
+      { title: "Lower slow", text: "Three seconds down to a full dead hang." },
+    ],
+    mistakes: [
+      "Too much too soon. Add 5 lb only when every rep is strict.",
+      "Shorter reps with the load. Same range or it doesn't count.",
+      "A swinging load. Brace your core so the weight hangs still.",
+    ],
+  },
+  "incline-pushup": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Plank on the bench", text: "Hands on the edge, under your shoulders. Body in one line." },
+      { title: "Lower", text: "Elbows back at 45 degrees. Two seconds down." },
+      { title: "Bottom", text: "Chest to the edge. Hips stay in line." },
+      { title: "Press", text: "Push the bench away until your arms lock out." },
+    ],
+    mistakes: [
+      "Hips sagging. Squeeze glutes and brace like a plank.",
+      "Stopping short. Chest to the edge on every rep.",
+      "A wobbly bench. Push against something that won't slide.",
+    ],
+  },
+  "diamond-pushup": {
+    muscles: ["Triceps, chest", "Shoulders, core"],
+    tempo: "2s down · 1s up",
+    steps: [
+      { title: "Diamond plank", text: "Thumbs and index fingers touch under your chest. Body in one line." },
+      { title: "Lower", text: "Elbows stay tight and travel back along your ribs." },
+      { title: "Bottom", text: "Chest to your hands. Hips stay in line." },
+      { title: "Press", text: "Push through the palms until your arms lock out." },
+    ],
+    mistakes: [
+      "Elbows flaring. Keep them brushing your sides.",
+      "Hands under your face. They go under your chest.",
+      "Hips piking up. Squeeze glutes, one straight line.",
+    ],
+  },
+  "bodyweight-curl": {
+    muscles: ["Biceps", "Forearms, core"],
+    tempo: "Curl up · 3s down",
+    steps: [
+      { title: "Lean back", text: "Under a low bar, palms up, heels down. Body straight, arms long." },
+      { title: "Curl", text: "Bend only at the elbows. They stay high and still." },
+      { title: "Forehead to bar", text: "Bring your forehead to the bar. Squeeze for a beat." },
+      { title: "Lower slow", text: "Three seconds back to straight arms." },
+    ],
+    mistakes: [
+      "Rowing instead of curling. Elbows stay high, only the forearms move.",
+      "Hips sagging. Squeeze glutes, one straight line.",
+      "Dropping fast. Three seconds down builds the biceps.",
+    ],
+  },
+  "chin-up-hold": {
+    muscles: ["Biceps", "Lats, grip"],
+    tempo: "Chin over · elbows tight",
+    steps: [
+      { title: "Grip", text: "Palms toward you, hands shoulder-width. Start from a hang or jump up." },
+      { title: "Pull", text: "Drive your elbows down to your ribs." },
+      { title: "Chin over", text: "Chin above the bar, elbows tight to your sides." },
+      { title: "Hold", text: "Stay there and breathe. Lower slowly when the time is up." },
+    ],
+    mistakes: [
+      "Chin sinking under the bar. If it drops, the hold is over.",
+      "Elbows drifting out. Keep them tight to your ribs.",
+      "Holding your breath. Breathe slow through the whole hold.",
+    ],
+  },
+  "close-chin-up": {
+    muscles: ["Biceps", "Lats, grip"],
+    tempo: "Slow up · 3s down",
+    steps: [
+      { title: "Dead hang", text: "Hands touching, palms toward you. Arms long, shoulders down." },
+      { title: "Pull slow", text: "Elbows drive down and forward. No kick." },
+      { title: "Chest up", text: "Chin over the bar, chest close to your hands." },
+      { title: "Lower slow", text: "Three seconds down to a full hang." },
+    ],
+    mistakes: [
+      "Half reps. Every rep starts from straight arms.",
+      "Hands drifting apart. Keep them touching.",
+      "Swinging. If your legs kick, the set is over.",
+    ],
+  },
+  "bench-triceps-extension": {
+    muscles: ["Triceps", "Core, shoulders"],
+    tempo: "Head down · press out",
+    steps: [
+      { title: "Set up", text: "Hands on the bench edge, arms straight and ahead of you. Body in one line." },
+      { title: "Bend", text: "Only the elbows bend. They point down at the bench." },
+      { title: "Head past", text: "Lower until your head passes your hands." },
+      { title: "Press out", text: "Straighten your arms back to the start. Hips stay in line." },
+    ],
+    mistakes: [
+      "Bending at the hips. Keep one straight line from head to heels.",
+      "Elbows flaring. Point them at the bench.",
+      "Short reps. Head past the hands, then lock out.",
+    ],
+  },
+  "triceps-extension": {
+    muscles: ["Triceps", "Core, shoulders"],
+    tempo: "Elbows still · 2s down",
+    steps: [
+      { title: "Set up", text: "Hands on a low bar, arms straight and ahead. Body in one line." },
+      { title: "Lower", text: "Only the elbows bend. Two seconds down." },
+      { title: "Under the bar", text: "Forehead goes under the bar. Elbows point down." },
+      { title: "Lock out", text: "Press back to straight arms." },
+    ],
+    mistakes: [
+      "Turning it into a push-up. Upper arms stay still, only the elbows bend.",
+      "Hips piking. Squeeze glutes, one straight line.",
+      "Dropping fast. Two seconds down, every rep.",
+    ],
+  },
+  "bench-dip": {
+    muscles: ["Triceps", "Chest, shoulders"],
+    tempo: "2s down · press up",
+    steps: [
+      { title: "Set up", text: "Hands on the bench edge behind you, fingers forward. Heels on the floor." },
+      { title: "Lower", text: "Bend your elbows straight back. Two seconds down, back close to the bench." },
+      { title: "Bottom", text: "Upper arms level with the floor. Shoulders stay down." },
+      { title: "Press", text: "Push the bench away until your arms lock out." },
+    ],
+    mistakes: [
+      "Shoulders rolling forward. Chest up, shoulders down and back.",
+      "Elbows flaring out. Point them straight behind you.",
+      "Going too deep. Stop when your upper arms are level.",
+    ],
+  },
+  "support-hold": {
+    muscles: ["Triceps, shoulders", "Chest, core"],
+    tempo: "Arms locked · shoulders down",
+    steps: [
+      { title: "Jump up", text: "Hands on the bars, then jump or step up onto your hands." },
+      { title: "Lock out", text: "Press until your elbows lock. Arms stay straight." },
+      { title: "Shoulders down", text: "Push the bars away. Shoulders far from your ears." },
+      { title: "Hold", text: "Legs together, body still. Breathe and count the seconds." },
+    ],
+    mistakes: [
+      "Shrugging. Push the bars down so your neck stays long.",
+      "Soft elbows. Lock them, the hold is on straight arms.",
+      "Swinging legs. Squeeze them together and stay still.",
+    ],
+  },
+  "negative-dip": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Jump up · 5s down",
+    steps: [
+      { title: "Jump up", text: "Jump to the top. Arms locked, shoulders down." },
+      { title: "Lower", text: "Lean slightly forward and start the five count." },
+      { title: "Halfway", text: "Elbows travel back, not out. Still slow." },
+      { title: "Bottom", text: "Shoulders just below your elbows. Step down and reset." },
+    ],
+    mistakes: [
+      "Dropping at the bottom. The last part counts most.",
+      "Counting fast. Five real seconds, every rep.",
+      "Going too deep. Stop when your shoulders pass your elbows.",
+    ],
+  },
+  dip: {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Lean in · 2s down · lock out",
+    steps: [
+      { title: "Lock out", text: "Arms straight on the bars, shoulders down, knees bent behind you." },
+      { title: "Lean in", text: "Tip slightly forward. Elbows go back as you lower for two seconds." },
+      { title: "Bottom", text: "Shoulders just below your elbows. No bounce." },
+      { title: "Press", text: "Drive the bars down until your arms lock out." },
+    ],
+    mistakes: [
+      "Half reps. Shoulders below the elbows, then full lockout.",
+      "Elbows flaring. Keep them pointing back.",
+      "Shrugging at the top. Push the bars away from your ears.",
+    ],
+  },
+  "weighted-dip": {
+    muscles: ["Chest, triceps", "Shoulders, core"],
+    tempo: "Strict reps · full lockout",
+    steps: [
+      { title: "Load and lock", text: "Backpack or belt on. Arms locked on the bars, shoulders down." },
+      { title: "Lean in", text: "Tip slightly forward, elbows back. Two seconds down." },
+      { title: "Bottom", text: "Same depth as without weight. Shoulders below the elbows." },
+      { title: "Press", text: "Drive to a full lockout. No bounce out of the bottom." },
+    ],
+    mistakes: [
+      "Too much too soon. Add 5 lb only when every rep is strict.",
+      "Shorter reps with the load. Same depth or it doesn't count.",
+      "A swinging load. Brace your core so the weight hangs still.",
+    ],
+  },
+};
