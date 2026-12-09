@@ -117,6 +117,9 @@ One DynamoDB table, keys by prefix:
 | --- | --- | --- |
 | `USER#<id>` | `PROFILE` (email, password hash, plan), `BASELINE`, `WEEK#…`, `WORKOUT#…`, `GOALS`, `ROUTINE#…`, `SESSION#…`, `FIRST#<event>` | Everything personal. Deleting the account deletes every item under it. |
 | `EMAIL#<email>` | `EMAIL` | Email → user id, written with `ifNotExists` so emails stay unique. |
+| `THROTTLE#<email>` | `<hour>` | Failed logins in that hour (max 10). Expires after 2 h through `ttl`. |
+| `STRIPE_CUS#<customer>` | `C` | Stripe customer → user id. Removed with the account. |
+| `STRIPE_EVT#<event>` | `E` | Webhook events already handled, written after handling so failures are retried. 30-day `ttl`. |
 | `METRIC#<day>` | `<event>` | Daily event counters. |
 | `DAU#<day>` | `<userId>` | Daily active users. |
 
@@ -127,7 +130,8 @@ Smoke-test users (`*@smoke.invalid`) get `smoke-` ids, are kept out of metrics a
 
 - **Stripe:** `POST /api/billing/checkout` creates a Checkout session at the price from
   `factory.app.json` ($12.99/month). The webhook (`checkout.session.completed`,
-  `customer.subscription.deleted`) sets the user's plan to `pro` or back to `free`.
+  `customer.subscription.deleted`) sets the user's plan to `pro` or back to `free`. Deleting the account first
+  deletes the Stripe customer, which cancels the subscription; if Stripe fails, nothing is deleted.
 - **Bedrock:** Claude Haiku 4.5 in us-east-1 rebalances Pro users' sets within the rule-based plan.
   Results are validated and stored with the week, so a plan is never paid for twice.
 - **Bunny Fonts:** the only external host the browser talks to.

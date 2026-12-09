@@ -10,6 +10,7 @@ const messages = {
   "en-US": {
     invalid_email: "Invalid email address",
     weak_password: "Password must be at least 8 characters",
+    password_too_long: "Password must be at most 200 characters",
     email_taken: "This email is already registered",
     rate_limited: "Too many attempts. Please try again later.",
     invalid_credentials: "Incorrect email or password",
@@ -25,6 +26,7 @@ const messages = {
   "pt-BR": {
     invalid_email: "E-mail inválido",
     weak_password: "A senha precisa ter pelo menos 8 caracteres",
+    password_too_long: "A senha pode ter no máximo 200 caracteres",
     email_taken: "Este e-mail já está cadastrado",
     rate_limited: "Muitas tentativas. Tente novamente mais tarde.",
     invalid_credentials: "E-mail ou senha incorretos",
