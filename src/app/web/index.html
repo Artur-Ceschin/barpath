@@ -20,6 +20,7 @@
     <symbol id="i-account" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.2" /><path d="M4 17c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5" /></symbol>
     <symbol id="i-trend" viewBox="0 0 20 20"><path d="M3 14l5-5 3 3 6-6M12 6h5v5" /></symbol>
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
+    <symbol id="i-chevron" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
     <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 6h18M6 6v13M18 6v13" /></symbol>
@@ -378,7 +379,7 @@
         <div class="side-card">
           <span class="kicker kicker-sm">Your data</span>
           <p>We store your email, your baseline and your workouts. Nothing is sold or shared. Deleting your account removes all of it, permanently.</p>
-          <div class="cluster"><button type="button" class="btn btn-outline" id="a-logout">Log out</button><button type="button" class="btn btn-danger" id="a-delete">Delete my account</button></div>
+          <div class="cluster"><button type="button" class="btn btn-outline" id="a-logout">Log out</button><button type="button" class="btn btn-outline" id="a-delete">Delete my account</button></div>
         </div>
         <p class="meta">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
         <p class="meta" id="a-version">Version {{VERSION}}</p>
@@ -894,24 +895,33 @@
       $("w-kicker").textContent = `Week ${week.number} · ${fmtDate(week.start, 0)} to ${fmtDate(week.start, 6)}`;
       $("w-done").textContent = `${today.stats.thisWeek}/${week.days}`;
       const byWeekday = new Map(schedule.map((d, i) => [d.weekday, { ...d, i }]));
-      $("w-days").replaceChildren(...DAYS.map((name, wd) => weekRow(name, wd, byWeekday.get(wd))));
+      // Rest days that close the week share one row ("Rest · Sun too."), from today if today is one of them.
+      const last = Math.max(-1, ...byWeekday.keys());
+      const from = today.weekday > last + 1 ? today.weekday : last + 1;
+      const rows = DAYS.flatMap((name, wd) => {
+        if (wd > from && from < 6) return [];
+        const note = wd === from && from < 6 ? `Rest · ${from === 5 ? "Sun too" : "through Sun"}. New plan Monday.` : "";
+        return [weekRow(name, wd, byWeekday.get(wd), note)];
+      });
+      $("w-days").replaceChildren(...rows);
     }
 
-    function weekRow(name, wd, s) {
+    function weekRow(name, wd, s, restNote) {
       const next = s && !s.done && s.i === today.dayIndex;
       const state = !s ? "off" : s.done ? "done" : next ? "next" : "planned";
-      const li = el("li", `wday ${state}`);
+      const li = el("li", `wday ${state}${wd === today.weekday ? " today" : ""}`);
       const head = el("div", "wday-head");
       const mark = el("span", "wday-mark");
       if (s?.done) mark.append(svgUse("i-check"));
       const info = el("div", "wday-info");
       if (next) info.append(el("span", "wday-kicker", "Next session"));
-      if (!s) info.append(el("span", "meta", "Rest day"));
-      else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`), el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
+      if (!s) info.append(el("span", "meta", restNote || "Rest day"));
+      else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`));
+      if (s && !next) info.append(el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
       head.append(el("span", "wday-name", name.slice(0, 3)), mark, info);
       if (wd === today.weekday) head.append(el("span", "pill", "Today"));
-      li.append(head);
-      if (!s || s.done) return li;
+      if (next) head.append(el("span", "wday-min num", `~${s.minutes} min`));
+      if (!s || s.done) { li.append(head); return li; }
 
       const list = el("ul", "wday-list");
       for (const it of s.items) {
@@ -920,8 +930,13 @@
         list.append(row);
       }
       if (!next) {
+        // The whole row opens the exercises; the chevron says so (designs/app-week-*.png).
         const more = el("details", "wday-more");
-        more.append(el("summary", "", "Show exercises"), list);
+        const summary = el("summary");
+        summary.setAttribute("aria-label", `${name}: ${s.name}, show exercises`);
+        head.append(svgUse("i-chevron"));
+        summary.append(head);
+        more.append(summary, list);
         li.append(more);
         return li;
       }
@@ -929,7 +944,7 @@
       const start = el("button", due ? "btn-primary-lg" : "btn btn-outline btn-block", due ? "Start workout" : "Train now");
       start.type = "button";
       start.onclick = () => { trainNow = true; show("today"); renderToday(); openSession(planRun()); };
-      li.append(list, start);
+      li.append(head, list, start);
       return li;
     }
 

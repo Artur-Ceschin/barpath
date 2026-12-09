@@ -431,4 +431,18 @@ describe("ui polish", () => {
     expect(home).toContain("h1.focus();");
     expect(home).not.toContain(`root.querySelector(".ob-link")?.focus()`);
   });
+
+  it("This week follows its frames: minutes on the next card, chevron rows, closing rest days merged", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`el("span", "wday-min num", \`~\${s.minutes} min\`)`);
+    expect(home).toContain(`head.append(svgUse("i-chevron"));`);
+    expect(home).not.toContain(`"Show exercises"`);
+    expect(home).toContain(`Rest · \${from === 5 ? "Sun too" : "through Sun"}. New plan Monday.`);
+  });
+
+  it("Delete my account is outlined, so Go Pro stays the one filled action on Account", async () => {
+    const home = (await call("GET", "/")).raw;
+    expect(home).toContain(`class="btn btn-outline" id="a-delete"`);
+    expect(home).not.toContain("btn-danger");
+  });
 });

@@ -52,9 +52,11 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **Design:** `designs/app-week-mobile.png`, `designs/app-week-desktop.png` (760px column; the next
   session's exercises in two columns, its button right-aligned).
 - **API:** none of its own; renders `today.schedule` from `GET /api/today`.
-- **Rows** (one per weekday): done (check), next session (highlighted card with exercises and
-  "Start workout" when due, "Train now" when it's later in the week; both open the guided session),
-  later session (collapsed, "Show exercises"), rest day. Today gets a "Today" pill.
+- **Rows** (one per weekday): done (check), next session (highlighted card with `~N min` in accent,
+  exercises and "Start workout" when due, "Train now" when it's later in the week; both open the
+  guided session), later session (the whole row opens its exercises, chevron on the right), rest day
+  (ring when it's today). Rest days that close the week share one row ("Rest · Sun too. New plan
+  Monday."), starting at today if today is one of them. Today gets a "Today" pill.
 
 ## Routines (`#view-routines`) and builder (`#view-builder`)
 
@@ -133,7 +135,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
   change calls `PUT /api/equipment`, reloads Today and keeps progress.
 - **Progress:** a row that opens Progress.
 - **Plan:** Free/Pro text and `App.checkout()`.
-- **Your data:** privacy note, Log out, Delete my account (`DELETE /api/auth/me`, with confirm).
+- **Your data:** privacy note, Log out, Delete my account (outlined in danger red so Go Pro stays the one filled button; `DELETE /api/auth/me`, with confirm).
 - **Version:** `Version {{VERSION}}` at the bottom, filled from `package.json` so you can see which
   release prod runs.
 
