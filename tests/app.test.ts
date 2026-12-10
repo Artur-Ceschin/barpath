@@ -265,6 +265,30 @@ describe("free vs pro", () => {
     expect(h.status).toBe(200);
     expect(h.body.workouts[0]).toMatchObject({ name: "Full body", effort: "ok" });
     expect(h.body.workouts[0].pk).toBeUndefined();
+    expect(h.body.hasMore).toBe(false);
+  });
+
+  it("history pages past 200 workouts, newest first, to the oldest one", async () => {
+    const { token, user } = await signup();
+    await setPlan(user.id, "pro");
+    for (let i = 0; i < 260; i++) {
+      const createdAt = new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString();
+      await db().put({ pk: `USER#${user.id}`, sk: `WORKOUT#${createdAt}#w${i}`, name: `W${i}`, createdAt });
+    }
+    const seen: string[] = [];
+    let path = "/api/history";
+    for (let guard = 0; guard < 10; guard++) {
+      const r = await call("GET", path, { token });
+      expect(r.status).toBe(200);
+      seen.push(...r.body.workouts.map((w: { name: string }) => w.name));
+      if (!r.body.hasMore) break;
+      path = `/api/history?before=${encodeURIComponent(r.body.workouts.at(-1).createdAt)}`;
+    }
+    expect(seen).toHaveLength(260);
+    expect(seen[0]).toBe("W259");
+    expect(seen.at(-1)).toBe("W0");
+    expect(new Set(seen).size).toBe(260);
+    expect((await call("GET", "/api/history?before=nope", { token })).status).toBe(400);
   });
 
   it("account deletion removes plan, baseline and workouts", async () => {

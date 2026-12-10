@@ -105,6 +105,7 @@ function parseEquipment(raw: unknown): Baseline["equipment"] {
 }
 
 const PRO_REBUILDS_PER_DAY = 10;
+const HISTORY_PAGE = 50;
 const sessionKey = (week: string, day: number) => `SESSION#${week}#${day}`;
 const SESSION_TTL_SEC = 2 * 86_400; // DynamoDB deletes abandoned sessions after ~2 days
 
@@ -318,9 +319,18 @@ export function registerAppRoutes(r: Router) {
   r.get(
     "/api/history",
     async (req) => {
-      const workouts = await workoutsOf(req.user!);
+      const before = req.query.before;
+      if (before !== undefined && !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(before)) throw new HttpError(400, "Invalid before cursor.");
+      // One extra row tells us whether older workouts exist.
+      const rows = await db().query<Workout>(pk(req.user!), {
+        prefix: "WORKOUT#",
+        newestFirst: true,
+        limit: HISTORY_PAGE + 1,
+        before: before && `WORKOUT#${before}`,
+      });
       return json({
-        workouts: workouts.slice(0, 200).map(({ pk: _p, sk: _s, ...w }) => w),
+        workouts: rows.slice(0, HISTORY_PAGE).map(({ pk: _p, sk: _s, ...w }) => w),
+        hasMore: rows.length > HISTORY_PAGE,
       });
     },
     "pro",

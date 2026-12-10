@@ -17,6 +17,8 @@ export interface QueryOpts {
   prefix?: string;
   limit?: number;
   newestFirst?: boolean;
+  /** Only keys sorting before this sort key (needs `prefix`); the cursor for paging newest-first. */
+  before?: string;
 }
 
 export interface Db {
@@ -47,7 +49,8 @@ class MemoryDb implements Db {
   }
   async query<T extends Item>(pk: string, opts: QueryOpts = {}) {
     let rows = [...this.data.values()].filter(
-      (i) => i.pk === pk && (!opts.prefix || i.sk.startsWith(opts.prefix)),
+      (i) => i.pk === pk && (!opts.prefix || i.sk.startsWith(opts.prefix)) &&
+        (!opts.before || i.sk < opts.before),
     );
     rows.sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
     if (opts.newestFirst) rows.reverse();
@@ -103,8 +106,16 @@ class DynamoDb implements Db {
       const r = await this.doc.send(
         new QueryCommand({
           TableName: this.table,
-          KeyConditionExpression: opts.prefix ? "pk = :pk AND begins_with(sk, :p)" : "pk = :pk",
-          ExpressionAttributeValues: opts.prefix ? { ":pk": pk, ":p": opts.prefix } : { ":pk": pk },
+          KeyConditionExpression: opts.before
+            ? "pk = :pk AND sk BETWEEN :p AND :b"
+            : opts.prefix
+              ? "pk = :pk AND begins_with(sk, :p)"
+              : "pk = :pk",
+          ExpressionAttributeValues: opts.before
+            ? { ":pk": pk, ":p": opts.prefix, ":b": opts.before }
+            : opts.prefix
+              ? { ":pk": pk, ":p": opts.prefix }
+              : { ":pk": pk },
           ScanIndexForward: !opts.newestFirst,
           Limit: opts.limit,
           ExclusiveStartKey: start,
