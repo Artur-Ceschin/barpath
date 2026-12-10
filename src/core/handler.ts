@@ -64,6 +64,25 @@ const page = () =>
     .replaceAll("{{VERSION}}", pkg.version)
     .replaceAll("{{PRICE}}", formatMoney(Number(process.env.PRICE_CENTS ?? 0), process.env.PRICE_CURRENCY ?? "usd"));
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * CSRF guard for the cookie session (with SameSite=Strict as the first line): a browser request that changes
+ * something must come from this site. Browsers send Origin and Sec-Fetch-Site on such requests; server-to-server
+ * callers (the Stripe webhook, smoke checks) send neither and pass.
+ */
+function crossSite(req: Req) {
+  if (SAFE_METHODS.has(req.method)) return false;
+  if (req.headers["sec-fetch-site"] === "cross-site" || req.headers["sec-fetch-site"] === "same-site") return true;
+  const origin = req.headers.origin;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== req.headers.host;
+  } catch {
+    return true; // "null" or garbage: a sandboxed or privacy-redirected page, not ours
+  }
+}
+
 // The page only changes with env vars, so render it and its CSP once per Lambda container.
 let rendered: { html: string; headers: Record<string, string> } | undefined;
 function renderedPage() {
@@ -86,6 +105,7 @@ function sameSecret(got: string | undefined, want: string) {
 
 export async function handle(req: Req): Promise<Res> {
   try {
+    if (crossSite(req)) throw new HttpError(403, "Cross-site request refused", "forbidden");
     if (req.method === "GET" && req.path === "/_sdk.js") return asset(sdkJs, "text/javascript; charset=utf-8");
     if (req.method === "GET" && req.path === "/_base.css") return asset(baseCss, "text/css; charset=utf-8");
     if (req.method === "GET" && req.path === "/_theme.css") return asset(themeCss, "text/css; charset=utf-8");

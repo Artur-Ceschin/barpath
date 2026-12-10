@@ -566,10 +566,10 @@
       finally { equipSwitches().forEach((x) => (x.disabled = false)); }
     };
 
-    $("a-logout").onclick = () => { App.auth.logout(); location.href = "/"; };
+    $("a-logout").onclick = async () => { await App.auth.logout(); location.href = "/"; };
     $("a-delete").onclick = async () => {
       if (!confirm("Delete your account, your plan and every workout? This can't be undone.")) return;
-      try { await App.api("/api/auth/me", { method: "DELETE" }); App.auth.logout(); location.href = "/"; }
+      try { await App.api("/api/auth/me", { method: "DELETE" }); await App.auth.logout(); location.href = "/"; }
       catch (e) { App.toast(e.message, "error"); }
     };
 
