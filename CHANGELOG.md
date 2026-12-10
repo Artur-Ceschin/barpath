@@ -4,6 +4,10 @@ User-facing changes per release. How releases work: `README.md` → Releases.
 
 ## 0.6.0 — 2026-12-10
 
+- Tell us who's training and where you want the work: sign-up asks gender (optional, only the coach sees it)
+  and a focus of upper body, 50 / 50 or lower body, which shifts your sets. Change days a week, focus and gender
+  anytime in Account (BP-034).
+- Pro with a promo code: when a code makes Pro free, checkout no longer asks for a card (BP-033).
 - Progress shows your whole workout history: "Show older workouts" now reaches past the first 200 (BP-012).
 - Safer sign-in: the session lives in a secure cookie that page scripts can't read, and requests from other
   sites are refused. Nobody is logged out by this update (BP-031).
