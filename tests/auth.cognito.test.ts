@@ -1,0 +1,74 @@
+// BP-035: sign-up and login on Cognito (in-memory stand-in here), with our own session cookie on top.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { memoryIdp } from "../src/core/idp.js";
+import { db } from "../src/core/db.js";
+import { call, resetDb } from "./helpers.js";
+
+afterEach(resetDb);
+
+const email = "maya@test.local", password = "password123";
+const signupPending = async () => {
+  memoryIdp.requireConfirmation = true;
+  return call("POST", "/api/auth/signup", { body: { email, password } });
+};
+
+describe("sign-up with an emailed code", () => {
+  it("answers 202 with no session until the code is confirmed", async () => {
+    const r = await signupPending();
+    expect(r.status).toBe(202);
+    expect(r.body).toEqual({ confirm: true, email });
+    expect(r.body.token).toBeUndefined();
+    expect(await db().get(`EMAIL#${email}`, "EMAIL")).toBeUndefined(); // no profile before the code
+  });
+
+  it("the right code creates the profile and signs in", async () => {
+    await signupPending();
+    const r = await call("POST", "/api/auth/confirm", { body: { email, code: memoryIdp.codeFor(email), password } });
+    expect(r.status).toBe(201);
+    expect(r.body.user.email).toBe(email);
+    expect((await call("GET", "/api/auth/me", { token: r.body.token })).status).toBe(200);
+  });
+
+  it("a wrong or malformed code is a 400 and creates nothing", async () => {
+    await signupPending();
+    const wrong = memoryIdp.codeFor(email) === "000000" ? "111111" : "000000";
+    expect((await call("POST", "/api/auth/confirm", { body: { email, code: wrong, password } })).body.error).toBe("invalid_code");
+    expect((await call("POST", "/api/auth/confirm", { body: { email, code: "12ab", password } })).status).toBe(400);
+    expect(await db().get(`EMAIL#${email}`, "EMAIL")).toBeUndefined();
+  });
+
+  it("logging in before confirming sends a fresh code instead of a session", async () => {
+    await signupPending();
+    const first = memoryIdp.codeFor(email);
+    vi.spyOn(Math, "random").mockReturnValueOnce(first === "100000" ? 0.5 : 0);
+    const r = await call("POST", "/api/auth/login", { body: { email, password } });
+    expect(r.status).toBe(202);
+    expect(r.body.confirm).toBe(true);
+    expect(memoryIdp.codeFor(email)).not.toBe(first);
+  });
+
+  it("an existing email stays a 409, even with the right password (no login without the lockout)", async () => {
+    expect((await call("POST", "/api/auth/signup", { body: { email, password } })).status).toBe(201);
+    expect((await call("POST", "/api/auth/signup", { body: { email, password } })).status).toBe(409);
+  });
+
+  it("resend answers the same for unknown emails, so it can't probe accounts", async () => {
+    expect((await call("POST", "/api/auth/resend", { body: { email: "nobody@test.local" } })).body).toEqual({ ok: true });
+  });
+
+  it("smoke-check users are confirmed by the server, since they can't read email", async () => {
+    memoryIdp.requireConfirmation = true;
+    const r = await call("POST", "/api/auth/signup", { body: { email: "deploy-1@smoke.invalid", password } });
+    expect(r.status).toBe(201);
+    expect(r.body.user.id).toMatch(/^smoke-/);
+  });
+});
+
+describe("account deletion", () => {
+  it("removes the login from Cognito, so the email can sign up again", async () => {
+    const { body } = await call("POST", "/api/auth/signup", { body: { email, password } });
+    expect((await call("DELETE", "/api/auth/me", { token: body.token })).status).toBe(200);
+    expect((await call("POST", "/api/auth/login", { body: { email, password } })).status).toBe(401);
+    expect((await call("POST", "/api/auth/signup", { body: { email, password } })).status).toBe(201);
+  });
+});

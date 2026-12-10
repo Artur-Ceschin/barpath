@@ -4,7 +4,6 @@
   // The session lives in an httpOnly cookie that this script can't read. SIGNED_IN is only a hint (no secret)
   // so signed-out visitors skip /api/auth/me; when it's set, me() asks the server.
   var SIGNED_IN = "mvp_signed_in";
-  var LEGACY_TOKEN = "mvp_token"; // pre-cookie sessions, moved into the cookie once by moveLegacyToken()
   function store(key, v) { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key); } catch (e) {} }
   function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
@@ -27,27 +26,22 @@
     return data;
   }
 
-  async function moveLegacyToken() {
-    var t = read(LEGACY_TOKEN);
-    if (!t) return;
-    store(LEGACY_TOKEN, null);
-    try { await api("/api/auth/session", { method: "POST", headers: { authorization: "Bearer " + t } }); store(SIGNED_IN, "1"); }
-    catch (e) {}
-  }
-
-  async function signIn(path, email, password) {
-    var r = await api(path, { body: { email: email, password: password } });
+  // Resolves to the user once signed in, or to { confirm: true, email } while the emailed code is pending.
+  async function signIn(path, body) {
+    var r = await api(path, { body: body });
+    if (r && r.confirm) return { confirm: true, email: r.email };
     store(SIGNED_IN, "1");
     return r.user;
   }
 
   var auth = {
     isLoggedIn: function () { return read(SIGNED_IN) === "1"; },
-    signup: function (email, password) { return signIn("/api/auth/signup", email, password); },
-    login: function (email, password) { return signIn("/api/auth/login", email, password); },
+    signup: function (email, password) { return signIn("/api/auth/signup", { email: email, password: password }); },
+    login: function (email, password) { return signIn("/api/auth/login", { email: email, password: password }); },
+    confirm: function (email, code, password) { return signIn("/api/auth/confirm", { email: email, code: code, password: password }); },
+    resend: function (email) { return api("/api/auth/resend", { body: { email: email } }); },
     logout: async function () { store(SIGNED_IN, null); await api("/api/auth/logout", { method: "POST" }).catch(function () {}); },
     me: async function () {
-      await moveLegacyToken();
       if (!read(SIGNED_IN)) return null; // signed out: skip the round trip (clearing site data drops both)
       try { var u = (await api("/api/auth/me")).user; store(SIGNED_IN, "1"); return u; } catch (e) { return null; }
     },
