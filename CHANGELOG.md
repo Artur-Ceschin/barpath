@@ -2,6 +2,20 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.6.0 — 2026-12-10
+
+- Tell us who's training and where you want the work: sign-up asks gender (optional, only the coach sees it)
+  and a focus of upper body, 50 / 50 or lower body, which shifts your sets. Change days a week, focus and gender
+  anytime in Account (BP-034).
+- Pro with a promo code: when a code makes Pro free, checkout no longer asks for a card (BP-033).
+- Progress shows your whole workout history: "Show older workouts" now reaches past the first 200 (BP-012).
+- Safer sign-in: the session lives in a secure cookie that page scripts can't read, and requests from other
+  sites are refused. Nobody is logged out by this update (BP-031).
+- Limits against abuse: at most 10 sign-ups per hour from one network and 10 Pro plan rebuilds per day (BP-032).
+- Deleting your account also cancels your Pro subscription (BP-030).
+- Fix: passwords over 200 characters are refused, a Stripe event that failed is retried, and old failed-login records
+  are cleaned up after two hours (BP-030).
+
 ## 0.5.0 — 2026-12-07
 
 - 3D figure and how-to page for every exercise in the library: the dip chain on parallel bars and a bench (BP-016),
