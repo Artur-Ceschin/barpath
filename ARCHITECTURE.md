@@ -71,6 +71,8 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
   code (same answer for unknown emails).
 - Login: Cognito checks the password, then we set our cookie. An unconfirmed account gets a fresh code
   (202 `{ confirm }`) instead of a session. Our per-email lockout (`THROTTLE#`) stays in front.
+- Our user id is Cognito's `sub`: `USER#<sub>` in the table is the same user as in the Cognito console
+  (smoke users get `smoke-<sub>`). `EMAIL#<email>` still maps an email to that id.
 - Account deletion removes the Cognito user (after Stripe, before the data).
 - Smoke-check users (`*@smoke.invalid`) can't read email, so the server confirms them (`AdminConfirmSignUp`).
 - Email comes from Cognito's default sender (about 50 a day, generic address) until the domain (BP-008)

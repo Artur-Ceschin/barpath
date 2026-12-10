@@ -3,7 +3,7 @@
 // CORE FILE — generated apps must not edit anything under src/core.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { deleteCustomer } from "./billing.js";
-import { ConflictError, db, id, now } from "./db.js";
+import { ConflictError, db, now } from "./db.js";
 import { SMOKE_PREFIX, track } from "./events.js";
 import { HttpError, json, requireFields, type Req, type Res, type Router, type User } from "./http.js";
 import { t } from "./i18n.js";
@@ -139,19 +139,22 @@ function idpHttpError(e: unknown): never {
   throw new HttpError(status, t(code), code);
 }
 
-/** The user's profile, created the first time they finish sign-up (Cognito holds the password, we hold the rest). */
-async function ensureProfile(email: string): Promise<UserItem> {
+/**
+ * The user's profile, created the first time they finish sign-up (Cognito holds the password, we hold the rest).
+ * Our user id is Cognito's `sub`, so USER#<sub> in the table is the same user as in the Cognito console.
+ */
+async function ensureProfile(email: string, sub: string): Promise<UserItem> {
   const ref = await db().get(emailKey(email).pk, "EMAIL");
   const existing = ref ? await db().get<UserItem>(`USER#${ref.userId}`, "PROFILE") : undefined;
   if (existing) return existing;
   // Smoke checks sign up as *@smoke.invalid; those users are excluded from metrics and Bedrock.
-  const userId = (ref?.userId as string | undefined) ?? (email.endsWith("@smoke.invalid") ? `${SMOKE_PREFIX}${id()}` : id());
+  const userId = (ref?.userId as string | undefined) ?? (email.endsWith("@smoke.invalid") ? `${SMOKE_PREFIX}${sub}` : sub);
   if (!ref) {
     try {
       await db().put({ ...emailKey(email), userId }, { ifNotExists: true });
     } catch (e) {
       if (!(e instanceof ConflictError)) throw e;
-      return ensureProfile(email); // a parallel request created it first
+      return ensureProfile(email, sub); // a parallel request created it first
     }
   }
   const user: UserItem = { ...userKey(userId), id: userId, email, plan: "free", createdAt: now() };
@@ -160,8 +163,8 @@ async function ensureProfile(email: string): Promise<UserItem> {
   return user;
 }
 
-async function startSession(email: string, status = 200): Promise<Res> {
-  const user = await ensureProfile(email);
+async function startSession(email: string, sub: string, status = 200): Promise<Res> {
+  const user = await ensureProfile(email, sub);
   const token = await signToken(user.id, user.tokenVersion);
   return withSession(json({ token, user: publicUser(user) }, status), token);
 }
@@ -182,17 +185,19 @@ export function registerAuthRoutes(r: Router) {
     // Caps account spam (each sign-up writes several items and sends an email) from one address.
     if (req.ip) await rateLimit(ipKey(req.ip), "signup", SIGNUPS_PER_IP_HOUR, "hour");
     checkPassword(body.password);
+    let sub: string;
     try {
-      const { confirmed } = await idp().signUp(email, body.password);
+      const out = await idp().signUp(email, body.password);
+      sub = out.sub;
       // Smoke users can't read email; they're deleted at the end of the check.
-      if (!confirmed && email.endsWith("@smoke.invalid")) await idp().adminConfirm(email);
-      else if (!confirmed) return needsCode(email);
+      if (!out.confirmed && email.endsWith("@smoke.invalid")) await idp().adminConfirm(email);
+      else if (!out.confirmed) return needsCode(email);
     } catch (e) {
       // "exists" stays a 409 even with the right password: sign-up must not become a login without the lockout.
       // An unfinished sign-up recovers through Log in, which sends a fresh code.
       idpHttpError(e);
     }
-    return startSession(email, 201);
+    return startSession(email, sub, 201);
   });
 
   // The 6-digit code from the sign-up email. The page sends the password again so we can sign in right away.
@@ -201,13 +206,14 @@ export function registerAuthRoutes(r: Router) {
     const email = normalizeEmail(body.email);
     if (!CODE_RE.test(body.code)) throw new HttpError(400, t("invalid_code"), "invalid_code");
     if (body.password.length > MAX_PASSWORD) throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
+    let sub: string;
     try {
       await idp().confirmSignUp(email, body.code);
-      await idp().signIn(email, body.password);
+      ({ sub } = await idp().signIn(email, body.password));
     } catch (e) {
       idpHttpError(e);
     }
-    return startSession(email, 201);
+    return startSession(email, sub, 201);
   });
 
   r.post("/api/auth/resend", async (req) => {
@@ -231,8 +237,9 @@ export function registerAuthRoutes(r: Router) {
     if (((throttle?.failed as number) ?? 0) >= MAX_FAILED_PER_HOUR)
       throw new HttpError(429, t("rate_limited"), "rate_limited");
     if (body.password.length > MAX_PASSWORD) throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
+    let sub: string;
     try {
-      await idp().signIn(email, body.password);
+      ({ sub } = await idp().signIn(email, body.password));
     } catch (e) {
       if (e instanceof IdpError && e.kind === "unconfirmed") {
         await idp().resendCode(email); // the right password, but sign-up wasn't finished: send a fresh code
@@ -245,7 +252,7 @@ export function registerAuthRoutes(r: Router) {
       }
       idpHttpError(e);
     }
-    const res = await startSession(email);
+    const res = await startSession(email, sub);
     await track("login", JSON.parse(res.body).user.id);
     return res;
   });

@@ -1,6 +1,7 @@
 // Identity provider: Amazon Cognito in AWS, in-memory for tests and `pnpm dev` (no COGNITO_CLIENT_ID).
 // Cognito stores and checks passwords and emails the codes; our own session cookie (auth.ts) does the rest,
 // so the page only ever talks to this app and our screens stay ours.
+import { randomUUID } from "node:crypto";
 import {
   AdminConfirmSignUpCommand, AdminDeleteUserCommand, CognitoIdentityProviderClient, ConfirmForgotPasswordCommand,
   ConfirmSignUpCommand, ForgotPasswordCommand, InitiateAuthCommand, ResendConfirmationCodeCommand, SignUpCommand,
@@ -16,12 +17,12 @@ export class IdpError extends Error {
 }
 
 export interface Idp {
-  /** Creates the user; `confirmed` is false while the emailed code is pending. */
-  signUp(email: string, password: string): Promise<{ confirmed: boolean }>;
+  /** Creates the user; `confirmed` is false while the emailed code is pending. `sub` is Cognito's user id. */
+  signUp(email: string, password: string): Promise<{ confirmed: boolean; sub: string }>;
   confirmSignUp(email: string, code: string): Promise<void>;
   resendCode(email: string): Promise<void>;
-  /** Throws bad_credentials or unconfirmed; resolves when the password is right. */
-  signIn(email: string, password: string): Promise<void>;
+  /** Throws bad_credentials or unconfirmed; resolves with the user's `sub` when the password is right. */
+  signIn(email: string, password: string): Promise<{ sub: string }>;
   /** Emails a reset code. Resolves the same whether or not the account exists. */
   forgotPassword(email: string): Promise<void>;
   resetPassword(email: string, code: string, password: string): Promise<void>;
@@ -68,7 +69,7 @@ class CognitoIdp implements Idp {
     const out = await this.call((c) => c.send(new SignUpCommand({
       ClientId: this.clientId, Username: email, Password: password, UserAttributes: [{ Name: "email", Value: email }],
     })));
-    return { confirmed: !!out.UserConfirmed };
+    return { confirmed: !!out.UserConfirmed, sub: out.UserSub! };
   }
   async confirmSignUp(email: string, code: string) {
     await this.call((c) => c.send(new ConfirmSignUpCommand({ ClientId: this.clientId, Username: email, ConfirmationCode: code })));
@@ -81,7 +82,10 @@ class CognitoIdp implements Idp {
       ClientId: this.clientId, AuthFlow: "USER_PASSWORD_AUTH", AuthParameters: { USERNAME: email, PASSWORD: password },
     })));
     // A challenge (e.g. a new password set by an admin) isn't a finished login; our screens don't offer one.
-    if (!out.AuthenticationResult) throw new IdpError("bad_credentials");
+    const idToken = out.AuthenticationResult?.IdToken;
+    if (!idToken) throw new IdpError("bad_credentials");
+    // The token came straight from Cognito over TLS in this call, so reading its payload needs no signature check.
+    return { sub: JSON.parse(Buffer.from(idToken.split(".")[1]!, "base64url").toString()).sub as string };
   }
   async forgotPassword(email: string) {
     await this.call((c) => c.send(new ForgotPasswordCommand({ ClientId: this.clientId, Username: email })));
@@ -106,7 +110,7 @@ export class MemoryIdp implements Idp {
   /** Off by default so tests and `pnpm dev` sign up in one step; tests turn it on, and `AUTH_CONFIRM=1 pnpm dev`
    * shows the code screen (the code is printed in the terminal). */
   requireConfirmation = process.env.AUTH_CONFIRM === "1";
-  private users = new Map<string, { password: string; confirmed: boolean; code?: string; resetCode?: string }>();
+  private users = new Map<string, { sub: string; password: string; confirmed: boolean; code?: string; resetCode?: string }>();
 
   reset() {
     this.users.clear();
@@ -126,9 +130,9 @@ export class MemoryIdp implements Idp {
   async signUp(email: string, password: string) {
     if (this.users.has(email)) throw new IdpError("exists");
     if (password.length < 8) throw new IdpError("weak_password");
-    const confirmed = !this.requireConfirmation;
-    this.users.set(email, { password, confirmed, code: confirmed ? undefined : this.newCode(email) });
-    return { confirmed };
+    const confirmed = !this.requireConfirmation, sub = randomUUID();
+    this.users.set(email, { sub, password, confirmed, code: confirmed ? undefined : this.newCode(email) });
+    return { confirmed, sub };
   }
   async confirmSignUp(email: string, code: string) {
     const u = this.users.get(email);
@@ -144,6 +148,7 @@ export class MemoryIdp implements Idp {
     const u = this.users.get(email);
     if (!u || u.password !== password) throw new IdpError("bad_credentials");
     if (!u.confirmed) throw new IdpError("unconfirmed");
+    return { sub: u.sub };
   }
   async forgotPassword(email: string) {
     const u = this.users.get(email);

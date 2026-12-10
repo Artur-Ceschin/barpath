@@ -64,6 +64,15 @@ describe("sign-up with an emailed code", () => {
   });
 });
 
+describe("one id in both systems", () => {
+  it("our user id is Cognito's sub, so USER#<id> matches the user in the Cognito console", async () => {
+    const r = await call("POST", "/api/auth/signup", { body: { email, password } });
+    const { sub } = await memoryIdp.signIn(email, password);
+    expect(r.body.user.id).toBe(sub);
+    expect(await db().get(`USER#${sub}`, "PROFILE")).toBeDefined();
+  });
+});
+
 describe("account deletion", () => {
   it("removes the login from Cognito, so the email can sign up again", async () => {
     const { body } = await call("POST", "/api/auth/signup", { body: { email, password } });

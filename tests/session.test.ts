@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { revokeSessions, SESSION_COOKIE } from "../src/core/auth.js";
 import { handle } from "../src/core/handler.js";
 import type { Res } from "../src/core/http.js";
-import { call, resetDb, signup } from "./helpers.js";
+import { call, resetDb } from "./helpers.js";
 
 beforeEach(resetDb);
 

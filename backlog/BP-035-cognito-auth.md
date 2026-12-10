@@ -41,6 +41,7 @@ email sender also confirms emails before the domain exists.
 - [x] Resend answers the same for unknown emails.
 - [x] Account deletion removes the login, and the email can sign up again.
 - [x] The deploy's smoke checks still sign in, through the server-side confirmation.
+- [x] Our user id is Cognito's `sub` (`USER#<sub>`), so both systems share one id.
 
 ## Validation
 - Standard.
@@ -61,6 +62,7 @@ email sender also confirms emails before the domain exists.
   `confirm_email`, `rate_limited`).
 - New package `@aws-sdk/client-cognito-identity-provider`, approved by the owner. It's external in the bundle
   like the other `@aws-sdk/*` packages.
+- The `sub` comes from `SignUp` (the user's id) or from the ID token of the password check.
 - `tests/helpers.ts` also resets the in-memory Cognito between tests.
 - `dev.ts` sends confirm through the same local password swap as sign-up and login.
 - Tests: `tests/auth.cognito.test.ts` has 8 new tests. The two tests for the removed token move are gone.
