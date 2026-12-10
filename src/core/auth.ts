@@ -242,7 +242,14 @@ export function registerAuthRoutes(r: Router) {
       ({ sub } = await idp().signIn(email, body.password));
     } catch (e) {
       if (e instanceof IdpError && e.kind === "unconfirmed") {
-        await idp().resendCode(email); // the right password, but sign-up wasn't finished: send a fresh code
+        // The right password, but sign-up wasn't finished: send a fresh code, under the same per-IP cap as
+        // /api/auth/resend so repeated logins can't flood an inbox, and with Cognito's limit as a 429.
+        if (req.ip) await rateLimit(ipKey(req.ip), "resend", SIGNUPS_PER_IP_HOUR, "hour");
+        try {
+          await idp().resendCode(email);
+        } catch (e2) {
+          idpHttpError(e2);
+        }
         return needsCode(email);
       }
       if (e instanceof IdpError && e.kind === "bad_credentials") {
