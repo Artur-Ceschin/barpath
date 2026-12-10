@@ -3,6 +3,10 @@ import { atStep, CHAINS, chainOf, forEquipment, skillOf, type Chain, type Exerci
 
 export const EQUIPMENT = ["pullup-bar", "parallel-bars", "rings", "floor"] as const;
 export const GOALS = ["strength", "muscle", "skill"] as const;
+export const FOCUSES = ["upper", "balanced", "lower"] as const;
+export const GENDERS = ["male", "female", "unspecified"] as const;
+export type Focus = (typeof FOCUSES)[number];
+export type Gender = (typeof GENDERS)[number];
 
 export interface Baseline {
   pullups: number;
@@ -11,6 +15,9 @@ export interface Baseline {
   daysPerWeek: number;
   minutes: number;
   goal: (typeof GOALS)[number];
+  /** Absent on profiles saved before BP-034: read as "balanced" and "unspecified". */
+  focus?: Focus;
+  gender?: Gender;
 }
 
 export interface Level {
@@ -160,6 +167,15 @@ export function tier(levels: Levels, b: Baseline, pro: boolean): Tier {
   return pro && skillsReady(levels, b).length ? "advanced" : "intermediate";
 }
 
+/** Upper: legs drop to 2 sets, pull and push +1. Lower: legs +2, pull, push and dip −1. Always 2–5 sets. */
+export function focusSets(chain: Chain, sets: number, focus: Focus = "balanced") {
+  const delta =
+    focus === "upper" ? (chain === "legs" ? 2 - sets : chain === "pull" || chain === "push" ? 1 : 0)
+    : focus === "lower" ? (chain === "legs" ? 2 : chain === "dip" || chain === "pull" || chain === "push" ? -1 : 0)
+    : 0;
+  return Math.min(5, Math.max(2, sets + delta));
+}
+
 /**
  * Rule-based weekly plan. Every session is full body: pull, push, dips, legs, then one arm
  * finisher (biceps and triceps alternate). Intermediate adds core; advanced (Pro) opens each
@@ -172,7 +188,7 @@ export function rulePlan(b: Baseline, levels: Levels, pro: boolean): PlanDay[] {
   return Array.from({ length: b.daysPerWeek }, (_, i) => {
     const items: PlanDay["items"] = [];
     if (t === "advanced") items.push({ chain: skills[i % skills.length]!, sets: 3, role: "skill" });
-    for (const chain of ["pull", "push", "dip", "legs"] as Chain[]) items.push({ chain, sets, role: "main" });
+    for (const chain of ["pull", "push", "dip", "legs"] as Chain[]) items.push({ chain, sets: focusSets(chain, sets, b.focus), role: "main" });
     items.push({ chain: i % 2 === 0 ? "biceps" : "triceps", sets: 2, role: "main" });
     if (t !== "beginner") items.push({ chain: "core", sets: 3, role: "main" });
     return { name: "Full body", items };

@@ -358,6 +358,9 @@
     <main class="main hidden" id="view-account">
       <div class="today-head"><div><span class="kicker" id="a-email"></span><h1>Account</h1></div></div>
       <div class="account">
+        <div class="side-card a-training" id="a-training">
+          <div class="equip-head"><span class="kicker kicker-sm">Your training</span><span class="meta">Your progress stays.</span></div>
+        </div>
         <div class="side-card">
           <div class="equip-head"><span class="kicker kicker-sm">Equipment</span><span class="meta">Your progress stays when you change this.</span></div>
           <ul class="equip" id="a-equip">
@@ -565,6 +568,43 @@
       } catch (e) { s.checked = !s.checked; App.toast(e.message, "error"); }
       finally { equipSwitches().forEach((x) => (x.disabled = false)); }
     };
+
+    // Your training (Account): days a week, focus, gender. Each tap saves; levels and progress stay.
+    async function saveTraining(body) {
+      try {
+        await App.api("/api/training", { method: "PUT", body });
+        await loadToday();
+        App.toast("Saved. Your plan follows it.", "success");
+        return true;
+      } catch (e) { App.toast(e.message, "error"); renderTraining(); return false; }
+    }
+    function trainingRow(title, hint, control) {
+      const f = el("div", "a-field"), head = el("div", "ob-row");
+      head.append(el("b", "", title), hint);
+      f.append(head, control); return f;
+    }
+    function renderTraining() {
+      const t = today.training, card = $("a-training");
+      const days = el("span", "meta", OB_WEEKDAYS[t.daysPerWeek] ?? "");
+      const tiles = el("div", "ob-tiles a-tiles"); tiles.setAttribute("role", "radiogroup"); tiles.setAttribute("aria-label", "Days a week");
+      for (const n of [2, 3, 4, 5]) {
+        const b = el("button", "ob-tile"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(n === t.daysPerWeek));
+        b.append(el("b", "num", String(n)));
+        b.onclick = () => { if (n !== today.training.daysPerWeek) saveTraining({ daysPerWeek: n }); };
+        tiles.append(b);
+      }
+      const focus = focusPicker(t.focus, (f) => f === today.training.focus || saveTraining({ focus: f }), "");
+      focus.className = "a-field";
+      focus.querySelector(".ob-row > span").replaceWith(el("b", "", "Focus"));
+      const gender = el("div", "ob-pills a-gender"); gender.setAttribute("role", "radiogroup"); gender.setAttribute("aria-label", "Gender");
+      for (const [id, name] of [["male", "Male"], ["female", "Female"], ["unspecified", "Not saying"]]) {
+        const b = el("button", "chip", name); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(id === t.gender));
+        b.onclick = () => { if (id !== today.training.gender) saveTraining({ gender: id }); };
+        gender.append(b);
+      }
+      card.replaceChildren(card.firstElementChild,
+        trainingRow("Days a week", days, tiles), focus, trainingRow("Gender", el("span", "meta", "Only your coach sees it"), gender));
+    }
 
     $("a-logout").onclick = async () => { await App.auth.logout(); location.href = "/"; };
     $("a-delete").onclick = async () => {
@@ -882,6 +922,7 @@
       }
       renderToday();
       renderEquipment();
+      renderTraining();
     }
 
     // ---------------------------------------------------------------- this week
@@ -1522,6 +1563,9 @@
       ["muscle", "Build muscle", "Look and feel stronger in the mirror, not just on the bar."],
       ["skill", "Learn a skill", "Work toward muscle-up, handstand or front lever. Skill practice is Pro.", true],
     ];
+    const OB_GENDERS = [["male", "Male"], ["female", "Female"], ["unspecified", "Prefer not to say"]];
+    // Focus pills (sign-up step 5 and Account); the hint describes the selected one.
+    const FOCUS = [["upper", "Upper", "Extra sets for push and pull"], ["balanced", "50 / 50", "Even sets top and bottom"], ["lower", "Lower", "Extra leg sets"]];
     const OB_EQUIP = [
       ["floor", "i-floor", "Floor and a bench", "Always on. Push-ups, squats, bench dips."],
       ["pullup-bar", "i-bar", "Pull-up bar", "Pull-ups, chin-ups, hanging core."],
@@ -1532,12 +1576,12 @@
     const obKey = () => "onboarded-" + me.id;
 
     function obStart() {
-      OB = { step: 1, pullups: 0, pushups: 0, equipment: new Set(["floor", "pullup-bar"]), days: 3, minutes: 30, goal: "strength", levels: null };
+      OB = { step: 1, gender: null, focus: "balanced", pullups: 0, pushups: 0, equipment: new Set(["floor", "pullup-bar"]), days: 3, minutes: 30, goal: "strength", levels: null };
       $("ob").classList.remove("hidden");
       obRender();
     }
     function obClose() { store.set(obKey(), true); $("ob").classList.add("hidden"); OB = null; show("today"); }
-    function obRender() { [null, obStrength, obSchedule, obEquipment, obGoal, obSummary][OB.step](); window.scrollTo(0, 0); }
+    function obRender() { [null, obAbout, obStrength, obSchedule, obEquipment, obGoal, obSummary][OB.step](); window.scrollTo(0, 0); }
 
     // Shared frame: top row, progress bars, title, lead, body, pinned primary button.
     function obFrame({ title, lead, body, next, label, summary }) {
@@ -1546,13 +1590,13 @@
       if (summary) { const b = el("button", "ob-link", "← Edit answers"); b.onclick = () => { OB.step = 1; obRender(); }; top.append(b); }
       else if (OB.step === 1) { const b = el("button", "ob-link", "Skip for now"); b.onclick = obClose; top.append(b); }
       else { const b = el("button", "ob-link", "← Back"); b.onclick = () => { OB.step--; obRender(); }; top.append(b); }
-      if (!summary) top.append(el("span", "kicker kicker-sm", `Step ${OB.step} of 4`));
+      if (!summary) top.append(el("span", "kicker kicker-sm", `Step ${OB.step} of 5`));
       const bars = el("div", "ob-bars");
-      for (let i = 1; i <= 4; i++) bars.append(el("i", i <= OB.step && !summary ? "on" : ""));
+      for (let i = 1; i <= 5; i++) bars.append(el("i", i <= OB.step && !summary ? "on" : ""));
       const btn = el("button", "btn btn-block ob-next", label); btn.type = "button"; btn.onclick = () => next(btn);
       const head = summary ? [el("span", "kicker hl", "Your starting point")] : [];
       const h1 = el("h1", "", title); h1.tabIndex = -1;
-      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, h1, el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 3 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
+      root.replaceChildren(top, ...(summary ? [] : [bars]), ...head, h1, el("p", "ob-lead", lead), body, el("div", "ob-spacer"), ...(OB.step === 4 ? [el("p", "meta ob-foot", "You can change this any time in Account.")] : []), btn);
       h1.focus(); // screen readers announce the step; no focus ring on a secondary link
     }
 
@@ -1569,6 +1613,36 @@
       const l = el("label", "ob-check"); const i = el("input"); i.type = "checkbox"; i.id = id; i.checked = checked;
       i.onchange = () => onchange(i.checked);
       l.append(i, el("span", "ob-box"), el("span", "", text)); return l;
+    }
+
+    // Step 1: gender, only for the coach. Continue with nothing picked saves "unspecified".
+    function obAbout() {
+      const cards = el("div", "ob-stack"); cards.setAttribute("role", "radiogroup"); cards.setAttribute("aria-label", "Gender");
+      for (const [id, name] of OB_GENDERS) {
+        const c = el("button", "ob-card ob-goal ob-gender"); c.type = "button"; c.setAttribute("role", "radio"); c.setAttribute("aria-checked", String(id === OB.gender));
+        c.append(el("span", "ob-radio"), el("b", "ob-equip-text", name));
+        c.onclick = () => { OB.gender = id; cards.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === c))); };
+        cards.append(c);
+      }
+      const body = el("div", "ob-stack ob-stack-tight");
+      body.append(cards, el("p", "meta ob-note", "Only your coach sees it. Change it anytime in Account."));
+      obFrame({ title: "Who's training?", lead: "Your coach uses this to talk to you, not at you. Your plan comes from what you can do, not from this.", body, label: "Continue", next: () => { OB.step = 2; obRender(); } });
+    }
+
+    /** Upper / 50 / 50 / Lower pills with a hint row. onpick(focus) runs on each tap. */
+    function focusPicker(current, onpick, labelClass) {
+      const wrap = el("div", "ob-stack ob-stack-tight");
+      const head = el("div", "ob-row"), hint = el("span", "meta");
+      head.append(el("span", labelClass, "Focus"), hint);
+      const pills = el("div", "ob-pills"); pills.setAttribute("role", "radiogroup"); pills.setAttribute("aria-label", "Focus");
+      const paint = (f) => { hint.textContent = FOCUS.find((x) => x[0] === f)[2]; pills.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.v === f))); };
+      for (const [id, name] of FOCUS) {
+        const b = el("button", "chip", name); b.type = "button"; b.dataset.v = id; b.setAttribute("role", "radio");
+        b.onclick = async () => { const prev = current; current = id; paint(id); if ((await onpick(id)) === false) { current = prev; paint(prev); } };
+        pills.append(b);
+      }
+      wrap.append(head, pills); paint(current); wrap.set = (f) => { current = f; paint(f); };
+      return wrap;
     }
 
     function obStrength() {
@@ -1588,7 +1662,7 @@
       body.append(
         card("pullups", 100, "Strict pull-ups", "dead hang, chin over", "That's where most people start. You'll begin with rows and slow negatives."),
         card("pushups", 200, "Push-ups", "chest to fist height", ""));
-      obFrame({ title: "How strong are you today?", lead: "Your best single set, good form. A guess is fine. You can retest later.", body, label: "Continue", next: () => { OB.step = 2; obRender(); } });
+      obFrame({ title: "How strong are you today?", lead: "Your best single set, good form. A guess is fine. You can retest later.", body, label: "Continue", next: () => { OB.step = 3; obRender(); } });
     }
 
     function obSchedule() {
@@ -1617,7 +1691,7 @@
       }
       body.append(head, tiles, strip, el("span", "kicker kicker-sm", "Minutes per session"), mins, el("p", "meta", "Includes warm-up and rest between sets."));
       paint();
-      obFrame({ title: "When do you train?", lead: "Pick what you'll actually keep. Three short sessions beat five skipped ones.", body, label: "Continue", next: () => { OB.step = 3; obRender(); } });
+      obFrame({ title: "When do you train?", lead: "Pick what you'll actually keep. Three short sessions beat five skipped ones.", body, label: "Continue", next: () => { OB.step = 4; obRender(); } });
     }
 
     function obEquipment() {
@@ -1636,7 +1710,7 @@
         }
         body.append(card);
       }
-      obFrame({ title: "What can you train on?", lead: "Pick everything you have. We only plan exercises you can actually do.", body, label: "Continue", next: () => { OB.step = 4; obRender(); } });
+      obFrame({ title: "What can you train on?", lead: "Pick everything you have. We only plan exercises you can actually do.", body, label: "Continue", next: () => { OB.step = 5; obRender(); } });
     }
 
     function obGoal() {
@@ -1649,15 +1723,18 @@
         c.onclick = () => { OB.goal = id; body.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", String(x === c))); };
         body.append(c);
       }
-      obFrame({ title: "What are you after?", lead: "Tell us what you're chasing. Every plan trains your whole body.", body, label: "See my starting point", next: obSubmit });
+      const all = el("div", "ob-stack");
+      all.append(body, focusPicker(OB.focus, (f) => { OB.focus = f; }, "kicker kicker-sm"));
+      obFrame({ title: "What are you after?", lead: "What you're chasing, and where you want the work.", body: all, label: "See my starting point", next: obSubmit });
     }
 
     async function obSubmit(btn) {
       btn.disabled = true;
       try {
         const r = await App.api("/api/baseline", { method: "PUT", body: {
-          pullups: OB.pullups, pushups: OB.pushups, equipment: [...OB.equipment], daysPerWeek: OB.days, minutes: OB.minutes, goal: OB.goal } });
-        OB.levels = r.levels; OB.step = 5; obRender();
+          pullups: OB.pullups, pushups: OB.pushups, equipment: [...OB.equipment], daysPerWeek: OB.days, minutes: OB.minutes, goal: OB.goal,
+          focus: OB.focus, gender: OB.gender ?? "unspecified" } });
+        OB.levels = r.levels; OB.step = 6; obRender();
       } catch (e) { App.toast(e.message, "error"); btn.disabled = false; }
     }
 

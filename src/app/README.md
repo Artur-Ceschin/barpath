@@ -23,7 +23,10 @@ Update this file in the same change whenever a module, route or stored item chan
    (`startingLevels`), capped by equipment.
 2. **Week.** `rulePlan` builds every session as full body: pull, push, dip, legs, then biceps or
    triceps (alternating), + core from intermediate, + skill practice first for advanced (Pro).
-   Pro users get the AI to rebalance sets (2–5) on that template; it can't pick exercises.
+   Focus (`focusSets`, BP-034) shifts sets: upper = legs 2, pull and push +1; lower = legs +2, pull, push
+   and dip −1; 50 / 50 = unchanged; always 2–5.
+   Pro users get the AI to rebalance sets (2–5) on that template; it can't pick exercises. Its prompt gets
+   the focus and, when given, the gender (gender never changes the rules).
 3. **Days.** `SCHEDULE` spreads sessions over fixed weekdays. `sessionStatus` says if the next
    session is today, a catch-up (due earlier this week) or later (rest day).
 4. **Exercises.** A plan stores chains, not exercises. `exerciseFor(chain, step, baseline)` resolves
@@ -37,7 +40,8 @@ Update this file in the same change whenever a module, route or stored item chan
 | --- | --- | --- |
 | `GET /api/exercises` | public | Library by chain + ring versions, with animation frames and `guide` (when the exercise has one). Cached in memory. |
 | `GET /_figure.js` | public | The 3D figure as one browser module (three.js + model + texture, ~1.3 MB, built by `web/figure/bundle.mjs`). |
-| `PUT /api/baseline` | user | Saves sign-up answers and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. If no workout is logged this week yet, it drops this week's saved plan (and any unfinished first session) so Today rebuilds it from the new answers. |
+| `PUT /api/baseline` | user | Saves sign-up answers (optional `focus` and `gender`, BP-034) and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. If no workout is logged this week yet, it drops this week's saved plan (and any unfinished first session) so Today rebuilds it from the new answers. |
+| `PUT /api/training` | user | Account "Your training": any of `daysPerWeek` (2–5), `focus` (`upper`/`balanced`/`lower`), `gender` (`male`/`female`/`unspecified`). Keeps levels; drops this week's plan if no workout is logged yet (else applies next week). A new gender is tracked as `gender_<value>`. Returns `training`. |
 | `PUT /api/equipment` | user | Changes equipment only; keeps progress, steps levels down to what the equipment allows. |
 | `GET /api/today?tz=` | user | Everything Today needs: status, schedule, the day's resolved items, saved progress, stats, chains, equipment. Generates the week's plan on first visit. |
 | `POST /api/plan` | user | Rebuilds this week's plan (Free: once a week, then 402; Pro: 10 a day, then 429). |

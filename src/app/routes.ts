@@ -10,9 +10,9 @@ import { rateLimit } from "../core/ratelimit.js";
 import { SMOKE_PREFIX, track } from "../core/events.js";
 import { asset, HttpError, json, requireFields, type Router, type User } from "../core/http.js";
 import {
-  EQUIPMENT, GOALS, capLevels, exerciseFor, estimateMinutes, progress, rulePlan, sessionStatus, startingLevels, streak,
+  EQUIPMENT, FOCUSES, GENDERS, GOALS, capLevels, exerciseFor, estimateMinutes, progress, rulePlan, sessionStatus, startingLevels, streak,
   SCHEDULE, tier, validateAiPlan, weekdayOf, weeksBetween, weekStart, addWeeks,
-  type Baseline, type Levels, type PlanDay,
+  type Baseline, type Focus, type Gender, type Levels, type PlanDay,
 } from "./coach.js";
 import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
@@ -34,7 +34,9 @@ async function aiSets(u: User, p: Profile, template: PlanDay[], levels: Levels):
         "You are a calisthenics coach. For each day, choose sets (2-5) for each listed exercise, in order. " +
         'Reply as {"days":[{"sets":[<n>,...]}]}. Do not add, remove or rename exercises.',
       prompt:
-        `Goal: ${p.baseline.goal}. Minutes per session: ${p.baseline.minutes}.\n` +
+        `Goal: ${p.baseline.goal}. Minutes per session: ${p.baseline.minutes}. ` +
+        `Focus: ${p.baseline.focus ?? "balanced"} body (keep that balance).` +
+        (p.baseline.gender && p.baseline.gender !== "unspecified" ? ` Trainee: ${p.baseline.gender}.` : "") + "\n" +
         template.map((d, i) => `Day ${i + 1}: ${describe(d)}`).join("\n"),
       maxTokens: 400,
     });
@@ -53,6 +55,24 @@ async function generateWeek(u: User, p: Profile, week: string): Promise<Week> {
   };
   await db().put(item);
   return item;
+}
+
+const trainingOf = (b: Baseline) => ({ daysPerWeek: b.daysPerWeek, focus: b.focus ?? "balanced", gender: b.gender ?? "unspecified" });
+
+function parseFocus(v: unknown): Focus {
+  if (!FOCUSES.includes(v as Focus)) throw new HttpError(400, `Pick a focus: ${FOCUSES.join(", ")}.`, "bad_request");
+  return v as Focus;
+}
+function parseGender(v: unknown): Gender {
+  if (!GENDERS.includes(v as Gender)) throw new HttpError(400, `Pick a gender: ${GENDERS.join(", ")}.`, "bad_request");
+  return v as Gender;
+}
+
+/** Until a workout is logged this week, drop the saved week (and its unfinished first session) so Today rebuilds it. */
+async function dropUnstartedWeek(u: User, t: Date) {
+  const week = weekStart(t);
+  if (!planWorkouts(await workoutsOf(u), week).length)
+    await Promise.all([db().delete(pk(u), `WEEK#${week}`), db().delete(pk(u), sessionKey(week, 0))]);
 }
 
 /** Free plans keep the levels they were generated with; Pro plans follow the live levels. */
@@ -151,17 +171,18 @@ export function registerAppRoutes(r: Router) {
         minutes: int(body.minutes, 15, 90, "Minutes per session"),
         goal: body.goal,
       };
+      const extra = req.body as { focus?: unknown; gender?: unknown };
+      if (extra.focus !== undefined) baseline.focus = parseFocus(extra.focus);
+      if (extra.gender !== undefined) baseline.gender = parseGender(extra.gender);
       const prev = await db().get<Profile>(pk(req.user!), "BASELINE");
       const profile: Profile = {
         pk: pk(req.user!), sk: "BASELINE", baseline, levels: startingLevels(baseline), assumed: false,
         firstWeek: prev?.firstWeek ?? weekStart(localNow(req)),
       };
       await db().put(profile);
-      // Today runs before the sign-up flow and saves a week from the default answers; until a workout
-      // is logged, drop it (and any unfinished first session) so the week follows the new answers.
-      const week = weekStart(localNow(req));
-      if (!planWorkouts(await workoutsOf(req.user!), week).length)
-        await Promise.all([db().delete(pk(req.user!), `WEEK#${week}`), db().delete(pk(req.user!), sessionKey(week, 0))]);
+      if (baseline.gender) await track(`gender_${baseline.gender}`, req.user!.id); // unique_gender_* = sign-ups by gender
+      // Today runs before the sign-up flow and saves a week from the default answers.
+      await dropUnstartedWeek(req.user!, localNow(req));
       return json({
         baseline,
         levels: CHAINS.map((c) => {
@@ -169,6 +190,25 @@ export function registerAppRoutes(r: Router) {
           return { chain: c, label: CHAIN_LABEL[c], exercise: ex.name, target: profile.levels[c].target, unit: ex.unit };
         }),
       });
+    },
+    "user",
+  );
+
+  // Days a week, focus and gender (Account). Keeps levels and progress.
+  r.put(
+    "/api/training",
+    async (req) => {
+      const u = req.user!;
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const p = await getProfile(u, localNow(req));
+      const baseline: Baseline = { ...p.baseline };
+      if (body.daysPerWeek !== undefined) baseline.daysPerWeek = int(body.daysPerWeek, 2, 5, "Days per week");
+      if (body.focus !== undefined) baseline.focus = parseFocus(body.focus);
+      if (body.gender !== undefined) baseline.gender = parseGender(body.gender);
+      await db().patch(pk(u), "BASELINE", { baseline });
+      if (body.gender !== undefined && body.gender !== p.baseline.gender) await track(`gender_${baseline.gender}`, u.id);
+      await dropUnstartedWeek(u, localNow(req));
+      return json({ training: trainingOf(baseline) });
     },
     "user",
   );
@@ -209,6 +249,7 @@ export function registerAppRoutes(r: Router) {
         plan: u.plan,
         tier: tier(p.levels, p.baseline, isPro(u)),
         equipment: p.baseline.equipment,
+        training: trainingOf(p.baseline),
         assumedBaseline: p.assumed,
         week: { number: weeksBetween(p.firstWeek, week) + 1, start: week, days: plan.days.length },
         weekday: weekdayOf(t),

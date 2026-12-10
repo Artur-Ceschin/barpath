@@ -23,11 +23,11 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 
 ## Sign-up baseline flow (`#ob`, full-screen overlay over the app)
 
-- **Goal:** give a new user a plan that matches what they can do and own, in four short steps.
-- **Design:** `designs/signup-flow.md` + `signup-{strength,schedule,equipment,goal,start}-mobile.png`. Desktop is the same centered column (max 520px).
+- **Goal:** give a new user a plan that matches what they can do and own, in five short steps.
+- **Design:** `designs/signup-flow.md` + `signup-{strength,schedule,equipment,goal,start}-mobile.png`; step 1 and the focus row: `signup-about-mobile.png`, `signup-goal-focus-mobile.png` (BP-034). Desktop is the same centered column (max 520px).
 - **When:** after `GET /api/today` returns `assumedBaseline: true` and the browser has no `onboarded-<userId>` flag. Finishing or "Skip for now" sets the flag, so it shows once; skipping keeps `DEFAULT_BASELINE`.
-- **API:** `PUT /api/baseline` on step 4 ("See my starting point"); then `GET /api/today` on "Start my plan".
-- **Steps:** 1 Strength (steppers 0–100 / 0–200, "I can't do one yet" = 0), 2 Schedule (2–5 days, 20/30/45/60 min), 3 Equipment (floor always on), 4 Goal (strength, muscle, skill is tagged Pro but free users may pick it). Back keeps answers.
+- **API:** `PUT /api/baseline` on step 5 ("See my starting point"); then `GET /api/today` on "Start my plan".
+- **Steps:** 1 About you (Male / Female / Prefer not to say; Continue with nothing picked sends `unspecified`), 2 Strength (steppers 0–100 / 0–200, "I can't do one yet" = 0), 3 Schedule (2–5 days, 20/30/45/60 min), 4 Equipment (floor always on), 5 Goal (strength, muscle, skill is tagged Pro but free users may pick it) + Focus pills (Upper / 50 / 50 / Lower, default 50 / 50, hint for the selected one). Back keeps answers.
 - **Summary:** one row per chain from the response (`label`, `exercise`, `target` + `unit`); "Edit answers" returns to step 1 with answers kept.
 - **States:** submit disables the button and toasts the server message on error. Steppers can't leave their limits.
 
@@ -130,8 +130,11 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 
 ## Account (`#view-account`)
 
-- **Goal:** equipment, plan and data controls in one place.
-- **Design:** `designs/app-account-desktop.png`.
+- **Goal:** training, equipment, plan and data controls in one place.
+- **Design:** `designs/app-account-desktop.png`; Your training: `designs/app-account-training-mobile.png`.
+- **Your training:** Days a week (2–5 tiles, weekdays on the right), Focus (Upper / 50 / 50 / Lower) and
+  Gender (Male / Female / Not saying). Each tap calls `PUT /api/training`, reloads Today and toasts; on error
+  the card redraws from Today.
 - **Equipment:** switches for pull-up bar, dip bars, gymnastic rings (floor always included). A
   change calls `PUT /api/equipment`, reloads Today and keeps progress.
 - **Progress:** a row that opens Progress.

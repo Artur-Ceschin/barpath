@@ -81,8 +81,20 @@
     {
       "name": "app-exercises-desktop",
       "width": 1440
+    },
+    {
+      "name": "signup-about-mobile",
+      "width": 390
+    },
+    {
+      "name": "signup-goal-focus-mobile",
+      "width": 390
+    },
+    {
+      "name": "app-account-training-mobile",
+      "width": 390
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-12-09T14:30:00.000Z"
+  "exportedAt": "2026-12-10"
 }
