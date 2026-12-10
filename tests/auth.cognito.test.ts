@@ -1,7 +1,7 @@
 // BP-035: sign-up and login on Cognito (in-memory stand-in here), with our own session cookie on top.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { memoryIdp } from "../src/core/idp.js";
-import { expireUnconfirmed } from "../src/core/handler.js";
+import { IdpError, memoryIdp } from "../src/core/idp.js";
+import { expireUnconfirmed, handle } from "../src/core/handler.js";
 import { db } from "../src/core/db.js";
 import { call, resetDb } from "./helpers.js";
 
@@ -80,6 +80,32 @@ describe("account deletion", () => {
     expect((await call("DELETE", "/api/auth/me", { token: body.token })).status).toBe(200);
     expect((await call("POST", "/api/auth/login", { body: { email, password } })).status).toBe(401);
     expect((await call("POST", "/api/auth/signup", { body: { email, password } })).status).toBe(201);
+  });
+});
+
+describe("login on an unconfirmed account (BP-036)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("answers 429, not 500, when Cognito refuses another code", async () => {
+    await signupPending();
+    vi.spyOn(memoryIdp, "resendCode").mockRejectedValue(new IdpError("rate_limited"));
+    const r = await call("POST", "/api/auth/login", { body: { email, password } });
+    expect(r.status).toBe(429);
+    expect(r.body.error).toBe("rate_limited");
+  });
+
+  it("stops sending codes after the per-IP resend limit", async () => {
+    await signupPending();
+    const resend = vi.spyOn(memoryIdp, "resendCode");
+    const login = () =>
+      handle({
+        method: "POST", path: "/api/auth/login", query: {}, params: {}, ip: "203.0.113.20",
+        rawBody: JSON.stringify({ email, password }), body: { email, password },
+        headers: { host: "test.local", "content-type": "application/json" },
+      });
+    for (let i = 0; i < 10; i++) expect((await login()).status).toBe(202);
+    expect((await login()).status).toBe(429);
+    expect(resend).toHaveBeenCalledTimes(10);
   });
 });
 
