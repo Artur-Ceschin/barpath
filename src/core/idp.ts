@@ -3,7 +3,7 @@
 // so the page only ever talks to this app and our screens stay ours.
 import { randomUUID } from "node:crypto";
 import {
-  AdminConfirmSignUpCommand, AdminDeleteUserCommand, CognitoIdentityProviderClient, ConfirmForgotPasswordCommand,
+  AdminConfirmSignUpCommand, AdminDeleteUserCommand, CognitoIdentityProviderClient, ConfirmForgotPasswordCommand, ListUsersCommand,
   ConfirmSignUpCommand, ForgotPasswordCommand, InitiateAuthCommand, ResendConfirmationCodeCommand, SignUpCommand,
 } from "@aws-sdk/client-cognito-identity-provider";
 
@@ -30,6 +30,8 @@ export interface Idp {
   adminConfirm(email: string): Promise<void>;
   /** Removes the user; a user that's already gone is fine. */
   adminDelete(email: string): Promise<void>;
+  /** Deletes users who never confirmed their email and signed up before `cutoff`. Returns how many. */
+  deleteUnconfirmedBefore(cutoff: Date): Promise<number>;
 }
 
 const COGNITO_ERRORS: Record<string, IdpErrorKind> = {
@@ -103,6 +105,22 @@ class CognitoIdp implements Idp {
       if ((e as Error).name !== "UserNotFoundException") throw e;
     }
   }
+  async deleteUnconfirmedBefore(cutoff: Date) {
+    let deleted = 0;
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(new ListUsersCommand({
+        UserPoolId: this.poolId, Filter: 'cognito:user_status = "UNCONFIRMED"', Limit: 60, PaginationToken: token,
+      }));
+      for (const u of page.Users ?? []) {
+        if (!u.Username || !u.UserCreateDate || u.UserCreateDate >= cutoff) continue;
+        await this.client.send(new AdminDeleteUserCommand({ UserPoolId: this.poolId, Username: u.Username }));
+        deleted++;
+      }
+      token = page.PaginationToken;
+    } while (token);
+    return deleted;
+  }
 }
 
 /** Behaves like the Cognito pool (min 8 characters, 6-digit codes). Codes are readable for tests and printed in dev. */
@@ -110,7 +128,7 @@ export class MemoryIdp implements Idp {
   /** Off by default so tests and `pnpm dev` sign up in one step; tests turn it on, and `AUTH_CONFIRM=1 pnpm dev`
    * shows the code screen (the code is printed in the terminal). */
   requireConfirmation = process.env.AUTH_CONFIRM === "1";
-  private users = new Map<string, { sub: string; password: string; confirmed: boolean; code?: string; resetCode?: string }>();
+  private users = new Map<string, { sub: string; password: string; confirmed: boolean; createdAt: Date; code?: string; resetCode?: string }>();
 
   reset() {
     this.users.clear();
@@ -131,7 +149,7 @@ export class MemoryIdp implements Idp {
     if (this.users.has(email)) throw new IdpError("exists");
     if (password.length < 8) throw new IdpError("weak_password");
     const confirmed = !this.requireConfirmation, sub = randomUUID();
-    this.users.set(email, { sub, password, confirmed, code: confirmed ? undefined : this.newCode(email) });
+    this.users.set(email, { sub, password, confirmed, createdAt: new Date(), code: confirmed ? undefined : this.newCode(email) });
     return { confirmed, sub };
   }
   async confirmSignUp(email: string, code: string) {
@@ -168,6 +186,15 @@ export class MemoryIdp implements Idp {
   }
   async adminDelete(email: string) {
     this.users.delete(email);
+  }
+  async deleteUnconfirmedBefore(cutoff: Date) {
+    let deleted = 0;
+    for (const [email, u] of this.users) {
+      if (u.confirmed || u.createdAt >= cutoff) continue;
+      this.users.delete(email);
+      deleted++;
+    }
+    return deleted;
   }
 }
 

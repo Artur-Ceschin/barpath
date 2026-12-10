@@ -132,6 +132,10 @@ are random:
   "Resource": "arn:aws:cognito-idp:us-east-1:<account-id>:userpool/*" }
 ```
 
+The daily `expireUnconfirmed` job (BP-037) adds an EventBridge rule. If the deploy fails on it, add to
+`barpath-deploy`: `events:PutRule`, `events:PutTargets`, `events:DescribeRule`, `events:DeleteRule`,
+`events:RemoveTargets` on `arn:aws:events:us-east-1:<account-id>:rule/mvp-calisthenics-coach-*`.
+
 After the first deploy, add a Stripe webhook pointing at `<api url>/api/billing/webhook` (events `checkout.session.completed`,
 `customer.subscription.deleted`) and store its
 signing secret as `/mvp/calisthenics-coach/<stage>/STRIPE_WEBHOOK_SECRET`.

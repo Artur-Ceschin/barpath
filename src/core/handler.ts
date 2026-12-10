@@ -9,6 +9,7 @@ import { registerBillingRoutes } from "./billing.js";
 import { registerEventRoutes } from "./events.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { asset, html, HttpError, json, Router, type Req, type Res } from "./http.js";
+import { idp } from "./idp.js";
 import { formatMoney, locale, t } from "./i18n.js";
 import { secret } from "./secrets.js";
 import pkg from "../../package.json";
@@ -163,6 +164,17 @@ export function toReq(event: APIGatewayProxyEventV2): Req {
     body,
     ip: event.requestContext.http.sourceIp,
   };
+}
+
+/**
+ * BP-037, run daily by EventBridge: deletes sign-ups left unconfirmed for over 24 hours, so nobody can hold
+ * someone else's email by signing up with it and never entering the code. They have no data in our table yet
+ * (the profile is created on confirmation).
+ */
+export async function expireUnconfirmed() {
+  const deleted = await idp().deleteUnconfirmedBefore(new Date(Date.now() - 24 * 3600_000));
+  console.log(JSON.stringify({ job: "expire-unconfirmed", deleted }));
+  return { deleted };
 }
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {

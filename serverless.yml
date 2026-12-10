@@ -66,6 +66,7 @@ provider:
           Action:
             - cognito-idp:AdminConfirmSignUp
             - cognito-idp:AdminDeleteUser
+            - cognito-idp:ListUsers
           Resource: { "Fn::GetAtt": [UserPool, Arn] }
         - Effect: Allow
           Action:
@@ -83,6 +84,12 @@ functions:
     handler: dist/handler.handler
     events:
       - httpApi: "*"
+  # BP-037: deletes sign-ups left unconfirmed for over 24 hours (same bundle, no HTTP route).
+  expireUnconfirmed:
+    handler: dist/handler.expireUnconfirmed
+    timeout: 120
+    events:
+      - schedule: rate(1 day)
 
 resources:
   # BP-032: caps the whole API so a flood can't scale Lambda, DynamoDB and Bedrock (and the bill) without
