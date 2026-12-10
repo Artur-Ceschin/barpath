@@ -74,6 +74,8 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
 - Our user id is Cognito's `sub`: `USER#<sub>` in the table is the same user as in the Cognito console
   (smoke users get `smoke-<sub>`). `EMAIL#<email>` still maps an email to that id.
 - Account deletion removes the Cognito user (after Stripe, before the data).
+- Sign-ups left unconfirmed for over 24 hours are deleted by the daily `expireUnconfirmed` Lambda (BP-037), so
+  nobody can hold someone else's email by never entering the code.
 - Smoke-check users (`*@smoke.invalid`) can't read email, so the server confirms them (`AdminConfirmSignUp`).
 - Email comes from Cognito's default sender (about 50 a day, generic address) until the domain (BP-008)
   moves it to SES. Look up users in the console: Cognito → User pools → `mvp-calisthenics-coach-<stage>`.

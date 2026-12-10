@@ -1,6 +1,7 @@
 // BP-035: sign-up and login on Cognito (in-memory stand-in here), with our own session cookie on top.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { memoryIdp } from "../src/core/idp.js";
+import { expireUnconfirmed } from "../src/core/handler.js";
 import { db } from "../src/core/db.js";
 import { call, resetDb } from "./helpers.js";
 
@@ -79,5 +80,30 @@ describe("account deletion", () => {
     expect((await call("DELETE", "/api/auth/me", { token: body.token })).status).toBe(200);
     expect((await call("POST", "/api/auth/login", { body: { email, password } })).status).toBe(401);
     expect((await call("POST", "/api/auth/signup", { body: { email, password } })).status).toBe(201);
+  });
+});
+
+describe("expiring unconfirmed sign-ups (BP-037)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("frees an email held by a sign-up left unconfirmed for over 24 hours", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-10T08:00:00Z"), toFake: ["Date"] });
+    await signupPending(); // someone else signed up with this email and never entered the code
+    expect((await call("POST", "/api/auth/signup", { body: { email, password: "other-password" } })).status).toBe(409);
+    vi.setSystemTime(new Date("2026-12-11T09:00:00Z"));
+    expect(await expireUnconfirmed()).toEqual({ deleted: 1 });
+    const r = await call("POST", "/api/auth/signup", { body: { email, password: "other-password" } });
+    expect(r.status).toBe(202); // the real owner gets a fresh code
+  });
+
+  it("keeps confirmed accounts and sign-ups from the last 24 hours", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-10T08:00:00Z"), toFake: ["Date"] });
+    await call("POST", "/api/auth/signup", { body: { email: "done@test.local", password } }); // confirmed
+    await signupPending();
+    vi.setSystemTime(new Date("2026-12-11T07:00:00Z")); // 23 hours later
+    expect(await expireUnconfirmed()).toEqual({ deleted: 0 });
+    vi.setSystemTime(new Date("2026-12-20T08:00:00Z"));
+    expect(await expireUnconfirmed()).toEqual({ deleted: 1 });
+    expect((await call("POST", "/api/auth/login", { body: { email: "done@test.local", password } })).status).toBe(200);
   });
 });
