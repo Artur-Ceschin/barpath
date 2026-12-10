@@ -119,7 +119,7 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 - **Design:** `designs/app-progress-{free,pro,empty}-mobile.png`.
 - **API:** reuses the loaded `GET /api/today` (`stats`, `chains`, `week`, `day`); Pro adds `GET /api/history`
   (newest first, 50 per page, cached until Today reloads). "Show older workouts" reveals 20 more and, when
-  the loaded ones run out, fetches the next page with `?before=<oldest createdAt>`; it hides when `hasMore` is false.
+  the loaded ones run out, fetches the next page with `?before=<next>`; it hides when `hasMore` is false.
 - **Top:** "N workouts since <first plan week>", the streak (orange; gray at 0) with a hint for the next
   week, the last 4 weeks as blocks (trained = filled, otherwise dashed), workouts total and this week.
 - **Where you are:** one row per chain: label, current exercise, ladder, `step/of`.

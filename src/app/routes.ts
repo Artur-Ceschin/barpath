@@ -320,7 +320,7 @@ export function registerAppRoutes(r: Router) {
     "/api/history",
     async (req) => {
       const before = req.query.before;
-      if (before !== undefined && !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(before)) throw new HttpError(400, "Invalid before cursor.");
+      if (before !== undefined && !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z(#[\w-]+)?$/.test(before)) throw new HttpError(400, "Invalid before cursor.");
       // One extra row tells us whether older workouts exist.
       const rows = await db().query<Workout>(pk(req.user!), {
         prefix: "WORKOUT#",
@@ -328,9 +328,12 @@ export function registerAppRoutes(r: Router) {
         limit: HISTORY_PAGE + 1,
         before: before && `WORKOUT#${before}`,
       });
+      const page = rows.slice(0, HISTORY_PAGE);
       return json({
-        workouts: rows.slice(0, HISTORY_PAGE).map(({ pk: _p, sk: _s, ...w }) => w),
+        workouts: page.map(({ pk: _p, sk: _s, ...w }) => w),
         hasMore: rows.length > HISTORY_PAGE,
+        // `createdAt#id` of the last row: unique, so workouts sharing a millisecond are never skipped.
+        next: page.at(-1)?.sk.slice("WORKOUT#".length),
       });
     },
     "pro",

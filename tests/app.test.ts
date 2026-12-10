@@ -272,7 +272,8 @@ describe("free vs pro", () => {
     const { token, user } = await signup();
     await setPlan(user.id, "pro");
     for (let i = 0; i < 260; i++) {
-      const createdAt = new Date(Date.UTC(2026, 0, 1) + i * 60_000).toISOString();
+      // Pairs share a millisecond so a page boundary can fall between them.
+      const createdAt = new Date(Date.UTC(2026, 0, 1) + Math.floor(i / 2) * 60_000).toISOString();
       await db().put({ pk: `USER#${user.id}`, sk: `WORKOUT#${createdAt}#w${i}`, name: `W${i}`, createdAt });
     }
     const seen: string[] = [];
@@ -282,7 +283,7 @@ describe("free vs pro", () => {
       expect(r.status).toBe(200);
       seen.push(...r.body.workouts.map((w: { name: string }) => w.name));
       if (!r.body.hasMore) break;
-      path = `/api/history?before=${encodeURIComponent(r.body.workouts.at(-1).createdAt)}`;
+      path = `/api/history?before=${encodeURIComponent(r.body.next)}`;
     }
     expect(seen).toHaveLength(260);
     expect(seen[0]).toBe("W259");

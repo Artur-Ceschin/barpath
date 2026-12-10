@@ -37,4 +37,4 @@ older workouts exist (found by the review of PR #18, BP-002).
 - `src/core/db.ts`: `query` gets a `before` option (sort-key upper bound, DynamoDB `BETWEEN`) in both drivers; needed for the key condition.
 - Progress: "Show older workouts" fetches the next page with `before=<oldest loaded createdAt>` when loaded workouts run out; hides only when `hasMore` is false and all loaded are shown.
 - Validation: new test pages through 260 workouts to the oldest (no duplicates); existing test covers Free 402 and 401; lint, typecheck, test pass.
-- Follow-up: two workouts with the identical millisecond `createdAt` straddling a page boundary would skip one; negligible, fix by using the full sort key as cursor if it ever matters.
+- Review fixes: cursor is `createdAt#id` (`next`), so workouts sharing a millisecond are not skipped; double taps are ignored while a page loads; `before` uses DynamoDB `ExclusiveStartKey`, no `prefix` requirement.
