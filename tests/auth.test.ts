@@ -116,3 +116,26 @@ describe("Stripe webhook retries (BP-030)", () => {
     expect((await call("GET", "/api/auth/me", { token })).body.user.plan).toBe("pro");
   });
 });
+
+describe("Checkout for friends with a 100%-off code (BP-033)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.STRIPE_SECRET_KEY;
+    resetSecrets();
+  });
+
+  it("accepts promo codes and asks for a card only when the total isn't $0", async () => {
+    const { token } = await signup();
+    process.env.STRIPE_SECRET_KEY = "sk_test_dummy";
+    resetSecrets();
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ url: "https://checkout.stripe.test/s" })));
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await call("POST", "/api/billing/checkout", { token, body: {} });
+    expect(r.status).toBe(200);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("https://api.stripe.com/v1/checkout/sessions");
+    const body = new URLSearchParams(init.body as string);
+    expect(body.get("allow_promotion_codes")).toBe("true");
+    expect(body.get("payment_method_collection")).toBe("if_required");
+  });
+});

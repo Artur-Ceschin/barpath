@@ -82,6 +82,8 @@ export function registerBillingRoutes(r: Router) {
         "line_items[0][price_data][recurring][interval]": "month",
         "line_items[0][price_data][product_data][name]": `${process.env.APP_NAME ?? "App"} Pro`,
         allow_promotion_codes: "true",
+        // A 100%-off promo code (friends beta) makes the total $0: don't ask those users for a card.
+        payment_method_collection: "if_required",
       });
       await track("checkout_started", user.id);
       return json({ url: session.url });
