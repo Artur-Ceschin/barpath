@@ -1,9 +1,11 @@
 // Test helpers for calling the app in-process. CORE FILE — do not edit.
 import { memoryDb } from "../src/core/db.js";
+import { memoryIdp } from "../src/core/idp.js";
 import { handle } from "../src/core/handler.js";
 
 export function resetDb() {
   memoryDb.reset();
+  memoryIdp.reset();
 }
 
 export async function call(

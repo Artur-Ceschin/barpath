@@ -39,7 +39,7 @@ createServer(async (req, res) => {
   for await (const c of req) chunks.push(c as Buffer);
   const url = new URL(req.url ?? "/", "http://localhost");
   const body = Buffer.concat(chunks).toString();
-  const isAuth = req.method === "POST" && (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/signup");
+  const isAuth = req.method === "POST" && ["/api/auth/login", "/api/auth/signup", "/api/auth/confirm"].includes(url.pathname);
   const out = isAuth ? await devAuth(url, req.headers, body) : await call(req.method ?? "GET", url, req.headers, body);
   res.writeHead(out.statusCode, out.headers);
   res.end(out.body);

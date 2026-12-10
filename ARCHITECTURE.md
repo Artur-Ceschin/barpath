@@ -59,6 +59,25 @@ outside AWS (`src/core/secrets.ts`).
 | `STRIPE_SECRET_KEY` | Checkout sessions. Without it billing answers 503 and everyone stays Free. |
 | `STRIPE_WEBHOOK_SECRET` | Verifying `POST /api/billing/webhook`. |
 
+### Logins: Amazon Cognito (BP-035)
+
+The user pool (`UserPool` in `serverless.yml`, Lite tier) holds email + password and emails the 6-digit
+codes. The page never talks to Cognito: our routes call it from the Lambda (`src/core/idp.ts`), so the
+screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `COGNITO_USER_POOL_ID` and
+`COGNITO_CLIENT_ID`; without them (tests, `pnpm dev`) an in-memory stand-in is used.
+
+- Sign-up: `POST /api/auth/signup` → 202 `{ confirm }` and Cognito emails a code → `POST /api/auth/confirm`
+  `{ email, code, password }` creates our `PROFILE` and sets the cookie. `POST /api/auth/resend` sends a new
+  code (same answer for unknown emails).
+- Login: Cognito checks the password, then we set our cookie. An unconfirmed account gets a fresh code
+  (202 `{ confirm }`) instead of a session. Our per-email lockout (`THROTTLE#`) stays in front.
+- Our user id is Cognito's `sub`: `USER#<sub>` in the table is the same user as in the Cognito console
+  (smoke users get `smoke-<sub>`). `EMAIL#<email>` still maps an email to that id.
+- Account deletion removes the Cognito user (after Stripe, before the data).
+- Smoke-check users (`*@smoke.invalid`) can't read email, so the server confirms them (`AdminConfirmSignUp`).
+- Email comes from Cognito's default sender (about 50 a day, generic address) until the domain (BP-008)
+  moves it to SES. Look up users in the console: Cognito → User pools → `mvp-calisthenics-coach-<stage>`.
+
 ## Request lifecycle (`src/core/handler.ts`)
 
 1. API Gateway passes the event; `toReq()` turns it into `{ method, path, query, headers, body }`.
@@ -68,7 +87,7 @@ outside AWS (`src/core/secrets.ts`).
 3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page
    (SPA fallback, with `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}`, `{{VERSION}}` filled in).
 4. The session becomes `req.user`. Browsers send it as the `__Host-bp_session` cookie (httpOnly, Secure,
-   SameSite=Strict, set by signup/login, cleared by `POST /api/auth/logout` and account deletion); API clients
+   SameSite=Strict, set by signup confirmation/login, cleared by `POST /api/auth/logout` and account deletion); API clients
    (smoke checks, tests) send `Authorization: Bearer <jwt>`, which wins if both are present. The token (30 days, no refresh token) carries
    the user's `tokenVersion`; `revokeSessions(userId)` bumps it, so every earlier token stops working.
 5. Auth level of the route: `public`; `user` (401 without a user); `pro` (401, then 402
@@ -94,7 +113,8 @@ The admin token is compared in constant time, and a malformed `%`-escape in a pa
 src/core/      template code shared with other apps (change only when needed, and say so)
   handler.ts   Lambda entry, router wiring, page placeholders, CSP
   http.ts      Req/Res types, Router with :params and auth levels, HttpError, json(), requireFields()
-  auth.ts      sign-up / login / me / delete account; scrypt hashes, HS256 JWTs
+  auth.ts      sign-up / confirm / login / me / delete account; HS256 session JWTs in the cookie
+  idp.ts       Cognito calls (sign-up, codes, password check, admin confirm/delete) + in-memory stand-in
   billing.ts   Stripe Checkout + webhook over the REST API (no SDK); plan stored on the user
   ai.ts        completeJson() over Bedrock Converse with the Lambda role; stub driver for tests/dev
   db.ts        single-table access: DynamoDB, or memory (DB_DRIVER=memory); id(), now()
@@ -119,8 +139,7 @@ deployed package is only `dist/**`.
 
 One HTML page, no framework or client build step. `index.html` loads Bunny Fonts, `/_base.css`,
 `/_theme.css` and `/_sdk.js`, then switches views by hash. The session lives in an httpOnly cookie that
-page scripts can't read; `localStorage` only keeps a `mvp_signed_in` hint. An old `mvp_token` from before
-the cookie (BP-031) is moved into it once by `POST /api/auth/session` and deleted. The exercise figure is three.js with a glTF body model,
+page scripts can't read; `localStorage` only keeps a `mvp_signed_in` hint. The exercise figure is three.js with a glTF body model,
 served as `/_figure.js` only on the pages that show it.
 
 ## Data
@@ -129,7 +148,7 @@ One DynamoDB table, keys by prefix:
 
 | pk | sk | What |
 | --- | --- | --- |
-| `USER#<id>` | `PROFILE` (email, password hash, plan), `BASELINE`, `WEEK#…`, `WORKOUT#…`, `GOALS`, `ROUTINE#…`, `SESSION#…`, `FIRST#<event>` | Everything personal. Deleting the account deletes every item under it. |
+| `USER#<id>` | `PROFILE` (email, plan; the password lives in Cognito), `BASELINE`, `WEEK#…`, `WORKOUT#…`, `GOALS`, `ROUTINE#…`, `SESSION#…`, `FIRST#<event>` | Everything personal. Deleting the account deletes every item under it. |
 | `EMAIL#<email>` | `EMAIL` | Email → user id, written with `ifNotExists` so emails stay unique. |
 | `THROTTLE#<email>` | `<hour>` | Failed logins in that hour (max 10). Expires after 2 h through `ttl`. |
 | `IP#<sha256 of IP>` | `RATE#<name>#<hour>` | Per-IP hits: sign-ups (max 10/h), `POST /api/events` (max 600/h). Only a hash of the IP; expires after 2 hours. |
@@ -174,4 +193,5 @@ flowchart LR
 
 ## Not in place yet
 
-- Custom domain and sending email (BP-008), password reset (BP-009).
+- Custom domain and email from our own address (BP-008), password reset screens (BP-009), login codes (BP-017,
+  needs SES).

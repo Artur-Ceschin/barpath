@@ -163,6 +163,17 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .reveal .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .dialog .disclaimer { font-size: 13px; line-height: 19px; color: var(--color-muted); padding: 12px 14px; border-left: 3px solid var(--color-accent); background: var(--tint-1); border-radius: 0 8px 8px 0; margin: 0; }
 .dialog .close { position: absolute; top: 12px; right: 12px; --btn-bg: transparent; --btn-fg: var(--color-muted); box-shadow: none; width: 44px; padding: 0; }
+/* Email code (designs/auth-confirm-email-mobile.png, auth-wrong-code-mobile.png) */
+.dialog .code-lead { font-size: 15px; line-height: 22px; }
+.code-lead strong { color: var(--color-text); font-weight: 600; }
+.code-boxes { display: flex; gap: 8px; padding-top: 4px; }
+.dialog .code-box { flex: 1; min-width: 0; height: 60px; padding: 0; text-align: center; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--color-bg); color: var(--color-text); font-family: var(--font-display); font-size: 34px; font-weight: 800; caret-color: var(--color-primary); }
+.dialog .code-box:focus { outline: none; border: 2px solid var(--color-primary); }
+.dialog .code-box[aria-invalid="true"] { border-color: var(--color-danger); }
+.code-error { display: flex; gap: 12px; align-items: flex-start; margin: 0; color: var(--color-danger); font-size: 15px; line-height: 20px; }
+.code-error .ico { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.code-foot { margin: 0; font-size: 15px; line-height: 20px; }
+.code-foot .link-button { font-size: inherit; color: var(--color-text); }
 
 /* ================================================================== APP */
 .app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }

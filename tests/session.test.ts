@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { revokeSessions, SESSION_COOKIE } from "../src/core/auth.js";
 import { handle } from "../src/core/handler.js";
 import type { Res } from "../src/core/http.js";
-import { call, resetDb, signup } from "./helpers.js";
+import { call, resetDb } from "./helpers.js";
 
 beforeEach(resetDb);
 
@@ -45,21 +45,6 @@ describe("session cookie", () => {
     const userId = JSON.parse(res.body).user.id;
     await revokeSessions(userId);
     expect((await raw("GET", "/api/auth/me", { cookie: sessionFrom(res) })).status).toBe(401);
-  });
-
-  it("an old localStorage token moves into the cookie without exposing a token", async () => {
-    const { token } = await signup();
-    const res = await raw("POST", "/api/auth/session", { authorization: `Bearer ${token}` });
-    expect(res.status).toBe(200);
-    expect(JSON.parse(res.body).token).toBeUndefined();
-    expect((await raw("GET", "/api/auth/me", { cookie: sessionFrom(res) })).status).toBe(200);
-    expect((await raw("POST", "/api/auth/session")).status).toBe(401);
-  });
-
-  it("the moved cookie keeps the token version, so a later revoke still logs it out", async () => {
-    const { token, user } = await signup();
-    await revokeSessions(user.id);
-    expect((await raw("POST", "/api/auth/session", { authorization: `Bearer ${token}` })).status).toBe(401);
   });
 
   it("deleting the account clears the cookie", async () => {

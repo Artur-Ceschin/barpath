@@ -14,6 +14,7 @@
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-logo" viewBox="0 0 26 26"><path d="M3 6h20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /><path d="M8 6v15M18 6v15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="13" cy="15" r="2.5" fill="#C6F432" /></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></symbol>
     <symbol id="i-check" viewBox="0 0 18 18"><path d="M4 9.5l3 3 7-7" /></symbol>
     <symbol id="i-today" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="13" rx="2" /><path d="M3 8h14M7 2v4M13 2v4" /></symbol>
     <symbol id="i-week" viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" /></symbol>
@@ -163,6 +164,16 @@
       <p class="disclaimer" id="auth-disclaimer">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
       <button type="submit" class="btn-primary-lg" id="auth-submit">Create account</button>
       <p class="meta" style="margin:0"><span id="auth-switch-label">Have an account?</span> <button type="button" class="link-button" id="auth-switch">Log in</button></p>
+    </form>
+    <!-- Sign-up email confirmation (designs/auth-confirm-email-mobile.png, wrong code: auth-wrong-code-mobile.png). -->
+    <form id="code-form" class="stack hidden" style="--stack-gap:16px" novalidate>
+      <button type="button" class="close" id="code-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
+      <div><h2 id="code-title">Confirm your email</h2><p class="meta code-lead" id="code-lead"></p></div>
+      <div class="code-boxes" id="code-boxes" role="group" aria-label="6-digit code"></div>
+      <p class="code-error hidden" id="code-error" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert" /></svg><span id="code-error-text"></span></p>
+      <button type="submit" class="btn-primary-lg" id="code-submit">Confirm and start</button>
+      <p class="meta code-foot"><span>No code?</span> <button type="button" class="link-button" id="code-resend">Send a new one</button></p>
+      <p class="meta code-foot"><span>Wrong address?</span> <button type="button" class="link-button" id="code-change">Change email</button></p>
     </form>
   </dialog>
 
@@ -490,6 +501,7 @@
     $("password-toggle").onclick = () => showPassword($("password").type === "password");
 
     function openAuth(mode, note) {
+      closeCode();
       authMode = mode;
       const signup = mode === "signup";
       $("auth-title").textContent = signup ? "Start here" : "Log in";
@@ -524,13 +536,75 @@
       const btn = $("auth-submit");
       btn.setAttribute("aria-busy", "true");
       try {
-        await App.auth[authMode]($("email").value, $("password").value);
-        $("auth").close();
-        if (pendingPro) return checkout();
-        await render();
+        const r = await App.auth[authMode]($("email").value, $("password").value);
+        if (r?.confirm) return openCode(r.email, $("password").value);
+        await signedIn();
       } catch (e) { App.toast(e.message, "error"); }
       finally { btn.removeAttribute("aria-busy"); }
     };
+    async function signedIn() {
+      $("auth").close();
+      if (pendingPro) return checkout();
+      await render();
+    }
+
+    // ---- email code (sign-up confirmation, and a log in before it was confirmed)
+    // Six one-digit inputs; typing moves on, Backspace moves back, pasting fills all six.
+    let codeFor = null; // { email, password } kept in memory only, to sign in right after the code
+    const codeInputs = () => [...$("code-boxes").querySelectorAll("input")];
+    const codeValue = () => codeInputs().map((i) => i.value).join("");
+    function codeError(msg) {
+      $("code-error").classList.toggle("hidden", !msg);
+      $("code-error-text").textContent = msg || "";
+      codeInputs().forEach((i) => i.setAttribute("aria-invalid", String(!!msg)));
+    }
+    function fillCode(digits, from = 0) {
+      const inputs = codeInputs();
+      [...digits].slice(0, 6 - from).forEach((d, k) => (inputs[from + k].value = d));
+      inputs[Math.min(5, from + digits.length)].focus();
+    }
+    function openCode(email, password) {
+      codeFor = { email, password };
+      const lead = $("code-lead");
+      lead.replaceChildren("Enter the 6-digit code we sent to ", el("strong", "", email), " to finish your account.");
+      $("code-boxes").replaceChildren(...Array.from({ length: 6 }, (_, k) => {
+        const i = el("input", "code-box num"); i.inputMode = "numeric"; i.maxLength = 1; i.autocomplete = k ? "off" : "one-time-code";
+        i.setAttribute("aria-label", `Digit ${k + 1}`);
+        i.oninput = () => { codeError(""); const d = i.value.replace(/\D/g, ""); i.value = ""; if (d) fillCode(d, k); };
+        i.onkeydown = (e) => { if (e.key === "Backspace" && !i.value && k) { codeInputs()[k - 1].value = ""; codeInputs()[k - 1].focus(); } };
+        i.onpaste = (e) => { e.preventDefault(); const d = e.clipboardData.getData("text").replace(/\D/g, ""); if (d) fillCode(d, 0); };
+        return i;
+      }));
+      codeError("");
+      $("auth-form").classList.add("hidden");
+      $("code-form").classList.remove("hidden");
+      if (!$("auth").open) $("auth").showModal();
+      codeInputs()[0].focus();
+    }
+    function closeCode() {
+      codeFor = null;
+      $("code-form").classList.add("hidden");
+      $("auth-form").classList.remove("hidden");
+    }
+    $("code-form").onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (!/^\d{6}$/.test(codeValue())) return codeError("Enter all 6 digits.");
+      const btn = $("code-submit");
+      btn.setAttribute("aria-busy", "true");
+      try {
+        await App.auth.confirm(codeFor.email, codeValue(), codeFor.password);
+        closeCode();
+        await signedIn();
+      } catch (e) { codeError(e.message); }
+      finally { btn.removeAttribute("aria-busy"); }
+    };
+    $("code-resend").onclick = async () => {
+      try { await App.auth.resend(codeFor.email); codeError(""); App.toast("New code sent. Check your inbox and spam folder.", "success"); }
+      catch (e) { App.toast(e.message, "error"); }
+    };
+    $("code-change").onclick = () => { closeCode(); openAuth("signup"); };
+    $("code-close").onclick = () => { closeCode(); pendingPro = false; $("auth").close(); };
+
     $("landing-pro").onclick = () => { if (App.auth.isLoggedIn()) return checkout(); pendingPro = true; openAuth("signup", `Create your account, then check out Pro for {{PRICE}}/month.`); };
     $("foot-delete").onclick = () => openAuth("login", "Log in, then open Account to delete your data.");
     function checkout() { return App.checkout().catch((e) => App.toast(e.status === 409 ? "You're already on Pro." : e.message, "error")); }

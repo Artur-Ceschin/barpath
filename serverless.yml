@@ -28,6 +28,8 @@ provider:
     BEDROCK_MODEL_ID: ${file(./factory.app.json):bedrockModelId}
     BEDROCK_REGION: ${file(./factory.app.json):bedrockRegion}
     NODE_OPTIONS: --enable-source-maps
+    COGNITO_USER_POOL_ID: { Ref: UserPool }
+    COGNITO_CLIENT_ID: { Ref: UserPoolClient }
   iam:
     role:
       statements:
@@ -59,6 +61,12 @@ provider:
           Condition:
             StringEquals:
               kms:ViaService: { "Fn::Join": ["", ["ssm.", { Ref: AWS::Region }, ".amazonaws.com"]] }
+        # BP-035: the public Cognito calls (sign-up, login, codes) need no IAM; these two admin calls do.
+        - Effect: Allow
+          Action:
+            - cognito-idp:AdminConfirmSignUp
+            - cognito-idp:AdminDeleteUser
+          Resource: { "Fn::GetAtt": [UserPool, Arn] }
         - Effect: Allow
           Action:
             - bedrock:InvokeModel
@@ -104,6 +112,43 @@ resources:
           Enabled: true
         PointInTimeRecoverySpecification:
           PointInTimeRecoveryEnabled: true
+    # BP-035: Cognito holds the logins (email + password) and emails the 6-digit codes. Our own screens call it
+    # through the API (src/core/idp.ts); no hosted UI. Email comes from Cognito's default sender until the
+    # domain (BP-008) moves it to SES. Retained like the table, so a stack change never drops every login.
+    UserPool:
+      Type: AWS::Cognito::UserPool
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
+      Properties:
+        UserPoolName: ${self:service}-${sls:stage}
+        UserPoolTier: LITE
+        DeletionProtection: ACTIVE
+        UsernameAttributes: [email]
+        AutoVerifiedAttributes: [email]
+        UsernameConfiguration: { CaseSensitive: false }
+        Policies:
+          PasswordPolicy:
+            MinimumLength: 8
+            RequireLowercase: false
+            RequireUppercase: false
+            RequireNumbers: false
+            RequireSymbols: false
+        AccountRecoverySetting:
+          RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }]
+        EmailConfiguration: { EmailSendingAccount: COGNITO_DEFAULT }
+        VerificationMessageTemplate:
+          DefaultEmailOption: CONFIRM_WITH_CODE
+          EmailSubject: Your ${file(./factory.app.json):name} code
+          EmailMessage: "Your ${file(./factory.app.json):name} code is {####}. It expires in 24 hours. If you didn't sign up, ignore this email."
+    UserPoolClient:
+      Type: AWS::Cognito::UserPoolClient
+      Properties:
+        UserPoolId: { Ref: UserPool }
+        ClientName: ${self:service}-${sls:stage}-api
+        GenerateSecret: false
+        ExplicitAuthFlows: [ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+        PreventUserExistenceErrors: ENABLED
+        EnableTokenRevocation: true
     # BP-011: prod alerts. The owner subscribes their email once (README → Alerts), so no address lives
     # in the repo and the subscription survives deploys.
     AlertsTopic:
@@ -160,5 +205,7 @@ resources:
   Outputs:
     TableName:
       Value: { Ref: Table }
+    UserPoolId:
+      Value: { Ref: UserPool }
     AlertsTopicArn:
       Value: { Ref: AlertsTopic }

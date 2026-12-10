@@ -1,46 +1,32 @@
-// Email + password auth with scrypt hashes and HS256 JWTs (no external deps).
+// Email + password auth: Amazon Cognito checks passwords and emails codes (idp.ts); we keep the session as an
+// HS256 JWT in an httpOnly cookie, plus the user's profile and plan in our table.
 // CORE FILE — generated apps must not edit anything under src/core.
-import { createHmac, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { deleteCustomer } from "./billing.js";
-import { ConflictError, db, id, now } from "./db.js";
+import { ConflictError, db, now } from "./db.js";
 import { SMOKE_PREFIX, track } from "./events.js";
 import { HttpError, json, requireFields, type Req, type Res, type Router, type User } from "./http.js";
 import { t } from "./i18n.js";
+import { idp, IdpError } from "./idp.js";
 import { ipKey, rateLimit } from "./ratelimit.js";
 import { requireSecret } from "./secrets.js";
 
-const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const TOKEN_TTL_S = 60 * 60 * 24 * 30;
 const MAX_FAILED_PER_HOUR = 10;
 const SIGNUPS_PER_IP_HOUR = 10;
-// scrypt cost grows with the input; a cap keeps a huge password from tying up the Lambda.
+// Cognito accepts up to 256; a lower cap keeps the request small and the rule the same everywhere.
 const MAX_PASSWORD = 200;
 
 // tokenVersion: bumped by revokeSessions(); tokens carry the version they were signed with (missing = 0).
 type UserItem = User & {
   pk: string;
   sk: string;
-  passwordHash: string;
   tokenVersion?: number;
   stripeCustomerId?: string;
   [k: string]: unknown;
 };
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-
-async function hashPassword(pw: string) {
-  const salt = randomBytes(16);
-  const hash = await scrypt(pw, salt, 64);
-  return `${salt.toString("hex")}:${hash.toString("hex")}`;
-}
-
-async function verifyPassword(pw: string, stored: string) {
-  const [saltHex, hashHex] = stored.split(":");
-  if (!saltHex || !hashHex) return false;
-  const hash = await scrypt(pw, Buffer.from(saltHex, "hex"), 64);
-  return timingSafeEqual(hash, Buffer.from(hashHex, "hex"));
-}
 
 export async function signToken(userId: string, version = 0) {
   const secret = await requireSecret("JWT_SECRET");
@@ -110,8 +96,7 @@ function cookieToken(req: Req) {
   return undefined;
 }
 
-// Bearer stays for API clients (the deploy's smoke checks, tests) and for the one-time move of old
-// localStorage tokens into the cookie (POST /api/auth/session).
+// Bearer stays for API clients (the deploy's smoke checks, tests); browsers use the cookie.
 export async function authenticate(req: Req): Promise<User | undefined> {
   const h = req.headers["authorization"] ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : cookieToken(req);
@@ -138,34 +123,110 @@ function normalizeEmail(e: string) {
   return email;
 }
 
-export function registerAuthRoutes(r: Router) {
-  r.post("/api/auth/signup", async (req) => {
-    const body = requireFields(req.body, { email: "string", password: "string" });
-    const email = normalizeEmail(body.email);
-    // Caps account spam (each sign-up writes several items) from one address.
-    if (req.ip) await rateLimit(ipKey(req.ip), "signup", SIGNUPS_PER_IP_HOUR, "hour");
-    if (body.password.length < 8) throw new HttpError(400, t("weak_password"), "weak_password");
-    if (body.password.length > MAX_PASSWORD) throw new HttpError(400, t("password_too_long"), "password_too_long");
-    // Factory smoke tests sign up as *@smoke.invalid; those users are excluded from metrics.
-    const userId = email.endsWith("@smoke.invalid") ? `${SMOKE_PREFIX}${id()}` : id();
+/** Maps Cognito's answers to our errors (en-US messages from i18n). */
+function idpHttpError(e: unknown): never {
+  if (!(e instanceof IdpError)) throw e;
+  const map: Record<IdpError["kind"], [number, Parameters<typeof t>[0]]> = {
+    exists: [409, "email_taken"],
+    weak_password: [400, "weak_password"],
+    bad_credentials: [401, "invalid_credentials"],
+    unconfirmed: [403, "confirm_email"],
+    bad_code: [400, "invalid_code"],
+    expired_code: [400, "code_expired"],
+    rate_limited: [429, "rate_limited"],
+  };
+  const [status, code] = map[e.kind];
+  throw new HttpError(status, t(code), code);
+}
+
+/**
+ * The user's profile, created the first time they finish sign-up (Cognito holds the password, we hold the rest).
+ * Our user id is Cognito's `sub`, so USER#<sub> in the table is the same user as in the Cognito console.
+ */
+async function ensureProfile(email: string, sub: string): Promise<UserItem> {
+  const ref = await db().get(emailKey(email).pk, "EMAIL");
+  const existing = ref ? await db().get<UserItem>(`USER#${ref.userId}`, "PROFILE") : undefined;
+  if (existing) return existing;
+  // Smoke checks sign up as *@smoke.invalid; those users are excluded from metrics and Bedrock.
+  const userId = (ref?.userId as string | undefined) ?? (email.endsWith("@smoke.invalid") ? `${SMOKE_PREFIX}${sub}` : sub);
+  if (!ref) {
     try {
       await db().put({ ...emailKey(email), userId }, { ifNotExists: true });
     } catch (e) {
-      if (e instanceof ConflictError) throw new HttpError(409, t("email_taken"), "email_taken");
-      throw e;
+      if (!(e instanceof ConflictError)) throw e;
+      return ensureProfile(email, sub); // a parallel request created it first
     }
-    const user: UserItem = {
-      ...userKey(userId),
-      id: userId,
-      email,
-      plan: "free",
-      createdAt: now(),
-      passwordHash: await hashPassword(body.password),
-    };
-    await db().put(user);
-    await track("signup", userId);
-    const token = await signToken(userId);
-    return withSession(json({ token, user: publicUser(user) }, 201), token);
+  }
+  const user: UserItem = { ...userKey(userId), id: userId, email, plan: "free", createdAt: now() };
+  await db().put(user);
+  await track("signup", userId);
+  return user;
+}
+
+async function startSession(email: string, sub: string, status = 200): Promise<Res> {
+  const user = await ensureProfile(email, sub);
+  const token = await signToken(user.id, user.tokenVersion);
+  return withSession(json({ token, user: publicUser(user) }, status), token);
+}
+
+function checkPassword(password: string) {
+  if (password.length < 8) throw new HttpError(400, t("weak_password"), "weak_password");
+  if (password.length > MAX_PASSWORD) throw new HttpError(400, t("password_too_long"), "password_too_long");
+}
+
+const CODE_RE = /^\d{6}$/;
+const needsCode = (email: string) => json({ confirm: true, email }, 202);
+
+export function registerAuthRoutes(r: Router) {
+  // 201 with a session when the account is ready, or 202 { confirm } while the emailed code is pending.
+  r.post("/api/auth/signup", async (req) => {
+    const body = requireFields(req.body, { email: "string", password: "string" });
+    const email = normalizeEmail(body.email);
+    // Caps account spam (each sign-up writes several items and sends an email) from one address.
+    if (req.ip) await rateLimit(ipKey(req.ip), "signup", SIGNUPS_PER_IP_HOUR, "hour");
+    checkPassword(body.password);
+    let sub: string;
+    try {
+      const out = await idp().signUp(email, body.password);
+      sub = out.sub;
+      // Smoke users can't read email; they're deleted at the end of the check.
+      if (!out.confirmed && email.endsWith("@smoke.invalid")) await idp().adminConfirm(email);
+      else if (!out.confirmed) return needsCode(email);
+    } catch (e) {
+      // "exists" stays a 409 even with the right password: sign-up must not become a login without the lockout.
+      // An unfinished sign-up recovers through Log in, which sends a fresh code.
+      idpHttpError(e);
+    }
+    return startSession(email, sub, 201);
+  });
+
+  // The 6-digit code from the sign-up email. The page sends the password again so we can sign in right away.
+  r.post("/api/auth/confirm", async (req) => {
+    const body = requireFields(req.body, { email: "string", code: "string", password: "string" });
+    const email = normalizeEmail(body.email);
+    if (!CODE_RE.test(body.code)) throw new HttpError(400, t("invalid_code"), "invalid_code");
+    if (body.password.length > MAX_PASSWORD) throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
+    let sub: string;
+    try {
+      await idp().confirmSignUp(email, body.code);
+      ({ sub } = await idp().signIn(email, body.password));
+    } catch (e) {
+      idpHttpError(e);
+    }
+    return startSession(email, sub, 201);
+  });
+
+  r.post("/api/auth/resend", async (req) => {
+    const body = requireFields(req.body, { email: "string" });
+    const email = normalizeEmail(body.email);
+    if (req.ip) await rateLimit(ipKey(req.ip), "resend", SIGNUPS_PER_IP_HOUR, "hour");
+    try {
+      await idp().resendCode(email);
+    } catch (e) {
+      if (e instanceof IdpError && e.kind === "rate_limited") idpHttpError(e);
+      // Anything else (unknown or already confirmed email) answers the same, so this can't probe accounts.
+    }
+    return json({ ok: true });
   });
 
   r.post("/api/auth/login", async (req) => {
@@ -176,34 +237,29 @@ export function registerAuthRoutes(r: Router) {
     if (((throttle?.failed as number) ?? 0) >= MAX_FAILED_PER_HOUR)
       throw new HttpError(429, t("rate_limited"), "rate_limited");
     if (body.password.length > MAX_PASSWORD) throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
-    const ref = await db().get(emailKey(email).pk, "EMAIL");
-    const user = ref ? await db().get<UserItem>(`USER#${ref.userId}`, "PROFILE") : undefined;
-    if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
-      await db().increment(`THROTTLE#${email}`, hour, { failed: 1 });
-      // The counter holds the email outside USER#, so it must expire on its own (2 h covers its hour).
-      await db().patch(`THROTTLE#${email}`, hour, { ttl: Math.floor(Date.now() / 1000) + 2 * 3600 });
-      throw new HttpError(401, t("invalid_credentials"), "invalid_credentials");
+    let sub: string;
+    try {
+      ({ sub } = await idp().signIn(email, body.password));
+    } catch (e) {
+      if (e instanceof IdpError && e.kind === "unconfirmed") {
+        await idp().resendCode(email); // the right password, but sign-up wasn't finished: send a fresh code
+        return needsCode(email);
+      }
+      if (e instanceof IdpError && e.kind === "bad_credentials") {
+        await db().increment(`THROTTLE#${email}`, hour, { failed: 1 });
+        // The counter holds the email outside USER#, so it must expire on its own (2 h covers its hour).
+        await db().patch(`THROTTLE#${email}`, hour, { ttl: Math.floor(Date.now() / 1000) + 2 * 3600 });
+      }
+      idpHttpError(e);
     }
-    await track("login", user.id);
-    const token = await signToken(user.id, user.tokenVersion);
-    return withSession(json({ token, user: publicUser(user) }), token);
+    const res = await startSession(email, sub);
+    await track("login", JSON.parse(res.body).user.id);
+    return res;
   });
 
   r.get("/api/auth/me", async (req) => json({ user: req.user }), "user");
 
   r.post("/api/auth/logout", async () => withSession(json({ ok: true }), undefined));
-
-  // Moves a pre-cookie localStorage token (sent as Bearer) into the cookie, keeping its token version, so the
-  // switch logs no one out. The token never goes back in the body: scripts can't read the session again.
-  r.post(
-    "/api/auth/session",
-    async (req) => {
-      const k = userKey(req.user!.id);
-      const item = await db().get<UserItem>(k.pk, k.sk);
-      return withSession(json({ user: req.user }), await signToken(req.user!.id, item?.tokenVersion));
-    },
-    "user",
-  );
 
   // LGPD: users can delete their account and every item stored under USER#<id>.
   // Apps must keep all personal data under pk=USER#<id> so this stays complete.
@@ -214,6 +270,7 @@ export function registerAuthRoutes(r: Router) {
       const profile = await db().get<UserItem>(userKey(user.id).pk, userKey(user.id).sk);
       // Cancel billing first: if Stripe fails, nothing is deleted and the user can retry.
       if (profile?.stripeCustomerId) await deleteCustomer(profile.stripeCustomerId);
+      await idp().adminDelete(user.email); // the login goes before the data, so a failure leaves a usable account
       const items = await db().query(`USER#${user.id}`);
       for (const it of items) await db().delete(it.pk, it.sk);
       await db().delete(emailKey(user.email).pk, "EMAIL");
