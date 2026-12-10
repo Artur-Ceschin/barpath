@@ -7,11 +7,13 @@ import { ConflictError, db, id, now } from "./db.js";
 import { SMOKE_PREFIX, track } from "./events.js";
 import { HttpError, json, requireFields, type Req, type Res, type Router, type User } from "./http.js";
 import { t } from "./i18n.js";
+import { ipKey, rateLimit } from "./ratelimit.js";
 import { requireSecret } from "./secrets.js";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
 const TOKEN_TTL_S = 60 * 60 * 24 * 30;
 const MAX_FAILED_PER_HOUR = 10;
+const SIGNUPS_PER_IP_HOUR = 10;
 // scrypt cost grows with the input; a cap keeps a huge password from tying up the Lambda.
 const MAX_PASSWORD = 200;
 
@@ -140,6 +142,8 @@ export function registerAuthRoutes(r: Router) {
   r.post("/api/auth/signup", async (req) => {
     const body = requireFields(req.body, { email: "string", password: "string" });
     const email = normalizeEmail(body.email);
+    // Caps account spam (each sign-up writes several items) from one address.
+    if (req.ip) await rateLimit(ipKey(req.ip), "signup", SIGNUPS_PER_IP_HOUR, "hour");
     if (body.password.length < 8) throw new HttpError(400, t("weak_password"), "weak_password");
     if (body.password.length > MAX_PASSWORD) throw new HttpError(400, t("password_too_long"), "password_too_long");
     // Factory smoke tests sign up as *@smoke.invalid; those users are excluded from metrics.

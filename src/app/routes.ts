@@ -6,6 +6,7 @@
 //   SESSION#<monday>#<day>  an unfinished session (reps so far); expires via DynamoDB TTL
 import { completeJson } from "../core/ai.js";
 import { db, id, now, type Item } from "../core/db.js";
+import { rateLimit } from "../core/ratelimit.js";
 import { SMOKE_PREFIX, track } from "../core/events.js";
 import { asset, HttpError, json, requireFields, type Router, type User } from "../core/http.js";
 import {
@@ -103,6 +104,7 @@ function parseEquipment(raw: unknown): Baseline["equipment"] {
   return equipment as Baseline["equipment"];
 }
 
+const PRO_REBUILDS_PER_DAY = 10;
 const sessionKey = (week: string, day: number) => `SESSION#${week}#${day}`;
 const SESSION_TTL_SEC = 2 * 86_400; // DynamoDB deletes abandoned sessions after ~2 days
 
@@ -245,6 +247,9 @@ export function registerAppRoutes(r: Router) {
       const week = weekStart(t);
       if (!isPro(u) && (await db().get(pk(u), `WEEK#${week}`)))
         throw new HttpError(402, "Your plan for this week is set. Pro rebuilds it whenever you need.", "payment_required");
+      // Each rebuild can be a Bedrock call: a daily cap keeps a script on a Pro account from running up the bill.
+      if (isPro(u)) await rateLimit(pk(u), "plan", PRO_REBUILDS_PER_DAY, "day",
+        `You've rebuilt your plan ${PRO_REBUILDS_PER_DAY} times today. Try again tomorrow.`);
       const plan = await generateWeek(u, await getProfile(u, t), week);
       return json({ days: plan.days.length, source: plan.source }, 201);
     },

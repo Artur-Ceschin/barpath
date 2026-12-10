@@ -40,7 +40,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | `PUT /api/baseline` | user | Saves sign-up answers and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. If no workout is logged this week yet, it drops this week's saved plan (and any unfinished first session) so Today rebuilds it from the new answers. |
 | `PUT /api/equipment` | user | Changes equipment only; keeps progress, steps levels down to what the equipment allows. |
 | `GET /api/today?tz=` | user | Everything Today needs: status, schedule, the day's resolved items, saved progress, stats, chains, equipment. Generates the week's plan on first visit. |
-| `POST /api/plan` | user | Rebuilds this week's plan (Free: once a week, then 402). |
+| `POST /api/plan` | user | Rebuilds this week's plan (Free: once a week, then 402; Pro: 10 a day, then 429). |
 | `PUT /api/session?tz=` | user | Saves reps so far, so a session can be resumed the same day. |
 | `POST /api/workouts?tz=` | user | Finishes a session, applies progression, tracks `workout_completed`. |
 | `GET /api/history` | pro | Past workouts. |

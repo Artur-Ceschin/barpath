@@ -161,6 +161,7 @@ export function toReq(event: APIGatewayProxyEventV2): Req {
     params: {},
     rawBody,
     body,
+    ip: event.requestContext.http.sourceIp,
   };
 }
 

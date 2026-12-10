@@ -18,6 +18,8 @@ export interface Req {
   params: Record<string, string>;
   rawBody: string;
   body: any;
+  /** Client IP from API Gateway (absent in tests and `pnpm dev`, which turns IP rate limits off). */
+  ip?: string;
   user?: User;
 }
 

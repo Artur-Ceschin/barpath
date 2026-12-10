@@ -4,7 +4,9 @@
 // CORE FILE — generated apps must not edit anything under src/core.
 import { ConflictError, db } from "./db.js";
 import { json, type Router } from "./http.js";
+import { ipKey, rateLimit } from "./ratelimit.js";
 
+const EVENTS_PER_IP_HOUR = 600;
 const EVENT_RE = /^[a-z][a-z0-9_]{1,39}$/;
 const day = (d = new Date()) => d.toISOString().slice(0, 10);
 
@@ -58,6 +60,8 @@ export function registerEventRoutes(r: Router) {
     const name = String(req.body?.event ?? "");
     if (!EVENT_RE.test(name) || !name.startsWith("ui_") && name !== "pageview")
       return json({ ok: false, error: "client events must be 'pageview' or start with 'ui_'" }, 400);
+    // Public write: cap it per client so a script can't inflate metrics or the DynamoDB bill.
+    if (req.ip) await rateLimit(ipKey(req.ip), "events", EVENTS_PER_IP_HOUR, "hour");
     await track(name, req.user?.id);
     return json({ ok: true });
   });
