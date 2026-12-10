@@ -205,10 +205,12 @@ export function registerAppRoutes(r: Router) {
       if (body.daysPerWeek !== undefined) baseline.daysPerWeek = int(body.daysPerWeek, 2, 5, "Days per week");
       if (body.focus !== undefined) baseline.focus = parseFocus(body.focus);
       if (body.gender !== undefined) baseline.gender = parseGender(body.gender);
+      const training = trainingOf(baseline);
+      // A no-op tap must not drop the week: Pro would pay Bedrock again to rebuild it.
+      if (JSON.stringify(training) === JSON.stringify(trainingOf(p.baseline))) return json({ training });
       await db().patch(pk(u), "BASELINE", { baseline });
-      if (body.gender !== undefined && body.gender !== p.baseline.gender) await track(`gender_${baseline.gender}`, u.id);
       await dropUnstartedWeek(u, localNow(req));
-      return json({ training: trainingOf(baseline) });
+      return json({ training });
     },
     "user",
   );

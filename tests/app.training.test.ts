@@ -87,6 +87,21 @@ describe("PUT /api/training (Account)", () => {
     expect(after.training.daysPerWeek).toBe(5);
   });
 
+  it("keeps this week's plan when nothing changed, and counts only sign-ups by gender", async () => {
+    const { token, user } = await signup();
+    await call("PUT", "/api/baseline", { token, body: { ...baseline, gender: "female" } });
+    await call("GET", "/api/today", { token });
+    const weeks = async () => (await db().query(`USER#${user.id}`, { prefix: "WEEK#" })).length;
+    expect(await weeks()).toBe(1);
+    await call("PUT", "/api/training", { token, body: { gender: "female" } });
+    await call("PUT", "/api/training", { token, body: {} });
+    expect(await weeks()).toBe(1);
+    await call("PUT", "/api/training", { token, body: { gender: "male" } });
+    const m = await call("GET", "/api/_metrics?days=1", { headers: { "x-admin-token": "test-admin" } });
+    expect(m.body.days[0].events.unique_gender_male).toBeUndefined();
+    expect(m.body.days[0].events.unique_gender_female).toBe(1);
+  });
+
   it("validates days (2-5), focus and gender", async () => {
     const { token } = await signup();
     for (const body of [{ daysPerWeek: 1 }, { daysPerWeek: 6 }, { daysPerWeek: 3.5 }, { focus: "core" }, { gender: "other" }])
