@@ -380,6 +380,15 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .equip { list-style: none; margin: 0; padding: 0; }
 .equip li { display: flex; align-items: center; gap: 14px; min-height: 52px; padding-block: 6px; border-top: 1px solid var(--line); }
 .equip .ico { width: 22px; height: 22px; flex: none; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+/* Account: your training (designs/app-account-training-mobile.png) */
+.a-training { gap: 18px; }
+.a-field { display: grid; gap: 10px; }
+.a-field + .a-field { padding-top: 18px; border-top: 1px solid var(--line); }
+.a-field .ob-row b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.a-tiles .ob-tile { height: 52px; background: var(--color-bg); }
+.a-tiles .ob-tile b { font-size: 26px; }
+.a-field .ob-pills .chip { min-height: 44px; padding: 10px 8px; white-space: nowrap; }
+.a-gender .chip:last-child { flex: 1.4; }
 .equip-name { flex: 1; display: grid; gap: 2px; font-size: 15px; font-weight: 600; cursor: pointer; }
 .equip-name .meta { font-size: 13px; font-weight: 400; }
 input.switch { appearance: none; flex: none; margin: 0; padding: 0; border: 0; min-height: 0; box-shadow: none; width: 44px; height: 26px; border-radius: 999px; background: var(--line-strong); position: relative; cursor: pointer; transition: background-color var(--dur) var(--ease-out); }
@@ -722,11 +731,13 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .ob-link { all: unset; cursor: pointer; font-size: 15px; line-height: 20px; color: var(--color-muted); min-height: 44px; display: inline-flex; align-items: center; }
 .ob-link:hover { color: var(--color-text); }
 .ob-link:focus-visible, .ob-tile:focus-visible, .ob-goal:focus-visible, .ob-step:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.ob-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ob-bars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .ob-bars i { height: 4px; border-radius: 2px; background: var(--tint-2); }
 .ob-bars i.on { background: var(--color-primary); }
 .ob-lead { margin: -14px 0 0; font-size: 16px; line-height: 24px; color: var(--color-muted); }
 .ob-stack { display: grid; gap: 14px; }
+.ob-stack-tight { gap: 10px; }
+.ob-gender { align-items: center; }
 .ob-spacer { flex: 1; }
 .ob-next { min-height: 56px; border-radius: 12px; font-size: 17px; font-weight: 700; }
 .ob-foot { text-align: center; }
