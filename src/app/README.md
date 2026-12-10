@@ -43,7 +43,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | `POST /api/plan` | user | Rebuilds this week's plan (Free: once a week, then 402; Pro: 10 a day, then 429). |
 | `PUT /api/session?tz=` | user | Saves reps so far, so a session can be resumed the same day. |
 | `POST /api/workouts?tz=` | user | Finishes a session, applies progression, tracks `workout_completed`. |
-| `GET /api/history` | pro | Past workouts. |
+| `GET /api/history?before=<createdAt>` | pro | Past workouts, newest first, 50 per page; `hasMore` says whether older ones exist (pass `next` as `before`). |
 | `GET /api/routines` | user | The user's routines (items resolved with name, unit, rest, cue; plus `minutes`) and `limit` (1 on Free, `null` on Pro). |
 | `POST /api/routines` | user | Creates a routine: name ≤ 40 chars, 1–12 library exercises, sets 1–10, target 1–100 reps or 1–300 s. 402 for a 2nd routine or a skill on Free. |
 | `PUT /api/routines/:id` | user | Replaces name and items (same rules). 404 for someone else's routine. |

@@ -17,6 +17,8 @@ export interface QueryOpts {
   prefix?: string;
   limit?: number;
   newestFirst?: boolean;
+  /** Resume after this sort key (exclusive), the cursor for paging newest-first. */
+  before?: string;
 }
 
 export interface Db {
@@ -47,7 +49,7 @@ class MemoryDb implements Db {
   }
   async query<T extends Item>(pk: string, opts: QueryOpts = {}) {
     let rows = [...this.data.values()].filter(
-      (i) => i.pk === pk && (!opts.prefix || i.sk.startsWith(opts.prefix)),
+      (i) => i.pk === pk && (!opts.prefix || i.sk.startsWith(opts.prefix)) && (!opts.before || i.sk < opts.before),
     );
     rows.sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
     if (opts.newestFirst) rows.reverse();
@@ -107,7 +109,8 @@ class DynamoDb implements Db {
           ExpressionAttributeValues: opts.prefix ? { ":pk": pk, ":p": opts.prefix } : { ":pk": pk },
           ScanIndexForward: !opts.newestFirst,
           Limit: opts.limit,
-          ExclusiveStartKey: start,
+          // Dynamo accepts a key that is not an item, so `before` can be any sort key.
+          ExclusiveStartKey: start ?? (opts.before ? { pk, sk: opts.before } : undefined),
         }),
       );
       out.push(...((r.Items ?? []) as T[]));

@@ -1255,7 +1255,7 @@
     $("p-back").onclick = () => show("today");
     $("p-start").onclick = () => { show("today"); openSession(planRun()); };
     const HISTORY_PAGE = 20;
-    let pastWorkouts = null, historyShown = HISTORY_PAGE;
+    let pastWorkouts = null, historyShown = HISTORY_PAGE, historyMore = false, historyNext = null, historyLoading = false;
 
     function renderProgress() {
       const { stats, week, day, chains } = today;
@@ -1298,16 +1298,34 @@
       $("p-pro-tag").classList.toggle("hidden", pro);
       $("p-teaser").classList.toggle("hidden", pro);
       if (!pro) { $("p-history").replaceChildren(); $("p-more").classList.add("hidden"); return; }
-      try { pastWorkouts ??= (await App.api("/api/history")).workouts; }
+      try {
+        if (!pastWorkouts) {
+          const h = await App.api("/api/history");
+          pastWorkouts = h.workouts; historyMore = h.hasMore; historyNext = h.next;
+        }
+      }
       catch (e) { return App.toast(e.message, "error"); }
       if (!pastWorkouts.length) {
         $("p-history").replaceChildren(el("li", "p-history-empty meta", "Your finished workouts show up here."));
       } else {
         $("p-history").replaceChildren(...pastWorkouts.slice(0, historyShown).map(historyRow));
       }
-      $("p-more").classList.toggle("hidden", pastWorkouts.length <= historyShown);
+      $("p-more").classList.toggle("hidden", pastWorkouts.length <= historyShown && !historyMore);
     }
-    $("p-more").onclick = () => { historyShown += HISTORY_PAGE; renderHistory(); };
+    $("p-more").onclick = async () => {
+      if (historyLoading) return; // a double tap must not fetch (and append) the same page twice
+      historyShown += HISTORY_PAGE;
+      // Loaded workouts ran out: fetch the next page from the server.
+      if (historyShown > pastWorkouts.length && historyMore) {
+        historyLoading = true;
+        try {
+          const h = await App.api("/api/history?before=" + encodeURIComponent(historyNext));
+          pastWorkouts.push(...h.workouts); historyMore = h.hasMore; historyNext = h.next;
+        } catch (e) { historyShown -= HISTORY_PAGE; return App.toast(e.message, "error"); }
+        finally { historyLoading = false; }
+      }
+      renderHistory();
+    };
 
     function historyRow(w) {
       const d = new Date(w.createdAt);

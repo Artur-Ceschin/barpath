@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 priority: 2
 depends_on: [BP-002]
 design: [designs/app-progress-pro-mobile.png]
@@ -17,9 +17,9 @@ older workouts exist (found by the review of PR #18, BP-002).
 - Progress "Show older workouts" fetches the next page when the loaded ones run out.
 
 ## Acceptance criteria
-- [ ] A Pro user with more than 200 workouts can reach the oldest one from Progress.
-- [ ] "Show older workouts" hides only when there is nothing older.
-- [ ] Route tests: happy path, paging, 401, 402 for Free.
+- [x] A Pro user with more than 200 workouts can reach the oldest one from Progress.
+- [x] "Show older workouts" hides only when there is nothing older.
+- [x] Route tests: happy path, paging, 401, 402 for Free.
 
 ## Validation
 - Standard.
@@ -33,4 +33,8 @@ older workouts exist (found by the review of PR #18, BP-002).
 - Source: review summary on PR #18.
 
 ## Build log
-_Filled in by the agent in the PR._
+- `GET /api/history?before=<createdAt>` returns 50 workouts newest first plus `hasMore` (queries 51 rows, key condition, no scan). Invalid cursor: 400.
+- `src/core/db.ts`: `query` gets a `before` option (sort-key upper bound, DynamoDB `BETWEEN`) in both drivers; needed for the key condition.
+- Progress: "Show older workouts" fetches the next page with `before=<oldest loaded createdAt>` when loaded workouts run out; hides only when `hasMore` is false and all loaded are shown.
+- Validation: new test pages through 260 workouts to the oldest (no duplicates); existing test covers Free 402 and 401; lint, typecheck, test pass.
+- Review fixes: cursor is `createdAt#id` (`next`), so workouts sharing a millisecond are not skipped; double taps are ignored while a page loads; `before` uses DynamoDB `ExclusiveStartKey`, no `prefix` requirement.
