@@ -122,6 +122,11 @@ After the first deploy, add a Stripe webhook pointing at `<api url>/api/billing/
 `customer.subscription.deleted`) and store its
 signing secret as `/mvp/calisthenics-coach/<stage>/STRIPE_WEBHOOK_SECRET`.
 
+Free Pro for testers: in Stripe → Product catalog → Coupons, create a coupon (100% off, duration
+"Forever"), add a customer-facing promotion code to it (e.g. `FRIENDS`, optionally with a max number of
+redemptions), and share the code. Checkout accepts promotion codes and asks for no card when the total is $0.
+Deleting the coupon later doesn't end existing subscriptions; cancel them in Stripe to move testers back to Free.
+
 ## Releases
 
 Every prod deploy is a numbered release. The version lives in `package.json`, shows at the bottom of
