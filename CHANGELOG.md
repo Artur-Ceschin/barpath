@@ -2,6 +2,14 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.7.0 — 2026-12-11
+
+- Sign-up now confirms your email: enter the 6-digit code we send to finish your account. Logins and
+  passwords are handled by Amazon Cognito; the screens stay BarPath's (BP-035)
+- An email someone signed up with but never confirmed is freed after 24 hours, so its real owner can sign up (BP-037)
+- Fix: asking for too many codes now says "Too many attempts" instead of failing, and repeated logins can't
+  flood an inbox with codes (BP-036)
+
 ## 0.6.0 — 2026-12-10
 
 - Tell us who's training and where you want the work: sign-up asks gender (optional, only the coach sees it)

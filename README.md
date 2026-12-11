@@ -118,23 +118,25 @@ The deploy ends with the smoke checks (`smoke.ts`): `/api/health` must report th
 then every check in `src/app/manifest.ts` runs with a throwaway `*@smoke.invalid` user, deleted at the end.
 A failure prints `FAIL <check>: <why>` and exits 1. Run them alone with `pnpm smoke <stage|url>`.
 
-Cognito (BP-035): the deploy creates the user pool. The `barpath-deploy` policy needs these on top of what it
-has. Creating a pool can't be scoped; the rest covers every pool in the account and region, since pool ids
-are random:
+Cognito and the daily job (0.7.0) need these statements in the `barpath-deploy` policy (added 2026-12-11).
+Creating a pool can't be scoped, and pool ids are random, so the rest covers every pool in the account and
+region. There's no `DeleteUserPool`, so a deploy can never remove the pool and its users:
 
 ```json
-{ "Effect": "Allow", "Action": ["cognito-idp:CreateUserPool"], "Resource": "*" },
-{ "Effect": "Allow",
-  "Action": ["cognito-idp:UpdateUserPool", "cognito-idp:DescribeUserPool",
-             "cognito-idp:CreateUserPoolClient", "cognito-idp:UpdateUserPoolClient", "cognito-idp:DescribeUserPoolClient",
-             "cognito-idp:DeleteUserPoolClient", "cognito-idp:TagResource", "cognito-idp:UntagResource",
-             "cognito-idp:ListTagsForResource"],
-  "Resource": "arn:aws:cognito-idp:us-east-1:<account-id>:userpool/*" }
+{ "Sid": "CognitoCreatePool", "Effect": "Allow", "Action": "cognito-idp:CreateUserPool", "Resource": "*" },
+{ "Sid": "CognitoManagePool", "Effect": "Allow",
+  "Action": ["cognito-idp:DescribeUserPool", "cognito-idp:UpdateUserPool", "cognito-idp:GetUserPoolMfaConfig",
+             "cognito-idp:SetUserPoolMfaConfig", "cognito-idp:AddCustomAttributes", "cognito-idp:CreateUserPoolClient",
+             "cognito-idp:DescribeUserPoolClient", "cognito-idp:UpdateUserPoolClient", "cognito-idp:DeleteUserPoolClient",
+             "cognito-idp:TagResource", "cognito-idp:UntagResource", "cognito-idp:ListTagsForResource"],
+  "Resource": "arn:aws:cognito-idp:us-east-1:<account-id>:userpool/*" },
+{ "Sid": "DailyJobSchedule", "Effect": "Allow",
+  "Action": ["events:PutRule", "events:DescribeRule", "events:DeleteRule", "events:PutTargets",
+             "events:RemoveTargets", "events:TagResource", "events:UntagResource", "events:ListTagsForResource"],
+  "Resource": "arn:aws:events:us-east-1:<account-id>:rule/mvp-calisthenics-coach-*" }
 ```
 
-The daily `expireUnconfirmed` job (BP-037) adds an EventBridge rule. If the deploy fails on it, add to
-`barpath-deploy`: `events:PutRule`, `events:PutTargets`, `events:DescribeRule`, `events:DeleteRule`,
-`events:RemoveTargets` on `arn:aws:events:us-east-1:<account-id>:rule/mvp-calisthenics-coach-*`.
+API Gateway permissions are only the HTTP verbs (`apigateway:GET`, `POST`...): there's no `apigateway:TagResource`.
 
 After the first deploy, add a Stripe webhook pointing at `<api url>/api/billing/webhook` (events `checkout.session.completed`,
 `customer.subscription.deleted`) and store its
