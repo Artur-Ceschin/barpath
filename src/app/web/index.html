@@ -159,22 +159,27 @@
       <button type="button" class="close" id="auth-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
       <div><h2 id="auth-title">Start here</h2><p class="meta" id="auth-sub" style="margin:0">Free. No card. Your first plan is ready in seconds.</p></div>
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="200" /></div>
-      <div class="field"><label for="password">Password</label><div class="password"><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /><button type="button" class="reveal" id="password-toggle" aria-label="Show password" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg></button></div></div>
-      <div class="field" id="confirm-field"><label for="password-confirm">Confirm password</label><input id="password-confirm" type="password" autocomplete="new-password" aria-describedby="confirm-error" /><p class="error-text hidden" id="confirm-error" style="margin:0">Passwords don't match. Type it again.</p></div>
+      <div class="field" id="password-field"><div class="label-row"><label for="password">Password</label><button type="button" class="link-button" id="auth-forgot">Forgot password?</button></div><div class="password"><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /><button type="button" class="reveal" id="password-toggle" aria-label="Show password" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg></button></div></div>
+      <div class="field" id="confirm-field"><label for="password-confirm">Confirm password</label><input id="password-confirm" type="password" autocomplete="new-password" aria-describedby="password-confirm-error" /><p class="error-text hidden" id="password-confirm-error" style="margin:0">Passwords don't match. Type it again.</p></div>
       <p class="code-error hidden" id="auth-error" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert" /></svg><span id="auth-error-text"></span></p>
       <p class="disclaimer" id="auth-disclaimer">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
       <button type="submit" class="btn-primary-lg" id="auth-submit">Create account</button>
       <p class="meta" style="margin:0"><span id="auth-switch-label">Have an account?</span> <button type="button" class="link-button" id="auth-switch">Log in</button></p>
     </form>
-    <!-- Sign-up email confirmation (designs/auth-confirm-email-mobile.png, wrong code: auth-wrong-code-mobile.png). -->
+    <!-- Emailed code: sign-up confirmation (designs/auth-confirm-email-mobile.png, wrong code: auth-wrong-code-mobile.png)
+         and password reset, which adds the new password (designs/auth-new-password-mobile.png). -->
     <form id="code-form" class="stack hidden" style="--stack-gap:16px" novalidate>
       <button type="button" class="close" id="code-close" aria-label="Close"><svg class="ico"><use href="#i-close" /></svg></button>
       <div><h2 id="code-title">Confirm your email</h2><p class="meta code-lead" id="code-lead"></p></div>
       <div class="code-boxes" id="code-boxes" role="group" aria-label="6-digit code"></div>
+      <div class="stack hidden" id="reset-fields" style="--stack-gap:16px">
+        <div class="field"><label for="new-password">New password</label><div class="password"><input id="new-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" /><button type="button" class="reveal" id="new-password-toggle" aria-label="Show password" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg></button></div></div>
+        <div class="field"><label for="new-password-confirm">Confirm new password</label><input id="new-password-confirm" type="password" autocomplete="new-password" placeholder="Type it again" aria-describedby="new-password-confirm-error" /><p class="error-text hidden" id="new-password-confirm-error" style="margin:0">Passwords don't match. Type it again.</p></div>
+      </div>
       <p class="code-error hidden" id="code-error" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert" /></svg><span id="code-error-text"></span></p>
       <button type="submit" class="btn-primary-lg" id="code-submit">Confirm and start</button>
-      <p class="meta code-foot"><span>No code?</span> <button type="button" class="link-button" id="code-resend">Send a new one</button></p>
-      <p class="meta code-foot"><span>Wrong address?</span> <button type="button" class="link-button" id="code-change">Change email</button></p>
+      <p class="meta code-foot"><span id="code-resend-label">No code?</span> <button type="button" class="link-button" id="code-resend">Send a new one</button></p>
+      <p class="meta code-foot" id="code-change-row"><span>Wrong address?</span> <button type="button" class="link-button" id="code-change">Change email</button></p>
     </form>
   </dialog>
 
@@ -490,16 +495,16 @@
     let me = null, today = null, pendingPro = false;
 
     // ---------------------------------------------------------------- auth
-    let authMode = "signup";
+    let authMode = "signup"; // signup | login | forgot
     // The eye button shows or hides both password fields, so the confirm field can be checked by eye;
-    // they always start hidden when the dialog opens.
-    function showPassword(visible) {
-      $("password").type = $("password-confirm").type = visible ? "text" : "password";
-      $("password-toggle").setAttribute("aria-pressed", String(visible));
-      $("password-toggle").setAttribute("aria-label", visible ? "Hide password" : "Show password");
-      $("password-toggle").firstElementChild.firstElementChild.setAttribute("href", visible ? "#i-eye-off" : "#i-eye");
+    // they always start hidden when the dialog opens. `p` is the pair: "password" or "new-password" (reset).
+    function showPassword(visible, p = "password") {
+      $(p).type = $(p + "-confirm").type = visible ? "text" : "password";
+      $(p + "-toggle").setAttribute("aria-pressed", String(visible));
+      $(p + "-toggle").setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      $(p + "-toggle").firstElementChild.firstElementChild.setAttribute("href", visible ? "#i-eye-off" : "#i-eye");
     }
-    $("password-toggle").onclick = () => showPassword($("password").type === "password");
+    for (const p of ["password", "new-password"]) $(p + "-toggle").onclick = () => showPassword($(p).type === "password", p);
 
     // Inside the dialog, next to the button: a toast is easy to miss there.
     function authError(msg) {
@@ -512,16 +517,24 @@
       btn.setAttribute("aria-busy", "true");
       try { await fn(); } finally { btn.removeAttribute("aria-busy"); }
     }
+    const AUTH_COPY = {
+      signup: ["Start here", "Free. No card. Your first plan is ready in seconds.", "Create account", "Have an account?", "Log in"],
+      login: ["Log in", "Pick up where you left off.", "Log in", "New here?", "Create an account"],
+      forgot: ["Forgot password", "Enter the email you signed up with. We'll send you a 6-digit code to set a new password.", "Send code", "Remembered it?", "Log in"],
+    };
     function openAuth(mode, note) {
       closeCode();
       authError("");
       authMode = mode;
       const signup = mode === "signup";
-      $("auth-title").textContent = signup ? "Start here" : "Log in";
-      $("auth-sub").textContent = note || (signup ? "Free. No card. Your first plan is ready in seconds." : "Pick up where you left off.");
-      $("auth-submit").textContent = signup ? "Create account" : "Log in";
-      $("auth-switch-label").textContent = signup ? "Have an account?" : "New here?";
-      $("auth-switch").textContent = signup ? "Log in" : "Create an account";
+      const [title, sub, submit, switchLabel, switchTo] = AUTH_COPY[mode];
+      $("auth-title").textContent = title;
+      $("auth-sub").textContent = note || sub;
+      $("auth-submit").textContent = submit;
+      $("auth-switch-label").textContent = switchLabel;
+      $("auth-switch").textContent = switchTo;
+      $("password-field").classList.toggle("hidden", mode === "forgot");
+      $("auth-forgot").classList.toggle("hidden", mode !== "login");
       $("password").autocomplete = signup ? "new-password" : "current-password";
       showPassword(false);
       $("confirm-field").classList.toggle("hidden", !signup);
@@ -532,14 +545,15 @@
       $("email").focus();
     }
     function dismissAuth() { closeCode(); pendingPro = false; $("auth").close(); }
-    function confirmError(show) {
-      $("confirm-error").classList.toggle("hidden", !show);
-      $("password-confirm").setAttribute("aria-invalid", String(show));
+    function confirmError(show, p = "password") {
+      $(p + "-confirm-error").classList.toggle("hidden", !show);
+      $(p + "-confirm").setAttribute("aria-invalid", String(show));
     }
     // Checked on submit, not while typing, so nobody sees an error mid-word.
-    $("password-confirm").oninput = () => confirmError(false);
+    for (const p of ["password", "new-password"]) $(p + "-confirm").oninput = () => confirmError(false, p);
     document.querySelectorAll("[data-auth]").forEach((b) => b.addEventListener("click", () => openAuth(b.dataset.auth)));
-    $("auth-switch").onclick = () => openAuth(authMode === "signup" ? "login" : "signup");
+    $("auth-switch").onclick = () => openAuth(authMode === "login" ? "signup" : "login");
+    $("auth-forgot").onclick = () => openAuth("forgot");
     $("auth-close").onclick = $("code-close").onclick = $("auth").oncancel = dismissAuth; // oncancel: the Esc key
     $("auth-form").oninput = () => authError("");
     $("auth-form").onsubmit = async (ev) => {
@@ -550,6 +564,10 @@
       }
       await whileBusy($("auth-submit"), async () => {
         try {
+          if (authMode === "forgot") {
+            await App.auth.forgot($("email").value);
+            return openCode($("email").value.trim());
+          }
           const r = await App.auth[authMode]($("email").value, $("password").value);
           if (r?.confirm) return openCode(r.email, $("password").value);
           await signedIn();
@@ -576,9 +594,9 @@
       if (failed) checkoutError(failed);
     }
 
-    // ---- email code (sign-up confirmation, and a log in before it was confirmed)
+    // ---- email code (sign-up confirmation, a log in before it was confirmed, and password reset)
     // Six one-digit inputs; typing moves on, Backspace moves back, pasting fills all six.
-    let codeFor = null; // { email, password } kept in memory only, to sign in right after the code
+    let codeFor = null; // { email, password } kept in memory only, to sign in right after the code; no password = reset
     const codeInputs = () => [...$("code-boxes").querySelectorAll("input")];
     const codeValue = () => codeInputs().map((i) => i.value).join("");
     function codeError(msg) {
@@ -586,6 +604,13 @@
       $("code-error-text").textContent = msg || "";
       codeInputs().forEach((i) => i.setAttribute("aria-invalid", String(!!msg)));
     }
+    /** Same line as a code error, but the code is fine: no red boxes, and focus goes to the new password. */
+    function passwordError(msg) {
+      codeError(msg);
+      codeInputs().forEach((i) => i.setAttribute("aria-invalid", "false"));
+      $("new-password").focus();
+    }
+    $("reset-fields").oninput = () => codeError("");
     function fillCode(digits, from = 0) {
       const inputs = codeInputs();
       [...digits].slice(0, 6 - from).forEach((d, k) => (inputs[from + k].value = d));
@@ -598,8 +623,18 @@
     }
     function openCode(email, password) {
       codeFor = { email, password };
-      const lead = $("code-lead");
-      lead.replaceChildren("Enter the 6-digit code we sent to ", el("strong", "", email), " to finish your account.");
+      const reset = !password, who = el("strong", "", email);
+      $("code-title").textContent = reset ? "New password" : "Confirm your email";
+      $("code-lead").replaceChildren(...(reset
+        ? ["If ", who, " has an account, a 6-digit code is on its way. Check spam too."]
+        : ["Enter the 6-digit code we sent to ", who, " to finish your account."]));
+      $("code-submit").textContent = reset ? "Save and log in" : "Confirm and start";
+      $("code-resend-label").textContent = reset ? "No code yet?" : "No code?";
+      $("code-change-row").classList.toggle("hidden", reset);
+      $("reset-fields").classList.toggle("hidden", !reset);
+      $("new-password").value = $("new-password-confirm").value = "";
+      showPassword(false, "new-password");
+      confirmError(false, "new-password");
       $("code-boxes").replaceChildren(...Array.from({ length: 6 }, (_, k) => {
         const i = el("input", "code-box num"); i.inputMode = "numeric"; i.autocomplete = k ? "off" : "one-time-code";
         i.setAttribute("aria-label", `Digit ${k + 1}`);
@@ -625,15 +660,25 @@
     $("code-form").onsubmit = async (ev) => {
       ev.preventDefault();
       if (!/^\d{6}$/.test(codeValue())) return codeError("Enter all 6 digits.");
+      const { email, password } = codeFor, next = $("new-password").value;
+      if (!password && next.length < 8) return passwordError("Password must be at least 8 characters");
+      if (!password && $("new-password-confirm").value !== next) {
+        confirmError(true, "new-password");
+        return $("new-password-confirm").focus();
+      }
       await whileBusy($("code-submit"), async () => {
         try {
-          await App.auth.confirm(codeFor.email, codeValue(), codeFor.password);
+          await (password ? App.auth.confirm(email, codeValue(), password) : App.auth.reset(email, codeValue(), next));
           await signedIn();
-        } catch (e) { codeError(e.message); codeInputs()[0].focus(); }
+        } catch (e) {
+          if (["weak_password", "password_too_long", "invalid_input"].includes(e.code)) return passwordError(e.message);
+          codeError(e.message);
+          codeInputs()[0].focus();
+        }
       });
     };
     $("code-resend").onclick = () => whileBusy($("code-resend"), async () => {
-      try { await App.auth.resend(codeFor.email); clearCode(); App.toast("New code sent. Check your inbox and spam folder.", "success"); }
+      try { await (codeFor.password ? App.auth.resend(codeFor.email) : App.auth.forgot(codeFor.email)); clearCode(); App.toast("New code sent. Check your inbox and spam folder.", "success"); }
       catch (e) { codeError(e.message); }
     });
     $("code-change").onclick = () => { closeCode(); openAuth("signup"); };

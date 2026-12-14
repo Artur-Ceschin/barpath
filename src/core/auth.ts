@@ -14,6 +14,8 @@ import { requireSecret } from "./secrets.js";
 const TOKEN_TTL_S = 60 * 60 * 24 * 30;
 const MAX_FAILED_PER_HOUR = 10;
 const SIGNUPS_PER_IP_HOUR = 10;
+const RESETS_PER_EMAIL_HOUR = 3;
+const RESET_TRIES_PER_IP_HOUR = 30;
 // Cognito accepts up to 256; a lower cap keeps the request small and the rule the same everywhere.
 const MAX_PASSWORD = 200;
 
@@ -263,6 +265,47 @@ export function registerAuthRoutes(r: Router) {
     const res = await startSession(email, sub);
     await track("login", JSON.parse(res.body).user.id);
     return res;
+  });
+
+  // BP-009: emails a 6-digit reset code. Known and unknown emails get the same answer, including the 429.
+  r.post("/api/auth/forgot", async (req) => {
+    const body = requireFields(req.body, { email: "string" });
+    const email = normalizeEmail(body.email);
+    if (req.ip) await rateLimit(ipKey(req.ip), "forgot", SIGNUPS_PER_IP_HOUR, "hour");
+    await rateLimit(`THROTTLE#${email}`, "forgot", RESETS_PER_EMAIL_HOUR, "hour");
+    try {
+      await idp().forgotPassword(email);
+    } catch (e) {
+      if (!(e instanceof IdpError)) throw e;
+      // Cognito refused to send (unconfirmed email, its own limit): logged, not told, so this can't probe accounts.
+      console.warn(JSON.stringify({ level: "warn", path: req.path, idp: e.kind }));
+    }
+    return json({ ok: true });
+  });
+
+  // Code and new password in one call, as Cognito takes them. Logs out every other device, then signs in here.
+  r.post("/api/auth/reset", async (req) => {
+    const body = requireFields(req.body, { email: "string", code: "string", password: "string" });
+    const email = normalizeEmail(body.email);
+    if (!CODE_RE.test(body.code)) throw new HttpError(400, t("reset_code"), "invalid_code");
+    checkPassword(body.password);
+    if (req.ip) await rateLimit(ipKey(req.ip), "reset", RESET_TRIES_PER_IP_HOUR, "hour");
+    let sub: string;
+    try {
+      await idp().resetPassword(email, body.code, body.password);
+      // Right after the change, so a failure further down can't leave old sessions alive.
+      const ref = await db().get(emailKey(email).pk, "EMAIL");
+      if (ref) await revokeSessions(ref.userId as string);
+      // The wrong guesses that led here shouldn't lock out the new password.
+      await db().delete(`THROTTLE#${email}`, new Date().toISOString().slice(0, 13));
+      ({ sub } = await idp().signIn(email, body.password));
+    } catch (e) {
+      // One answer for wrong, expired and no such account: telling them apart would reveal who has one.
+      if (e instanceof IdpError && ["bad_code", "expired_code", "bad_credentials", "unconfirmed"].includes(e.kind))
+        throw new HttpError(400, t("reset_code"), "invalid_code");
+      idpHttpError(e);
+    }
+    return startSession(email, sub);
   });
 
   r.get("/api/auth/me", async (req) => json({ user: req.user }), "user");

@@ -71,6 +71,9 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
   code (same answer for unknown emails).
 - Login: Cognito checks the password, then we set our cookie. An unconfirmed account gets a fresh code
   (202 `{ confirm }`) instead of a session. Our per-email lockout (`THROTTLE#`) stays in front.
+- Forgot password (BP-009): `POST /api/auth/forgot` `{ email }` makes Cognito email a reset code (3 per email an
+  hour; same answer for unknown emails) → `POST /api/auth/reset` `{ email, code, password }` sets the password, logs
+  out every other device (`revokeSessions`), clears the login lockout and sets the cookie.
 - Our user id is Cognito's `sub`: `USER#<sub>` in the table is the same user as in the Cognito console
   (smoke users get `smoke-<sub>`). `EMAIL#<email>` still maps an email to that id.
 - Account deletion removes the Cognito user (after Stripe, before the data).
@@ -196,5 +199,4 @@ flowchart LR
 
 ## Not in place yet
 
-- Custom domain and email from our own address (BP-008), password reset screens (BP-009), login codes (BP-017,
-  needs SES).
+- Custom domain and email from our own address (BP-008), login codes and designed emails (BP-017, needs SES).

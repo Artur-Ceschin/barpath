@@ -144,9 +144,9 @@ resources:
           RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }]
         EmailConfiguration: { EmailSendingAccount: COGNITO_DEFAULT }
         VerificationMessageTemplate:
-          DefaultEmailOption: CONFIRM_WITH_CODE
+          DefaultEmailOption: CONFIRM_WITH_CODE # one text for sign-up (24 h) and password reset (1 h) codes
           EmailSubject: Your ${file(./factory.app.json):name} code
-          EmailMessage: "Your ${file(./factory.app.json):name} code is {####}. It expires in 24 hours. If you didn't sign up, ignore this email."
+          EmailMessage: "Your ${file(./factory.app.json):name} code is {####}. If you didn't ask for it, ignore this email."
     UserPoolClient:
       Type: AWS::Cognito::UserPoolClient
       Properties:

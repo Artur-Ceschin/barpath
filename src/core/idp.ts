@@ -172,6 +172,7 @@ export class MemoryIdp implements Idp {
   }
   async forgotPassword(email: string) {
     const u = this.users.get(email);
+    if (u && !u.confirmed) throw new IdpError("invalid_input"); // like Cognito: no verified email to send to
     if (u) u.resetCode = this.newCode(email);
   }
   async resetPassword(email: string, code: string, password: string) {
@@ -180,7 +181,6 @@ export class MemoryIdp implements Idp {
     if (password.length < 8) throw new IdpError("weak_password");
     u.password = password;
     u.resetCode = undefined;
-    u.confirmed = true; // a reset code proves the email, as in Cognito
   }
   async adminConfirm(email: string) {
     const u = this.users.get(email);

@@ -147,3 +147,75 @@ describe("input Cognito refuses (BP-039)", () => {
     }
   });
 });
+
+describe("password reset (BP-009)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const next = "new-password-1";
+  const signup = () => call("POST", "/api/auth/signup", { body: { email, password } });
+  const forgot = (e = email) => call("POST", "/api/auth/forgot", { body: { email: e } });
+  const reset = (code: string | undefined, over = {}) => call("POST", "/api/auth/reset", { body: { email, code, password: next, ...over } });
+  const login = (p: string) => call("POST", "/api/auth/login", { body: { email, password: p } });
+
+  it("the code sets the new password, signs in here and logs out every other device", async () => {
+    const old = (await signup()).body;
+    expect((await forgot()).body).toEqual({ ok: true });
+    const r = await reset(memoryIdp.codeFor(email));
+    expect(r.status).toBe(200);
+    expect(r.body.user.id).toBe(old.user.id);
+    expect((await call("GET", "/api/auth/me", { token: r.body.token })).status).toBe(200);
+    expect((await call("GET", "/api/auth/me", { token: old.token })).status).toBe(401);
+    expect((await login(password)).status).toBe(401);
+    expect((await login(next)).status).toBe(200);
+  });
+
+  it("answers the same for known, unknown and unconfirmed emails, limit included", async () => {
+    await signup();
+    memoryIdp.requireConfirmation = true;
+    await call("POST", "/api/auth/signup", { body: { email: "pending@test.local", password } });
+    for (const e of [email, "nobody@test.local", "pending@test.local"]) {
+      for (let i = 0; i < 3; i++) expect((await forgot(e)).body, e).toEqual({ ok: true });
+      expect((await forgot(e)).status, e).toBe(429);
+    }
+  });
+
+  it("a wrong, used, expired or unknown-account code gets one and the same answer", async () => {
+    await signup();
+    await forgot();
+    const code = memoryIdp.codeFor(email)!;
+    const wrong = await reset(code === "000000" ? "111111" : "000000");
+    expect(wrong.status).toBe(400);
+    expect((await login(password)).status).toBe(200); // nothing changed
+    expect((await reset(code)).status).toBe(200);
+    const used = await reset(code);
+    const unknown = await reset(code, { email: "nobody@test.local" });
+    vi.spyOn(memoryIdp, "resetPassword").mockRejectedValue(new IdpError("expired_code"));
+    const expired = await reset(code);
+    for (const r of [used, unknown, expired]) expect([r.status, r.body]).toEqual([wrong.status, wrong.body]);
+  });
+
+  it("refuses a short password without using up the code", async () => {
+    await signup();
+    await forgot();
+    expect((await reset(memoryIdp.codeFor(email), { password: "short" })).body.error).toBe("weak_password");
+    expect((await reset(memoryIdp.codeFor(email))).status).toBe(200);
+  });
+
+  it("lifts the login lockout, so the new password works right away", async () => {
+    await signup();
+    for (let i = 0; i < 10; i++) await login("wrong-password");
+    expect((await login(password)).status).toBe(429);
+    await forgot();
+    await reset(memoryIdp.codeFor(email));
+    expect((await login(next)).status).toBe(200);
+  });
+
+  it("caps reset attempts per IP", async () => {
+    const body = { email, code: "000000", password: next };
+    const attempt = () => handle({
+      method: "POST", path: "/api/auth/reset", query: {}, params: {}, ip: "203.0.113.30",
+      rawBody: JSON.stringify(body), body, headers: { host: "test.local", "content-type": "application/json" },
+    });
+    for (let i = 0; i < 30; i++) expect((await attempt()).status).toBe(400);
+    expect((await attempt()).status).toBe(429);
+  });
+});
