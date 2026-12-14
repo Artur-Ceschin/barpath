@@ -36,6 +36,15 @@ describe("smoke runner", () => {
     expect(failures).toEqual([`version: expected 9.9.9, prod reports ${pkg.version}`]);
   });
 
+  it("fails when the app ignores the browser's session cookie (BP-038)", async () => {
+    const noCookies: typeof fetch = (input, init) => {
+      const { cookie: _dropped, ...headers } = (init?.headers ?? {}) as Record<string, string>;
+      return inProcess(input, { ...init, headers });
+    };
+    const failures = await runSmoke("https://app.test", manifest.smoke, pkg.version, noCookies);
+    expect(failures).toEqual(["browser session cookie: expected HTTP 200, got 401"]);
+  });
+
   it("names the failing check", async () => {
     const broken = [{ name: "landing renders", method: "GET" as const, path: "/", expectStatus: 200, expectBodyIncludes: "nope" }];
     const failures = await runSmoke("https://app.test", broken, pkg.version, inProcess);

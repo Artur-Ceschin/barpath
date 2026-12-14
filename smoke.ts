@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import pkg from "./package.json";
 import { manifest } from "./src/app/manifest.js";
+import { SESSION_COOKIE } from "./src/core/auth.js";
 import type { SmokeCheck } from "./src/core/contract.js";
 
 type Fetch = typeof fetch;
@@ -11,8 +12,8 @@ type Fetch = typeof fetch;
 export async function runSmoke(base: string, checks: SmokeCheck[], version: string, f: Fetch = fetch): Promise<string[]> {
   const url = base.replace(/\/$/, "");
   const failures: string[] = [];
-  const ask = async (method: string, path: string, token?: string, body?: unknown) => {
-    const headers: Record<string, string> = { "content-type": "application/json" };
+  const ask = async (method: string, path: string, token?: string, body?: unknown, extra?: Record<string, string>) => {
+    const headers: Record<string, string> = { "content-type": "application/json", ...extra };
     if (token) headers.authorization = `Bearer ${token}`;
     try {
       const r = await f(url + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -32,6 +33,12 @@ export async function runSmoke(base: string, checks: SmokeCheck[], version: stri
   const signup = await ask("POST", "/api/auth/signup", undefined, { email, password: `smoke-${Date.now()}-pw` });
   const token: string | undefined = safeJson(signup.text)?.token;
   if (!token) failures.push(`signup: HTTP ${signup.status} ${signup.text.slice(0, 120)}`);
+
+  // Browsers sign in with the cookie, not the Bearer token used below, and API Gateway delivers it differently (BP-038).
+  if (token) {
+    const me = await ask("GET", "/api/auth/me", undefined, undefined, { cookie: `${SESSION_COOKIE}=${token}` });
+    if (me.status !== 200) failures.push(`browser session cookie: expected HTTP 200, got ${me.status}`);
+  }
 
   for (const c of checks) {
     if (c.auth === "user" && !token) continue; // already reported as the signup failure

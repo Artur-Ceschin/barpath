@@ -82,7 +82,8 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
 
 ## Request lifecycle (`src/core/handler.ts`)
 
-1. API Gateway passes the event; `toReq()` turns it into `{ method, path, query, headers, body }`.
+1. API Gateway passes the event; `toReq()` turns it into `{ method, path, query, headers, body }`
+   (API Gateway sends cookies in `event.cookies`, not in the headers; `toReq()` puts them back, and `dev.ts` mimics it).
    CSRF guard first: a non-GET request whose `Origin` isn't this host, or whose `Sec-Fetch-Site` is
    `cross-site`/`same-site`, gets 403. Callers without those headers (Stripe, smoke checks) pass.
 2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, is an app route.)
