@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vitest/config";
-import { bundleFigure } from "./src/app/web/figure/bundle.mjs";
+import { bundleFigure, bundleThumbs } from "./src/app/web/figure/bundle.mjs";
 
 // Mirrors esbuild's text loader so tests can import .html/.css/.txt like the Lambda bundle does.
 // Imports resolve to "<file>.text.js" so Vite/Vitest CSS handling never sees a .css id, then load as strings.
@@ -17,11 +17,14 @@ const rawText = (): Plugin => ({
   },
 });
 
-// The 3D figure's browser bundle, built the same way build.mjs inlines it into the Lambda.
+// The 3D figure's browser bundle and its thumbnails, built the same way build.mjs inlines it into the Lambda.
 const figureBundle = (): Plugin => ({
   name: "figure-bundle",
-  resolveId: (source) => (source === "figure-bundle" ? "\0figure-bundle" : undefined),
-  load: async (id) => (id === "\0figure-bundle" ? `export default ${JSON.stringify(await bundleFigure())};` : undefined),
+  resolveId: (source) => (/^(figure|thumbs)-bundle$/.test(source) ? `\0${source}` : undefined),
+  load: async (id) => {
+    const js = id === "\0figure-bundle" ? await bundleFigure() : id === "\0thumbs-bundle" ? bundleThumbs() : undefined;
+    return js && `export default ${JSON.stringify(js)};`;
+  },
 });
 
 export default defineConfig({

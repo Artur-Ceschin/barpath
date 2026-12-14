@@ -17,6 +17,7 @@ import {
 import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
 import figureJs from "figure-bundle";
+import thumbsJs from "thumbs-bundle";
 import { registerRoutineRoutes } from "./routines.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
@@ -153,6 +154,13 @@ export function registerAppRoutes(r: Router) {
 
   // The 3D exercise figure (three.js + model, ~1.3 MB), imported by the page on demand.
   r.get("/_figure.js", () => asset(figureJs, "text/javascript; charset=utf-8"));
+
+  // A still of that figure per exercise, for every list. The page asks with ?v=<version>, so a day in cache is safe.
+  r.get("/_thumbs.js", () => ({
+    status: 200,
+    headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" },
+    body: thumbsJs,
+  }));
 
   // Sign-up baseline (and later retests). Recalculates the starting levels.
   r.put(

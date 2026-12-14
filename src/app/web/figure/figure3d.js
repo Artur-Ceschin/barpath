@@ -3,6 +3,7 @@
 //   has(id)            → true when the exercise has a 3D motion
 //   mount(box, id)     → plays the motion in `box` (drag to turn); returns stop()
 //   stills(id, w)      → { aspect, urls }: the motion's key positions for the how-to steps, w px wide
+//   thumb(id, i, size) → key position `i` as a square WebP cropped to the body (used by make_thumbs.mjs, not the page)
 //
 // The look is a drawing: a yellow mask-headed figure, flat cel shading in three tones, ink outlines
 // and muscle lines, charcoal shorts, and the trained muscles filled in orange.
@@ -370,4 +371,30 @@ export function stills(id, w) {
   });
   current?.fit(); // a playing figure gets its size, muscles and camera back
   return { aspect, urls };
+}
+
+export function thumb(id, i, size) {
+  const m = MOTIONS[id], R = 1000; // render large with room around the body, then crop and scale down
+  renderer.setPixelRatio(1);
+  renderer.setSize(R, R, false);
+  setUp(m, 1, 0.7);
+  floor.visible = false; // a cropped shadow reads as dirt at this size
+  pose(m, m.stills[i]);
+  effect.render(scene, camera);
+  const xs = [], ys = [];
+  const add = (v) => { v.project(camera); xs.push((v.x + 1) / 2 * R); ys.push((1 - v.y) / 2 * R); };
+  model.traverse((o) => { if (o.isBone) add(o.getWorldPosition(new Vector3())); });
+  BONES.Head.traverse((o) => { // the head reaches well past its bone
+    if (!o.isMesh) return;
+    const c = o.getWorldPosition(new Vector3());
+    for (const axis of ["x", "y", "z"]) for (const d of [-0.12, 0.12]) { const v = c.clone(); v[axis] += d; add(v); }
+  });
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const side = Math.max(x1 - x0, y1 - y0) + 60;
+  const out = document.createElement("canvas");
+  out.width = out.height = size;
+  const g = out.getContext("2d");
+  g.imageSmoothingQuality = "high";
+  g.drawImage(renderer.domElement, (x0 + x1 - side) / 2, (y0 + y1 - side) / 2, side, side, 0, 0, size, size);
+  return out.toDataURL("image/webp", 0.75);
 }

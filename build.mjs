@@ -1,9 +1,9 @@
 // Bundles the Lambda into dist/handler.mjs. .html/.css/.txt files are inlined as strings, and so is
-// the 3D figure's browser bundle (the "figure-bundle" import, served at /_figure.js).
+// the 3D figure's browser bundle ("figure-bundle", served at /_figure.js) and its thumbnails ("thumbs-bundle", /_thumbs.js).
 import { build } from "esbuild";
-import { bundleFigure } from "./src/app/web/figure/bundle.mjs";
+import { bundleFigure, bundleThumbs } from "./src/app/web/figure/bundle.mjs";
 
-const figureJs = await bundleFigure();
+const bundles = { "figure-bundle": await bundleFigure(), "thumbs-bundle": bundleThumbs() };
 
 await build({
   entryPoints: ["src/core/handler.ts"],
@@ -20,8 +20,8 @@ await build({
   plugins: [{
     name: "figure-bundle",
     setup(b) {
-      b.onResolve({ filter: /^figure-bundle$/ }, (a) => ({ path: a.path, namespace: "figure" }));
-      b.onLoad({ filter: /.*/, namespace: "figure" }, () => ({ contents: figureJs, loader: "text" }));
+      b.onResolve({ filter: /^(figure|thumbs)-bundle$/ }, (a) => ({ path: a.path, namespace: "figure" }));
+      b.onLoad({ filter: /.*/, namespace: "figure" }, (a) => ({ contents: bundles[a.path], loader: "text" }));
     },
   }],
   banner: {

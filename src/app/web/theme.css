@@ -210,7 +210,8 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .ex-info strong { font-size: 17px; line-height: 22px; font-weight: 600; }
 .ex-name { display: flex; align-items: baseline; gap: 12px; }
 .ex-num { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-muted); }
-.ex-thumb { width: 72px; height: 54px; flex: none; padding: 4px; border-radius: 10px; background: var(--color-surface); }
+.thumb { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ex-thumb { width: 72px; height: 72px; flex: none; overflow: hidden; border-radius: 10px; background: var(--color-surface); }
 .sets { flex: 1; display: flex; gap: 8px; justify-content: flex-end; }
 .ex-list .sets { flex: none; }
 .set { box-sizing: border-box; flex: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line-strong); display: grid; place-items: center; font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--color-text); }
@@ -288,7 +289,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .s-next { gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
 .s-next-row { display: flex; align-items: center; gap: 16px; }
 .s-next-row strong { display: block; font-size: 17px; }
-.s-thumb { width: 96px; height: 72px; flex: none; padding: 6px; border-radius: 12px; background: var(--color-surface); }
+.s-thumb { width: 96px; height: 72px; flex: none; overflow: hidden; border-radius: 12px; background: var(--color-surface); }
 .s-title { font-size: 64px; line-height: 58px; margin: 8px 0 0; }
 .s-summary { display: flex; gap: 32px; padding-block: 20px; border-block: 1px solid var(--line); }
 .s-summary div { display: grid; gap: 4px; }
@@ -344,10 +345,9 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .preview .ex-info strong { white-space: nowrap; }
   .preview .sets { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 8px; }
   .preview .set { width: auto; }
-  .ex-list > .ex { gap: 14px; padding-block: 16px; }
+  .ex-list > .ex { gap: 14px; padding-block: 10px; }
   .ex-list > .ex:first-child { border-top: 0; }
   .ex-list .sets { display: none; }
-  .ex-thumb { width: 64px; height: 48px; }
   .start-bar { position: sticky; bottom: 84px; z-index: 5; flex-direction: column; align-items: stretch; gap: 10px; margin-inline: -20px; padding: 16px 20px; background: var(--color-bg); }
   .start-bar .btn-primary-lg { width: 100%; min-height: 60px; border-radius: 14px; }
   .chips { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -435,7 +435,7 @@ input.switch:disabled { opacity: 0.6; cursor: wait; }
 .next-list { list-style: none; margin: 0; padding: 0; }
 .next-list li { display: flex; align-items: center; gap: 12px; padding-block: 10px; border-top: 1px solid var(--line); }
 .next-list strong { flex: 1; font-size: 15px; font-weight: 600; }
-.next-list .ex-thumb { width: 56px; height: 42px; padding: 2px; }
+.next-list .ex-thumb { width: 56px; height: 42px; }
 .train-now { display: grid; gap: 10px; text-align: center; }
 .train-now p { margin: 0; }
 
@@ -506,7 +506,7 @@ input.switch:disabled { opacity: 0.6; cursor: wait; }
   .lib-row { grid-template-columns: 1fr; gap: 0; }
   .lib-card { flex-direction: row; align-items: center; gap: 14px; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-block: 10px; }
   .lib-card.here .lib-fig { outline: 1.5px solid var(--color-primary); }
-  .lib-fig { width: 88px; height: 66px; flex: none; aspect-ratio: auto; border-radius: 10px; background: var(--color-surface); }
+  .lib-fig { width: 72px; height: 72px; flex: none; aspect-ratio: auto; padding: 0; overflow: hidden; border-radius: 10px; background: var(--color-surface); }
   .lib-body { padding: 0; gap: 2px; flex: 1; }
   .lib-link { display: none; }
   .week-strip .day { width: 40px; }
@@ -583,7 +583,7 @@ button.r-new:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .b-item { display: grid; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
 .b-item:last-child { border-bottom: 1px solid var(--line); }
 .b-top { display: flex; align-items: center; gap: 12px; }
-.b-top .ex-thumb, .pk-row .ex-thumb { width: 56px; height: 42px; padding: 2px; }
+.b-top .ex-thumb, .pk-row .ex-thumb { width: 56px; height: 42px; }
 .b-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .b-info strong { font-size: 16px; line-height: 20px; font-weight: 600; }
 .b-info .meta { font-size: 13px; line-height: 18px; }
