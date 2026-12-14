@@ -68,6 +68,8 @@ brand voice: short, direct, no emoji.
 
 ## 4. Docs and check
 
+- Render the list thumbnails: `node --import tsx src/app/web/figure/make_thumbs.mjs` (needs Chrome), look at the new
+  `thumbs/<id>.webp` and commit it. If another key position reads better small, set it in the script's `STEP`.
 - Update the coverage lists in `src/app/web/figure/README.md`, `src/app/README.md` and the Status line
   of `CLAUDE.md`.
 - `pnpm lint && pnpm typecheck && pnpm test`.

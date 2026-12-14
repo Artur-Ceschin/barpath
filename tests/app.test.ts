@@ -409,6 +409,14 @@ describe("exercise library", () => {
     expect(r.raw).toContain("export{");
   });
 
+  it("serves a thumbnail for every exercise and ring version", async () => {
+    const r = await call("GET", "/_thumbs.js");
+    expect(r.status).toBe(200);
+    const thumbs = JSON.parse(r.raw.replace(/^export default /, "").replace(/;$/, ""));
+    expect(Object.keys(thumbs).sort()).toEqual(LIBRARY.map((e) => e.id).sort());
+    for (const [id, url] of Object.entries(thumbs)) expect(url, id).toMatch(/^data:image\/webp;base64,UklGR/);
+  });
+
   it("animations keep bone lengths fixed in every frame", () => {
     const len = (f: number[], a: number, b: number) => Math.hypot(f[a * 2]! - f[b * 2]!, f[a * 2 + 1]! - f[b * 2 + 1]!);
     for (const e of LIBRARY) {

@@ -40,6 +40,7 @@ Update this file in the same change whenever a module, route or stored item chan
 | --- | --- | --- |
 | `GET /api/exercises` | public | Library by chain + ring versions, with animation frames and `guide` (when the exercise has one). Cached in memory. |
 | `GET /_figure.js` | public | The 3D figure as one browser module (three.js + model + texture, ~1.3 MB, built by `web/figure/bundle.mjs`). |
+| `GET /_thumbs.js` | public | The list thumbnails: one WebP still of the 3D figure per exercise, as data URLs in one module (~250 KB, cached for a day; the page adds `?v=<version>`). |
 | `PUT /api/baseline` | user | Saves sign-up answers (optional `focus` and `gender`, BP-034) and resets levels from them. Returns `baseline` and `levels` (per chain: `label`, `exercise`, `target`, `unit`), which the sign-up summary lists. If no workout is logged this week yet, it drops this week's saved plan (and any unfinished first session) so Today rebuilds it from the new answers. |
 | `PUT /api/training` | user | Account "Your training": any of `daysPerWeek` (2–5), `focus` (`upper`/`balanced`/`lower`), `gender` (`male`/`female`/`unspecified`). Keeps levels; drops this week's plan if no workout is logged yet (else applies next week). A new gender is tracked as `gender_<value>`. Returns `training`. |
 | `PUT /api/equipment` | user | Changes equipment only; keeps progress, steps levels down to what the equipment allows. |

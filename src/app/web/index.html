@@ -749,6 +749,15 @@
         stop3d = m.mount(stage, id);
       }).catch(() => {});
     }
+    // Lists show a still of the 3D figure, all in one file (/_thumbs.js). The box stays empty until it arrives.
+    let thumbs = null;
+    const loadThumbs = () => (thumbs ??= import("/_thumbs.js?v={{VERSION}}").then((m) => m.default).catch(() => { thumbs = null; return {}; }));
+    function thumbnail(id) {
+      const img = el("img", "thumb");
+      img.alt = ""; // the exercise name is always next to it
+      loadThumbs().then((t) => { if (t[id]) img.src = t[id]; });
+      return img;
+    }
     const tz = () => `tz=${new Date().getTimezoneOffset()}`; // so "today" is the user's weekday, not UTC's
     const NS = "http://www.w3.org/2000/svg";
     const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
@@ -868,7 +877,7 @@
         const partial = done[i].length && done[i].length < it.sets ? ` · ${done[i].length}/${it.sets} done` : "";
         info.append(name, el("span", "meta", exerciseMeta(it) + partial));
         const thumb = el("div", "ex-thumb");
-        thumb.append(figure(it.exerciseId));
+        thumb.append(thumbnail(it.exerciseId));
         const sets = el("div", "sets");
         sets.setAttribute("aria-label", `${done[i].length} of ${it.sets} sets done`);
         for (let s = 0; s < it.sets; s++) {
@@ -917,7 +926,7 @@
       $("t-next-list").replaceChildren(...day.items.map((it) => {
         const li = el("li");
         const thumb = el("div", "ex-thumb");
-        thumb.append(figure(it.exerciseId));
+        thumb.append(thumbnail(it.exerciseId));
         li.append(thumb, el("strong", "", it.name), el("span", "meta num", `${it.sets} × ${amount(it, it.target)}`));
         return li;
       }));
@@ -956,7 +965,7 @@
         for (const e of c.exercises) {
           const card = el("article", "lib-card" + (here[c.chain] === e.step ? " here" : ""));
           const fig = el("div", "lib-fig");
-          fig.append(figure(e.id));
+          fig.append(thumbnail(e.id));
           const body = el("div", "lib-body");
           body.append(el("span", "lib-link", `Link ${String(e.step).padStart(2, "0")}`), el("strong", "", e.name), el("span", "meta", e.tempo));
           const tags = el("div", "lib-tags");
@@ -1022,6 +1031,7 @@
     }
 
     async function loadToday() {
+      loadThumbs(); // alongside the plan, so the list appears with its pictures
       [today] = await Promise.all([App.api(`/api/today?${tz()}`), loadLibrary()]);
       pastWorkouts = null; // a new workout may have been logged
       if (today.day) {
@@ -1187,7 +1197,7 @@
       const li = el("li", "b-item");
       const top = el("div", "b-top");
       const thumb = el("div", "ex-thumb");
-      thumb.append(figure(ex.id));
+      thumb.append(thumbnail(ex.id));
       const info = el("div", "b-info");
       info.append(el("strong", "", ex.name), el("span", "meta", `${chainLabel(ex.chain)} · rest ${ex.rest}s`));
       const remove = el("button", "icon-btn");
@@ -1272,7 +1282,7 @@
     function pickRow(e) {
       const li = el("li", "pk-row");
       const thumb = el("div", "ex-thumb");
-      thumb.append(figure(e.id));
+      thumb.append(thumbnail(e.id));
       const info = el("div", "b-info");
       info.append(el("strong", "", e.name), el("span", "meta", `${chainLabel(e.chain)} · ${e.tempo}`));
       const locked = e.skill && me.plan !== "pro";
@@ -1606,7 +1616,7 @@
       $("pr-bar").style.width = "0%";
       $("pr-name").textContent = it.name;
       $("pr-info").textContent = `Set ${S.run.done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${it.target}s hold` : `${it.target} reps`}`;
-      $("pr-thumb").replaceChildren(figure(it.exerciseId));
+      $("pr-thumb").replaceChildren(thumbnail(it.exerciseId));
       $("pr-skip").focus();
     }
 

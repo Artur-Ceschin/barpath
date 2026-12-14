@@ -86,7 +86,7 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
    (API Gateway sends cookies in `event.cookies`, not in the headers; `toReq()` puts them back, and `dev.ts` mimics it).
    CSRF guard first: a non-GET request whose `Origin` isn't this host, or whose `Sec-Fetch-Site` is
    `cross-site`/`same-site`, gets 403. Callers without those headers (Stripe, smoke checks) pass.
-2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, is an app route.)
+2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, and `/_thumbs.js`, its list thumbnails, are app routes.)
 3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page
    (SPA fallback, with `{{APP_NAME}}`, `{{PRICE}}`, `{{LANG}}`, `{{VERSION}}` filled in).
 4. The session becomes `req.user`. Browsers send it as the `__Host-bp_session` cookie (httpOnly, Secure,
@@ -143,7 +143,7 @@ deployed package is only `dist/**`.
 One HTML page, no framework or client build step. `index.html` loads Bunny Fonts, `/_base.css`,
 `/_theme.css` and `/_sdk.js`, then switches views by hash. The session lives in an httpOnly cookie that
 page scripts can't read; `localStorage` only keeps a `mvp_signed_in` hint. The exercise figure is three.js with a glTF body model,
-served as `/_figure.js` only on the pages that show it.
+served as `/_figure.js` only on the pages that show it. Lists use ready-made stills of it (`/_thumbs.js`).
 
 ## Data
 

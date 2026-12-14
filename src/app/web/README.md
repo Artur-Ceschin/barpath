@@ -5,7 +5,8 @@ tokens and every app style. Approved designs are in `/designs` (Paper file "Scra
 **Update the page's section here in the same change whenever you touch that page.**
 
 Shared pieces in the script: `$`/`el`/`svgUse` (DOM via `textContent`, never `innerHTML` with
-data), `figure(id)` (animated SVG from the server's frames), `loadLibrary()` (fetches
+data), `thumbnail(id)` (still of the 3D figure for every list, from `/_thumbs.js`), `figure(id)` (animated SVG from
+the server's frames, the stand-in while the 3D figure loads or without WebGL), `loadLibrary()` (fetches
 `/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views),
 `liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure for exercises with a `guide`,
 SVG until `/_figure.js` loads or when WebGL is missing). The 3D figure lives in `figure/` (own README).
@@ -36,7 +37,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 ## Today (`#view-today`)
 
 - **Goal:** show exactly what to do today and start it in one tap.
-- **Design:** `designs/app-today-desktop.png`, `designs/app-today-mobile.png`, rest day: `designs/app-today-rest-mobile.png`.
+- **Design:** `designs/app-today-desktop.png`, `designs/app-today-mobile.png`, rest day: `designs/app-today-rest-mobile.png`,
+  thumbnails: `designs/app-today-thumbs-mobile.png` (BP-040).
 - **API:** `GET /api/today?tz=` (+ `GET /api/exercises` for figures).
 - **States** (from `today.status`):
   - `today` — the session's exercises with figures, sets done so far, Start / Resume workout.
@@ -98,7 +100,8 @@ Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bun
 ## Exercises (`#view-exercises`)
 
 - **Goal:** show every link of every chain so users see where they are and what's next.
-- **Design:** `designs/app-exercises-desktop.png` (cards per chain), `designs/app-exercises-mobile.png` (rows).
+- **Design:** `designs/app-exercises-desktop.png` (cards per chain), `designs/app-exercises-mobile.png` (rows);
+  thumbnails from `designs/app-exercises-thumbs-mobile.png`.
 - **API:** `GET /api/exercises` (chains + ring versions); "You're here" comes from `today.chains`.
 - **Details:** chain filter chips (All + 7 chains); tags "You're here", "Pro skill", "Needs a bar",
   "Needs dip bars"; "With rings: …" when a link has a ring version. Cards of exercises with a

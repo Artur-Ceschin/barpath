@@ -15,3 +15,8 @@ declare module "figure-bundle" {
   const content: string;
   export default content;
 }
+/** The exercise thumbnails as one browser module, as text (same file). */
+declare module "thumbs-bundle" {
+  const content: string;
+  export default content;
+}
