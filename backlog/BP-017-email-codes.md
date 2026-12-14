@@ -43,6 +43,8 @@ confirming the email at sign-up makes sure password reset (BP-009) can reach the
 - A list of trusted devices in Account to revoke them (follow-up; a password reset revokes all of them here).
 
 ## Notes
+- The designed reset email (`designs/email-reset-password-mobile.png`) moved here from BP-009: it needs SES. It must show
+  the 6-digit code instead of the button and link.
 - Owner decisions (2026-12-07): codes only on a new device, trusted 30 days; the sign-up code is required before
   the first plan.
 - Touches `src/core/auth.ts` (core file): say so in the PR. The smoke checks' signed-in path (`manifest.ts`) must

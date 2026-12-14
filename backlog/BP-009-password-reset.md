@@ -1,49 +1,47 @@
 ---
-status: ready
+status: done
 priority: 1
-depends_on: [BP-008]
-design: [designs/auth-login-mobile.png, designs/auth-forgot-mobile.png, designs/auth-check-inbox-mobile.png, designs/auth-new-password-mobile.png, designs/auth-link-expired-mobile.png, designs/email-reset-password-mobile.png, designs/email-reset-password-mobile.jsx]
+depends_on: [BP-035]
+design: [designs/auth-login-mobile.png, designs/auth-forgot-mobile.png, designs/auth-new-password-mobile.png, designs/auth-wrong-code-mobile.png]
 ---
 
 # BP-009: Forgot password
 
 ## Why
-There is no way to recover an account. A paying user who forgets their password is locked out.
+There is no way to recover an account. A user who forgets their password is locked out.
 
 ## Scope
-- `POST /api/auth/forgot` `{ email }`: always 200 (no account enumeration); emails a one-time link
-  valid 30 minutes, stored hashed with a DynamoDB TTL.
-- `POST /api/auth/reset` `{ token, password }`: sets the password, burns the token, calls `revokeSessions()` (BP-025)
-  so every other device is logged out, then signs the user in.
-- Screens, in the auth dialog: "Forgot password?" link on Log in → Forgot password (email form) → Check your
-  inbox ("Send it again") → New password (from the link) → Link expired (used or older than 30 minutes).
-- **Account email template** (`designs/email-reset-password-*`): dark header with the logo and lime stripe, white
-  body, one dark button, a copyable fallback link, the orange "Didn't ask for this?" note, footer. Build it once
-  as a shared layout (HTML with tables and inline styles, ~560px max, plain-text part too) so BP-017 reuses it.
-  Subject: "Reset your BarPath password".
-- Rate limit: 3 requests per email per hour.
+Rewritten on 2026-12-14 for Cognito (BP-035), which emails a 6-digit code instead of a link. The owner approved the new
+frames the same day.
+- `POST /api/auth/forgot` `{ email }`: Cognito emails the code. Same answer whether or not the account exists.
+- `POST /api/auth/reset` `{ email, code, password }`: sets the password, logs out every other device
+  (`revokeSessions`, BP-025) and signs the user in.
+- Screens in the auth dialog: "Forgot password?" on Log in → email → code and new password together. "Check your inbox"
+  and "Link expired" are gone with the link.
+- Limits: 3 codes per email an hour; per IP, 10 codes and 30 reset attempts an hour.
 
 ## Acceptance criteria
-- [ ] Unknown and known emails get the same response.
-- [ ] A token works once, expires after 30 minutes and can't be guessed (≥ 128 bits).
-- [ ] After a reset the old password fails and the new one works, and tokens issued before the reset get 401.
-- [ ] A used or expired link shows the Link expired screen.
-- [ ] The reset email has an HTML and a plain-text part, and the link in both works (test).
-- [ ] Screens and email match the approved frames at 390px.
+- [x] Known, unknown and unconfirmed emails get the same response, limit included.
+- [x] A code works once. Wrong, used, expired and unknown-account codes get the same message.
+- [x] After a reset the old password fails, the new one works, and sessions from before get a 401.
+- [x] A login lockout from wrong guesses is lifted by the reset.
+- [x] Screens match the approved frames at 390px.
 
 ## Validation
-- Standard; tests for every case above. Send one real reset email to the owner's inbox on staging or dev and
-  check it in Gmail and Apple Mail (light and dark mode); note the result in the PR.
+- Standard, plus the flow in Chrome at 390px and 1440px.
+- After the deploy, the owner resets a real account once: Cognito's real email isn't covered by tests.
 
 ## Out of scope
-- Email codes at log in and sign-up (BP-017).
+- The designed reset email: needs SES, moved to BP-017.
 - Changing the password while signed in (follow-up).
 
 ## Notes
-- Touches `src/core/auth.ts` (core file): say so in the PR.
-- Frames approved by the owner on 2026-12-07. Email fonts: Big Shoulders won't load in most clients; fall back
-  to "Arial Narrow", Arial, sans-serif.
-- The link uses the domain from BP-008 (`barpath.app` in the frames is a placeholder).
+- Core files touched: `auth.ts`, `idp.ts`, `i18n.ts`, `web/sdk.txt`, and the code email's text in `serverless.yml` (Cognito
+  uses one text for both codes, so it no longer mentions sign-up or 24 hours).
+- Someone who never confirmed their sign-up gets no reset code (Cognito has no verified email to send to). Logging in
+  with their password sends a sign-up code; otherwise the sign-up is deleted after 24 hours (BP-037).
 
 ## Build log
-_Filled in by the agent in the PR._
+- Six new tests in `tests/auth.cognito.test.ts` cover the criteria above. 21 browser checks passed, and the BP-039 sign-up checks
+  still pass.
+- The in-memory Cognito now refuses a reset for unconfirmed users, as the real one does.

@@ -40,6 +40,8 @@
     login: function (email, password) { return signIn("/api/auth/login", { email: email, password: password }); },
     confirm: function (email, code, password) { return signIn("/api/auth/confirm", { email: email, code: code, password: password }); },
     resend: function (email) { return api("/api/auth/resend", { body: { email: email } }); },
+    forgot: function (email) { return api("/api/auth/forgot", { body: { email: email } }); },
+    reset: function (email, code, password) { return signIn("/api/auth/reset", { email: email, code: code, password: password }); },
     logout: async function () { store(SIGNED_IN, null); await api("/api/auth/logout", { method: "POST" }).catch(function () {}); },
     me: async function () {
       if (!read(SIGNED_IN)) return null; // signed out: skip the round trip (clearing site data drops both)
