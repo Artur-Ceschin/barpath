@@ -2,6 +2,15 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.7.1 — 2026-12-14
+
+- Fix: logging in or creating an account now opens the app instead of staying on the landing page, and you stay
+  logged in after a reload (BP-038)
+- Fix: login and sign-up errors show inside the dialog, and signing up with an email that already has an account
+  takes you to Log in (BP-039)
+- Fix: the 6-digit code can be autofilled, and typed over after a mistake (BP-039)
+- Fix: a slow connection or a failed request no longer makes you look logged out (BP-039)
+
 ## 0.7.0 — 2026-12-11
 
 - Sign-up now confirms your email: enter the 6-digit code we send to finish your account. Logins and
