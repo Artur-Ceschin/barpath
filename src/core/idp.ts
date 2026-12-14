@@ -8,7 +8,8 @@ import {
 } from "@aws-sdk/client-cognito-identity-provider";
 
 export type IdpErrorKind =
-  | "exists" | "weak_password" | "bad_credentials" | "unconfirmed" | "bad_code" | "expired_code" | "rate_limited";
+  | "exists" | "weak_password" | "bad_credentials" | "unconfirmed" | "bad_code" | "expired_code" | "rate_limited"
+  | "invalid_input";
 
 export class IdpError extends Error {
   constructor(public kind: IdpErrorKind) {
@@ -39,6 +40,7 @@ const COGNITO_ERRORS: Record<string, IdpErrorKind> = {
   InvalidPasswordException: "weak_password",
   NotAuthorizedException: "bad_credentials",
   UserNotFoundException: "bad_credentials",
+  InvalidParameterException: "invalid_input", // an email or password format Cognito refuses, e.g. spaces at the ends
   UserNotConfirmedException: "unconfirmed",
   CodeMismatchException: "bad_code",
   ExpiredCodeException: "expired_code",

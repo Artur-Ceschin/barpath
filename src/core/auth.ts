@@ -134,6 +134,7 @@ function idpHttpError(e: unknown): never {
     bad_code: [400, "invalid_code"],
     expired_code: [400, "code_expired"],
     rate_limited: [429, "rate_limited"],
+    invalid_input: [400, "invalid_input"],
   };
   const [status, code] = map[e.kind];
   throw new HttpError(status, t(code), code);
