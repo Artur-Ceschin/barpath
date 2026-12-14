@@ -1,6 +1,6 @@
 // Local dev server: bundles the Lambda and serves it on http://localhost:3000 with an in-memory DB.
 import { execSync } from "node:child_process";
-import { createServer } from "node:http";
+import { createServer, type IncomingHttpHeaders } from "node:http";
 
 process.env.JWT_SECRET ??= "dev-secret";
 process.env.ADMIN_TOKEN ??= "dev-admin";
@@ -11,11 +11,12 @@ execSync("node build.mjs", { stdio: "inherit" });
 const { handler } = await import(`./dist/handler.mjs?t=${Date.now()}`);
 
 type Out = { statusCode: number; headers: Record<string, string>; body: string };
-const call = (method: string, url: URL, headers: object, body: string): Promise<Out> =>
+const call = (method: string, url: URL, { cookie, ...headers }: IncomingHttpHeaders, body: string): Promise<Out> =>
   handler({
     rawPath: url.pathname,
     queryStringParameters: Object.fromEntries(url.searchParams),
     headers,
+    cookies: cookie?.split("; "), // like API Gateway: cookies come in their own field, not in headers
     body,
     isBase64Encoded: false,
     requestContext: { http: { method } },
@@ -24,7 +25,7 @@ const call = (method: string, url: URL, headers: object, body: string): Promise<
 // Local only (this file is never deployed): any password works, and logging in with an email that
 // doesn't exist yet creates it, since the in-memory DB empties on every restart.
 const DEV_PASSWORD = "local-dev-password";
-async function devAuth(url: URL, headers: object, raw: string): Promise<Out> {
+async function devAuth(url: URL, headers: IncomingHttpHeaders, raw: string): Promise<Out> {
   let body: { email?: string; password?: string };
   try { body = JSON.parse(raw); } catch { return call("POST", url, headers, raw); }
   const fixed = JSON.stringify({ ...body, password: DEV_PASSWORD });

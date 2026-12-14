@@ -546,6 +546,7 @@
       $("auth").close();
       if (pendingPro) return checkout();
       await render();
+      window.scrollTo(0, 0); // the landing may have been scrolled down
     }
 
     // ---- email code (sign-up confirmation, and a log in before it was confirmed)

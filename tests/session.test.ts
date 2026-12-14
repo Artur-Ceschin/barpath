@@ -1,7 +1,8 @@
 // Cookie sessions (BP-031): the browser's session lives in an httpOnly cookie, guarded against CSRF.
+import type { APIGatewayProxyEventV2 } from "aws-lambda";
 import { beforeEach, describe, expect, it } from "vitest";
 import { revokeSessions, SESSION_COOKIE } from "../src/core/auth.js";
-import { handle } from "../src/core/handler.js";
+import { handle, handler } from "../src/core/handler.js";
 import type { Res } from "../src/core/http.js";
 import { call, resetDb } from "./helpers.js";
 
@@ -33,6 +34,16 @@ describe("session cookie", () => {
     for (const attr of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/"]) expect(cookie).toContain(attr);
     const me = await raw("GET", "/api/auth/me", { cookie: `theme=dark; ${sessionFrom(res)}` });
     expect(me.status).toBe(200);
+  });
+
+  it("signs the user in when API Gateway delivers cookies in event.cookies, not in headers (BP-038)", async () => {
+    const event = {
+      rawPath: "/api/auth/me",
+      headers: { host: "test.local" },
+      cookies: ["theme=dark", sessionFrom(await login())],
+      requestContext: { http: { method: "GET" } },
+    } as unknown as APIGatewayProxyEventV2;
+    expect(await handler(event)).toMatchObject({ statusCode: 200 });
   });
 
   it("logout clears the cookie", async () => {

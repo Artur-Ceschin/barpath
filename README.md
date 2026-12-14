@@ -115,7 +115,7 @@ pnpm run deploy dev
 ```
 
 The deploy ends with the smoke checks (`smoke.ts`): `/api/health` must report the `package.json` version,
-then every check in `src/app/manifest.ts` runs with a throwaway `*@smoke.invalid` user, deleted at the end.
+the session cookie must sign a user in the way a browser does, then every check in `src/app/manifest.ts` runs with a throwaway `*@smoke.invalid` user, deleted at the end.
 A failure prints `FAIL <check>: <why>` and exits 1. Run them alone with `pnpm smoke <stage|url>`.
 
 Cognito and the daily job (0.7.0) need these statements in the `barpath-deploy` policy (added 2026-12-11).

@@ -145,6 +145,8 @@ export async function handle(req: Req): Promise<Res> {
 export function toReq(event: APIGatewayProxyEventV2): Req {
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(event.headers ?? {})) if (v !== undefined) headers[k.toLowerCase()] = v;
+  // API Gateway (payload v2) takes cookies out of the headers and into their own list.
+  if (event.cookies?.length) headers.cookie = event.cookies.join("; ");
   const rawBody = event.body ? (event.isBase64Encoded ? Buffer.from(event.body, "base64").toString() : event.body) : "";
   let body: unknown;
   if (rawBody && (headers["content-type"] ?? "").includes("application/json")) {
