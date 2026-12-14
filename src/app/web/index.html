@@ -568,8 +568,10 @@
         pendingPro = false;
         try { return await App.checkout(); } catch (e) { failed = e; } // still signed in: open the app and say why
       }
-      await render();
-      if (!me) throw new Error("You're logged in, but the app didn't open. Allow cookies for this site, then reload.");
+      const offline = await render();
+      if (!me) throw new Error(offline
+        ? "You're logged in, but we couldn't load your account. Check your connection and reload."
+        : "You're logged in, but the app didn't open. Allow cookies for this site, then reload.");
       window.scrollTo(0, 0); // the landing may have been scrolled down
       if (failed) checkoutError(failed);
     }
@@ -1873,7 +1875,7 @@
       $("landing").classList.toggle("hidden", !!me);
       $("app").classList.toggle("hidden", !me);
       if (offline) App.toast("We couldn't load your account. Check your connection and reload.", "error");
-      if (!me) return;
+      if (!me) return offline;
       $("a-email").textContent = me.email;
       $("a-plan").textContent = me.plan === "pro"
         ? "Pro. Your plan adapts after every session and skill chains are unlocked."
