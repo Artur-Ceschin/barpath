@@ -133,3 +133,17 @@ describe("expiring unconfirmed sign-ups (BP-037)", () => {
     expect((await call("POST", "/api/auth/login", { body: { email: "done@test.local", password } })).status).toBe(200);
   });
 });
+
+describe("input Cognito refuses (BP-039)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("answers 400 with a hint, not a 500, on sign-up and login", async () => {
+    vi.spyOn(memoryIdp, "signUp").mockRejectedValue(new IdpError("invalid_input"));
+    vi.spyOn(memoryIdp, "signIn").mockRejectedValue(new IdpError("invalid_input"));
+    for (const path of ["/api/auth/signup", "/api/auth/login"]) {
+      const r = await call("POST", path, { body: { email, password } });
+      expect(r.status).toBe(400);
+      expect(r.body.error).toBe("invalid_input");
+    }
+  });
+});

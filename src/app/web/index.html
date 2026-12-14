@@ -161,6 +161,7 @@
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="200" /></div>
       <div class="field"><label for="password">Password</label><div class="password"><input id="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters" /><button type="button" class="reveal" id="password-toggle" aria-label="Show password" aria-pressed="false"><svg class="ico"><use href="#i-eye" /></svg></button></div></div>
       <div class="field" id="confirm-field"><label for="password-confirm">Confirm password</label><input id="password-confirm" type="password" autocomplete="new-password" aria-describedby="confirm-error" /><p class="error-text hidden" id="confirm-error" style="margin:0">Passwords don't match. Type it again.</p></div>
+      <p class="code-error hidden" id="auth-error" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-alert" /></svg><span id="auth-error-text"></span></p>
       <p class="disclaimer" id="auth-disclaimer">{{APP_NAME}} doesn't replace medical or professional advice. Stop if you feel pain.</p>
       <button type="submit" class="btn-primary-lg" id="auth-submit">Create account</button>
       <p class="meta" style="margin:0"><span id="auth-switch-label">Have an account?</span> <button type="button" class="link-button" id="auth-switch">Log in</button></p>
@@ -500,8 +501,20 @@
     }
     $("password-toggle").onclick = () => showPassword($("password").type === "password");
 
+    // Inside the dialog, next to the button: a toast is easy to miss there.
+    function authError(msg) {
+      $("auth-error").classList.toggle("hidden", !msg);
+      $("auth-error-text").textContent = msg || "";
+    }
+    /** Runs fn once while the button shows it's working; a second tap or Enter meanwhile does nothing. */
+    async function whileBusy(btn, fn) {
+      if (btn.hasAttribute("aria-busy")) return;
+      btn.setAttribute("aria-busy", "true");
+      try { await fn(); } finally { btn.removeAttribute("aria-busy"); }
+    }
     function openAuth(mode, note) {
       closeCode();
+      authError("");
       authMode = mode;
       const signup = mode === "signup";
       $("auth-title").textContent = signup ? "Start here" : "Log in";
@@ -515,9 +528,10 @@
       $("password-confirm").value = "";
       confirmError(false);
       $("auth-disclaimer").classList.toggle("hidden", !signup);
-      $("auth").showModal();
+      if (!$("auth").open) $("auth").showModal();
       $("email").focus();
     }
+    function dismissAuth() { closeCode(); pendingPro = false; $("auth").close(); }
     function confirmError(show) {
       $("confirm-error").classList.toggle("hidden", !show);
       $("password-confirm").setAttribute("aria-invalid", String(show));
@@ -526,27 +540,38 @@
     $("password-confirm").oninput = () => confirmError(false);
     document.querySelectorAll("[data-auth]").forEach((b) => b.addEventListener("click", () => openAuth(b.dataset.auth)));
     $("auth-switch").onclick = () => openAuth(authMode === "signup" ? "login" : "signup");
-    $("auth-close").onclick = () => { pendingPro = false; $("auth").close(); };
+    $("auth-close").onclick = $("code-close").onclick = $("auth").oncancel = dismissAuth; // oncancel: the Esc key
+    $("auth-form").oninput = () => authError("");
     $("auth-form").onsubmit = async (ev) => {
       ev.preventDefault();
       if (authMode === "signup" && $("password-confirm").value !== $("password").value) {
         confirmError(true);
         return $("password-confirm").focus();
       }
-      const btn = $("auth-submit");
-      btn.setAttribute("aria-busy", "true");
-      try {
-        const r = await App.auth[authMode]($("email").value, $("password").value);
-        if (r?.confirm) return openCode(r.email, $("password").value);
-        await signedIn();
-      } catch (e) { App.toast(e.message, "error"); }
-      finally { btn.removeAttribute("aria-busy"); }
+      await whileBusy($("auth-submit"), async () => {
+        try {
+          const r = await App.auth[authMode]($("email").value, $("password").value);
+          if (r?.confirm) return openCode(r.email, $("password").value);
+          await signedIn();
+        } catch (e) {
+          if (e.code !== "email_taken") return authError(e.message);
+          openAuth("login"); // what they typed stays; an unfinished sign-up gets a fresh code from here
+          authError("You already have an account. Log in to continue.");
+          $("password").focus();
+        }
+      });
     };
+    // The dialog stays up, busy, until render() has the app ready, so the landing never shows in between.
     async function signedIn() {
-      $("auth").close();
-      if (pendingPro) return checkout();
+      let failed = null;
+      if (pendingPro) {
+        pendingPro = false;
+        try { return await App.checkout(); } catch (e) { failed = e; } // still signed in: open the app and say why
+      }
       await render();
+      if (!me) throw new Error("You're logged in, but the app didn't open. Allow cookies for this site, then reload.");
       window.scrollTo(0, 0); // the landing may have been scrolled down
+      if (failed) checkoutError(failed);
     }
 
     // ---- email code (sign-up confirmation, and a log in before it was confirmed)
@@ -564,14 +589,22 @@
       [...digits].slice(0, 6 - from).forEach((d, k) => (inputs[from + k].value = d));
       inputs[Math.min(5, from + digits.length)].focus();
     }
+    function clearCode() {
+      codeError("");
+      codeInputs().forEach((i) => (i.value = ""));
+      codeInputs()[0].focus();
+    }
     function openCode(email, password) {
       codeFor = { email, password };
       const lead = $("code-lead");
       lead.replaceChildren("Enter the 6-digit code we sent to ", el("strong", "", email), " to finish your account.");
       $("code-boxes").replaceChildren(...Array.from({ length: 6 }, (_, k) => {
-        const i = el("input", "code-box num"); i.inputMode = "numeric"; i.maxLength = 1; i.autocomplete = k ? "off" : "one-time-code";
+        const i = el("input", "code-box num"); i.inputMode = "numeric"; i.autocomplete = k ? "off" : "one-time-code";
         i.setAttribute("aria-label", `Digit ${k + 1}`);
-        i.oninput = () => { codeError(""); const d = i.value.replace(/\D/g, ""); i.value = ""; if (d) fillCode(d, k); };
+        // No maxLength: phones autofill the whole code into the first box. e.data is just what was typed, so a
+        // digit typed over an old one replaces it.
+        i.oninput = (e) => { codeError(""); const d = (e.data ?? i.value).replace(/\D/g, ""); i.value = ""; if (d) fillCode(d, d.length === 6 ? 0 : k); };
+        i.onfocus = () => i.select();
         i.onkeydown = (e) => { if (e.key === "Backspace" && !i.value && k) { codeInputs()[k - 1].value = ""; codeInputs()[k - 1].focus(); } };
         i.onpaste = (e) => { e.preventDefault(); const d = e.clipboardData.getData("text").replace(/\D/g, ""); if (d) fillCode(d, 0); };
         return i;
@@ -590,25 +623,23 @@
     $("code-form").onsubmit = async (ev) => {
       ev.preventDefault();
       if (!/^\d{6}$/.test(codeValue())) return codeError("Enter all 6 digits.");
-      const btn = $("code-submit");
-      btn.setAttribute("aria-busy", "true");
-      try {
-        await App.auth.confirm(codeFor.email, codeValue(), codeFor.password);
-        closeCode();
-        await signedIn();
-      } catch (e) { codeError(e.message); }
-      finally { btn.removeAttribute("aria-busy"); }
+      await whileBusy($("code-submit"), async () => {
+        try {
+          await App.auth.confirm(codeFor.email, codeValue(), codeFor.password);
+          await signedIn();
+        } catch (e) { codeError(e.message); codeInputs()[0].focus(); }
+      });
     };
-    $("code-resend").onclick = async () => {
-      try { await App.auth.resend(codeFor.email); codeError(""); App.toast("New code sent. Check your inbox and spam folder.", "success"); }
-      catch (e) { App.toast(e.message, "error"); }
-    };
+    $("code-resend").onclick = () => whileBusy($("code-resend"), async () => {
+      try { await App.auth.resend(codeFor.email); clearCode(); App.toast("New code sent. Check your inbox and spam folder.", "success"); }
+      catch (e) { codeError(e.message); }
+    });
     $("code-change").onclick = () => { closeCode(); openAuth("signup"); };
-    $("code-close").onclick = () => { closeCode(); pendingPro = false; $("auth").close(); };
 
     $("landing-pro").onclick = () => { if (App.auth.isLoggedIn()) return checkout(); pendingPro = true; openAuth("signup", `Create your account, then check out Pro for {{PRICE}}/month.`); };
     $("foot-delete").onclick = () => openAuth("login", "Log in, then open Account to delete your data.");
-    function checkout() { return App.checkout().catch((e) => App.toast(e.status === 409 ? "You're already on Pro." : e.message, "error")); }
+    const checkoutError = (e) => App.toast(e.status === 409 ? "You're already on Pro." : e.message, "error");
+    function checkout() { return App.checkout().catch(checkoutError); }
     document.querySelectorAll("[data-checkout]").forEach((b) => (b.onclick = checkout));
 
     // ---------------------------------------------------------------- views
@@ -1827,17 +1858,31 @@
     }
 
     // ---------------------------------------------------------------- boot
+    /** One more try after a network blip or a 5xx, so a hiccup doesn't end on a blank or signed-out page. */
+    async function retryOnce(fn) {
+      try { return await fn(); }
+      catch (e) {
+        if (e.status && e.status < 500) throw e;
+        await new Promise((r) => setTimeout(r, 800));
+        return fn();
+      }
+    }
     async function render() {
-      me = await App.auth.me();
+      let offline = null;
+      me = await retryOnce(App.auth.me).catch((e) => { offline = e; return null; });
       $("landing").classList.toggle("hidden", !!me);
       $("app").classList.toggle("hidden", !me);
+      if (offline) App.toast("We couldn't load your account. Check your connection and reload.", "error");
       if (!me) return;
       $("a-email").textContent = me.email;
       $("a-plan").textContent = me.plan === "pro"
         ? "Pro. Your plan adapts after every session and skill chains are unlocked."
         : "Free. One plan per week with basic progressions. Pro adapts it after every session and unlocks muscle-up, front lever and handstand.";
       $("a-upgrade").classList.toggle("hidden", me.plan === "pro");
-      try { await loadToday(); } catch (e) { App.toast(e.message, "error"); }
+      let failed = null;
+      try { await retryOnce(loadToday); } catch (e) { failed = e; }
+      if ($("auth").open) dismissAuth(); // just signed in; before the setup questions take the focus
+      if (failed) App.toast(failed.message, "error");
       if (today?.assumedBaseline && !store.get(obKey())) obStart();
     }
 

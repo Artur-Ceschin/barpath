@@ -43,7 +43,8 @@
     logout: async function () { store(SIGNED_IN, null); await api("/api/auth/logout", { method: "POST" }).catch(function () {}); },
     me: async function () {
       if (!read(SIGNED_IN)) return null; // signed out: skip the round trip (clearing site data drops both)
-      try { var u = (await api("/api/auth/me")).user; store(SIGNED_IN, "1"); return u; } catch (e) { return null; }
+      try { return (await api("/api/auth/me")).user; }
+      catch (e) { if (e.status === 401) return null; throw e; } // a failed request isn't a logout: the page decides
     },
   };
 
@@ -87,7 +88,8 @@
     var el = document.createElement("div");
     el.className = "toast " + (kind || "");
     el.textContent = msg;
-    document.body.appendChild(el);
+    // An open dialog sits above everything else on the page, so the toast has to go inside it to be seen.
+    (document.querySelector("dialog[open]") || document.body).appendChild(el);
     setTimeout(function () { el.remove(); }, 3500);
   }
 
