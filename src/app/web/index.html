@@ -1727,13 +1727,18 @@
     // BP-043: the screen stays on during a session, so the rest countdown keeps running and the phone doesn't
     // lock between sets. The browser drops the lock when the page is hidden; it's asked for again on return.
     let wakeLock = null;
+    let wakePending = false; // wakeLock stays null while request() is pending; this stops a second request
     async function keepAwake() {
-      if (!S || wakeLock || !navigator.wakeLock || document.visibilityState !== "visible") return;
+      if (!S || wakeLock || wakePending || !navigator.wakeLock || document.visibilityState !== "visible") return;
+      wakePending = true;
       try {
-        wakeLock = await navigator.wakeLock.request("screen");
-        wakeLock.addEventListener("release", () => { wakeLock = null; });
+        const lock = await navigator.wakeLock.request("screen");
+        wakeLock = lock;
+        // Only clear the variable if this lock is still the current one.
+        lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
         if (!S) letSleep(); // the session closed while the request was pending
       } catch { wakeLock = null; } // refused (battery saver, no permission): the session runs as before
+      wakePending = false;
     }
     function letSleep() {
       wakeLock?.release().catch(() => {});
