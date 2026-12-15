@@ -2,6 +2,11 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.9.0 — 2026-12-15
+
+- BarPath has its own icon: a lime "B" in the browser tab and on your phone's home screen when you add the site
+  to it (BP-041)
+
 ## 0.8.0 — 2026-12-15
 
 - Forgot your password? "Forgot password?" on Log in emails you a 6-digit code to set a new one. Resetting logs
