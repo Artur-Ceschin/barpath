@@ -1579,6 +1579,7 @@
       document.body.classList.add("in-session");
       $("session").classList.remove("hidden");
       S.tick = setInterval(tick, 1000);
+      keepAwake();
       tick();
       nextIndex() === -1 ? showDone() : showSet();
     }
@@ -1588,6 +1589,7 @@
       clearInterval(S.tick);
       stopFigure();
       S = null;
+      letSleep();
       document.body.classList.remove("in-session");
       $("session").classList.add("hidden");
       renderToday();
@@ -1720,6 +1722,24 @@
     $("pd-save").onclick = saveWorkout;
     document.querySelectorAll("[data-effort]").forEach((c) => (c.onclick = () => setEffort(c.dataset.effort)));
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S) $("s-close").click(); });
+
+    // ---------------------------------------------------------------- screen awake
+    // BP-043: the screen stays on during a session, so the rest countdown keeps running and the phone doesn't
+    // lock between sets. The browser drops the lock when the page is hidden; it's asked for again on return.
+    let wakeLock = null;
+    async function keepAwake() {
+      if (!S || wakeLock || !navigator.wakeLock || document.visibilityState !== "visible") return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+        if (!S) letSleep(); // the session closed while the request was pending
+      } catch { wakeLock = null; } // refused (battery saver, no permission): the session runs as before
+    }
+    function letSleep() {
+      wakeLock?.release().catch(() => {});
+      wakeLock = null;
+    }
+    document.addEventListener("visibilitychange", keepAwake);
 
     // ---------------------------------------------------------------- sign-up baseline flow
     // Shown once to a new user (today.assumedBaseline and no "onboarded" flag); submits PUT /api/baseline.
