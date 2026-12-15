@@ -27,3 +27,11 @@ export function bundleThumbs() {
     [f.slice(0, -5), `data:image/webp;base64,${readFileSync(new URL(f, dir), "base64")}`]);
   return `export default ${JSON.stringify(Object.fromEntries(urls))};`;
 }
+
+/** The app icons (../icons/*.png, exported from Paper) as JSON, { file name: base64 }, the "icons-bundle" import.
+ *  The routes send them as binary (Res.base64), so browsers and phones get real PNG files. */
+export function bundleIcons() {
+  const dir = new URL("../icons/", import.meta.url);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".png")).sort().map((f) => [f, readFileSync(new URL(f, dir), "base64")]);
+  return JSON.stringify(Object.fromEntries(files));
+}

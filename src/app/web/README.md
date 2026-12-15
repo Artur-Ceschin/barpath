@@ -10,7 +10,8 @@ the server's frames, the stand-in while the 3D figure loads or without WebGL), `
 `/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views),
 `liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure for exercises with a `guide`,
 SVG until `/_figure.js` loads or when WebGL is missing). The 3D figure lives in `figure/` (own README).
-Icons are `<symbol>`s at the top of `index.html`. Only external host: `fonts.bunny.net`.
+Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `designs/brand-app-icon-*.png`) is in
+`icons/`, PNGs exported from Paper; the 1024px master for an App Store listing is `designs/brand-app-icon-1024.png`. Only external host: `fonts.bunny.net`.
 
 ---
 
