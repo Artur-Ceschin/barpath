@@ -1549,6 +1549,39 @@
       return li;
     }
 
+    // ---------------------------------------------------------------- session sounds
+    // BP-042: beeps so the user hears the next set coming without watching the phone. Web Audio tones, no
+    // files. Browsers only allow sound after a tap, so Start workout creates the context (unlockSound).
+    let audio = null;
+    function unlockSound() {
+      try {
+        audio ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (audio.state === "suspended") audio.resume();
+      } catch { audio = null; } // no Web Audio: the session just runs silently
+    }
+    // [frequency Hz, start s, length s]: tick = last 3s of rest, go = a set starts, done = Set done,
+    // finish = last set of the workout.
+    const SOUNDS = {
+      tick: [[660, 0, 0.09]],
+      go: [[988, 0, 0.45]],
+      done: [[523, 0, 0.14], [784, 0.13, 0.3]],
+      finish: [[523, 0, 0.14], [659, 0.13, 0.14], [784, 0.26, 0.14], [1047, 0.39, 0.5]],
+    };
+    function playSound(name) {
+      if (!audio) return;
+      const t0 = audio.currentTime + 0.02;
+      for (const [freq, at, len] of SOUNDS[name]) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(0.3, t0 + at + 0.01); // soft attack: no click
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + len + 0.05);
+      }
+    }
+
     // ---------------------------------------------------------------- session
     // S.phase: "set" → (Set done) → "rest" → … → "done". S.run is what's being played: today's plan
     // (progress saved after every set, can resume later) or a custom routine (saved only at the end).
@@ -1576,6 +1609,7 @@
 
     function openSession(run) {
       S = { run, startedAt: run.startedAt, value: 0, restLeft: 0, restTotal: 0, effort: "ok", saved: false, tick: null };
+      unlockSound();
       document.body.classList.add("in-session");
       $("session").classList.remove("hidden");
       S.tick = setInterval(tick, 1000);
@@ -1611,6 +1645,7 @@
       if (S.phase === "rest") {
         S.restLeft -= 1;
         if (S.restLeft <= 0) return showSet();
+        if (S.restLeft <= 3) playSound("tick");
         $("pr-left").textContent = clock(S.restLeft);
         $("pr-bar").style.width = `${100 - (S.restLeft / S.restTotal) * 100}%`;
       }
@@ -1623,6 +1658,7 @@
       const last = S.run.done[i][s - 1];
       S.value = last ?? it.target;
       showPhase("set");
+      playSound("go");
       $("ps-kicker").textContent = `Exercise ${i + 1} of ${items().length} · Set ${s + 1} of ${it.sets}`;
       $("ps-name").textContent = it.name;
       $("ps-target").textContent = it.target;
@@ -1648,6 +1684,7 @@
       const it = items()[i];
       S.run.done[i].push(S.value);
       saveProgress();
+      playSound(nextIndex() === -1 ? "finish" : "done");
       if (nextIndex() === -1) return showDone();
       S.restTotal = S.restLeft = it.rest;
       showRest();
