@@ -10,7 +10,7 @@ process.env.PRICE_CURRENCY ??= "usd";
 execSync("node build.mjs", { stdio: "inherit" });
 const { handler } = await import(`./dist/handler.mjs?t=${Date.now()}`);
 
-type Out = { statusCode: number; headers: Record<string, string>; body: string };
+type Out = { statusCode: number; headers: Record<string, string>; body: string; isBase64Encoded?: boolean };
 const call = (method: string, url: URL, { cookie, ...headers }: IncomingHttpHeaders, body: string): Promise<Out> =>
   handler({
     rawPath: url.pathname,
@@ -43,5 +43,5 @@ createServer(async (req, res) => {
   const isAuth = req.method === "POST" && ["/api/auth/login", "/api/auth/signup", "/api/auth/confirm", "/api/auth/reset"].includes(url.pathname);
   const out = isAuth ? await devAuth(url, req.headers, body) : await call(req.method ?? "GET", url, req.headers, body);
   res.writeHead(out.statusCode, out.headers);
-  res.end(out.body);
+  res.end(out.isBase64Encoded ? Buffer.from(out.body, "base64") : out.body);
 }).listen(3000, () => console.log("dev server on http://localhost:3000 (any password works locally)"));

@@ -185,5 +185,6 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     statusCode: res.status,
     headers: { ...securityHeaders(), ...res.headers },
     body: res.body,
+    isBase64Encoded: res.base64 ?? false,
   };
 }

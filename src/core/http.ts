@@ -27,6 +27,8 @@ export interface Res {
   status: number;
   headers?: Record<string, string>;
   body: string;
+  /** body is base64 of binary data (an image); API Gateway decodes it before sending. */
+  base64?: boolean;
 }
 
 export class HttpError extends Error {

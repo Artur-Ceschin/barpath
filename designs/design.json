@@ -93,8 +93,16 @@
     {
       "name": "app-exercises-thumbs-mobile",
       "width": 390
+    },
+    {
+      "name": "brand-app-icon-directions",
+      "width": 1440
+    },
+    {
+      "name": "brand-app-icon-1024",
+      "width": 1024
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-12-14"
+  "exportedAt": "2026-12-15"
 }

@@ -18,6 +18,7 @@ import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
 import figureJs from "figure-bundle";
 import thumbsJs from "thumbs-bundle";
+import iconsJson from "icons-bundle";
 import { registerRoutineRoutes } from "./routines.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
@@ -145,6 +146,37 @@ function libraryJson() {
   return exercisesJson;
 }
 
+// App icon (BP-041, designs/brand-app-icon-*.png): browser tab, home screen, and the manifest Android reads.
+const ICONS: Record<string, string> = JSON.parse(iconsJson);
+const ICON_PATHS: Record<string, string> = {
+  "/favicon.ico": "favicon-32.png", // browsers ask for it on their own; a PNG body is fine
+  "/icons/favicon-16.png": "favicon-16.png",
+  "/icons/favicon-32.png": "favicon-32.png",
+  "/apple-touch-icon.png": "apple-touch-icon.png", // iPhone "Add to Home Screen", also asked for unprompted
+  "/icons/icon-192.png": "icon-192.png",
+  "/icons/icon-512.png": "icon-512.png",
+};
+
+function registerIconRoutes(r: Router) {
+  const cache = "public, max-age=86400";
+  for (const [path, file] of Object.entries(ICON_PATHS)) {
+    r.get(path, () => ({ status: 200, headers: { "content-type": "image/png", "cache-control": cache }, body: ICONS[file]!, base64: true }));
+  }
+  r.get("/manifest.webmanifest", () => ({
+    status: 200,
+    headers: { "content-type": "application/manifest+json", "cache-control": cache },
+    body: JSON.stringify({
+      name: process.env.APP_NAME ?? "BarPath",
+      short_name: process.env.APP_NAME ?? "BarPath",
+      start_url: "/",
+      display: "browser",
+      background_color: "#121417",
+      theme_color: "#121417",
+      icons: [192, 512].map((n) => ({ src: `/icons/icon-${n}.png`, sizes: `${n}x${n}`, type: "image/png", purpose: "any maskable" })),
+    }),
+  }));
+}
+
 export function registerAppRoutes(r: Router) {
   registerRoutineRoutes(r);
   registerGoalRoutes(r);
@@ -161,6 +193,8 @@ export function registerAppRoutes(r: Router) {
     headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "public, max-age=86400" },
     body: thumbsJs,
   }));
+
+  registerIconRoutes(r);
 
   // Sign-up baseline (and later retests). Recalculates the starting levels.
   r.put(
