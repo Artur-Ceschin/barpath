@@ -2,6 +2,13 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.8.0 — 2026-12-15
+
+- Forgot your password? "Forgot password?" on Log in emails you a 6-digit code to set a new one. Resetting logs
+  out your other devices (BP-009)
+- Exercise lists (Today, the Exercises library, Up next between sets) show a still of the 3D figure instead of the old
+  stick figure (BP-040)
+
 ## 0.7.1 — 2026-12-14
 
 - Fix: logging in or creating an account now opens the app instead of staying on the landing page, and you stay
