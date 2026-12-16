@@ -101,6 +101,8 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
   tones, no files; Start workout unlocks audio. They follow the phone's volume and silent switch.
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume
   the same day, `POST /api/workouts?tz=` on finish) or a routine (`routineRun`: saved only at the end).
+- **Screen stays on (BP-043):** a Wake Lock while the session is open, asked for again when the page comes
+  back into view, released on close. Browsers without it (or that refuse it) just behave as before.
 
 ## Exercises (`#view-exercises`)
 
