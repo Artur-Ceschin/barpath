@@ -2,6 +2,11 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.10.0 — 2026-12-16
+
+- Sounds during a workout: a beep when a set starts, a chime when it ends, a countdown in the last 3 seconds of rest, and a short run when the workout is done (BP-042).
+- The screen stays on while a workout is open, so the phone doesn't lock between sets (BP-043).
+
 ## 0.9.0 — 2026-12-15
 
 - BarPath has its own icon: a lime "B" in the browser tab and on your phone's home screen when you add the site
