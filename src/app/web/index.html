@@ -1571,7 +1571,9 @@
       finish: [[523, 0, 0.14], [659, 0.13, 0.14], [784, 0.26, 0.14], [1047, 0.39, 0.5]],
     };
     // BP-026: the speaker button in the session header mutes them; the choice stays on this device.
-    let soundOn = localStorage.getItem("barpath.sound") !== "off";
+    // Raw "on"/"off" strings (not `store`); storage can be blocked or full, so both calls are guarded.
+    let soundOn = true;
+    try { soundOn = localStorage.getItem("barpath.sound") !== "off"; } catch {}
     function showSoundButton() {
       const b = $("s-sound");
       b.setAttribute("aria-pressed", String(soundOn));
@@ -1581,7 +1583,7 @@
     showSoundButton();
     $("s-sound").onclick = () => {
       soundOn = !soundOn;
-      localStorage.setItem("barpath.sound", soundOn ? "on" : "off");
+      try { localStorage.setItem("barpath.sound", soundOn ? "on" : "off"); } catch {}
       showSoundButton();
     };
     function playSound(name) {
