@@ -1,7 +1,7 @@
 ---
-status: needs-design
+status: draft
 priority: 1
-depends_on: []
+depends_on: [BP-044]
 design: []
 ---
 
@@ -36,6 +36,14 @@ $12.99/month up front is a big ask before someone has felt the adaptive plan. A 
 - Trials without a card, trial reminder emails (need BP-008), changing the price.
 
 ## Notes
+- **Parked on 2026-12-17 (owner), until the public launch.** Friends get Pro free with the `FRIENDS` code, so a
+  trial adds nothing to the beta. Two things to settle first:
+  - Users can't cancel Pro in the app yet, so "cancel anytime" isn't true. BP-044 (Manage billing) comes first.
+  - Checkout uses `payment_method_collection: "if_required"` so `FRIENDS` needs no card. With a trial that
+    also means no card, and the trial ends unpaid on day 8. Pick one: always collect a card (then `FRIENDS`
+    users must enter one too), or accept no-card trials (`trial_settings.end_behavior.missing_payment_method:
+    cancel`), which changes the "Out of scope" line below.
+- Draft frame in Paper (not approved): "BarPath — App · Account Pro trial · Mobile" (trial offer and days left).
 - Owner action: add `customer.subscription.created` and `customer.subscription.updated` to the webhook
   endpoint's events in the Stripe dashboard.
 - Terms (BP-010) should mention the trial.
