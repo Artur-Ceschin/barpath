@@ -3,6 +3,14 @@
   "url": "https://app.paper.design/file/01M8HRAHK0VPVM1Y3EF86AJ9AW/p-1-0",
   "frames": [
     {
+      "name": "session-done-share-mobile",
+      "width": 390
+    },
+    {
+      "name": "share-card",
+      "width": 1080
+    },
+    {
       "name": "landing-desktop",
       "width": 1440
     },
@@ -101,16 +109,8 @@
     {
       "name": "brand-app-icon-1024",
       "width": 1024
-    },
-    {
-      "name": "session-done-share-mobile",
-      "width": 390
-    },
-    {
-      "name": "share-card",
-      "width": 1080
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-12-17"
+  "exportedAt": "2026-12-15"
 }
