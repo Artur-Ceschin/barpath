@@ -252,6 +252,8 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .s-bar-left { display: flex; align-items: center; gap: 12px; }
 .s-close { width: 44px; padding: 0; border-radius: 999px; --btn-bg: transparent; --btn-fg: var(--color-text); --btn-border: var(--line-strong); box-shadow: none; }
 .s-close:hover { --btn-bg: var(--tint-1); box-shadow: none; }
+.s-sound .ico { width: 22px; height: 22px; stroke-width: 2; }
+.s-sound.off { --btn-fg: var(--color-muted); }
 .s-clock { font-family: var(--font-display); font-size: 28px; line-height: 28px; font-weight: 700; }
 .s-count { justify-self: end; font-size: 14px; font-weight: 600; color: var(--color-muted); }
 .s-progress { display: flex; gap: 6px; padding-top: 20px; }
@@ -358,6 +360,7 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .session { padding: max(12px, env(safe-area-inset-top)) 20px 0; }
   .s-desk { display: none; }
   .s-close { --btn-border: transparent; }
+  .s-bar-left { gap: 0; }
   .s-clock { font-size: 22px; line-height: 24px; }
   .s-count { font-size: 13px; }
   .s-progress { gap: 4px; padding-top: 12px; }

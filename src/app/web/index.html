@@ -27,6 +27,8 @@
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
     <symbol id="i-chevron" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
     <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 6h18M6 6v13M18 6v13" /></symbol>
     <symbol id="i-dips" viewBox="0 0 24 24"><path d="M2 9h7M15 9h7M4 9v11M20 9v11" /></symbol>
@@ -424,6 +426,7 @@
     <header class="s-bar">
       <div class="s-bar-left">
         <button type="button" class="s-close" id="s-close" aria-label="Pause workout"><svg class="ico"><use href="#i-close" /></svg></button>
+        <button type="button" class="s-close s-sound" id="s-sound" aria-label="Sound" aria-pressed="true"><svg class="ico"><use href="#i-sound" /></svg></button>
         <span class="meta s-desk">Pause · resume today</span>
       </div>
       <b class="s-clock num" id="s-clock" role="timer" aria-label="Elapsed time">0:00</b>
@@ -1567,8 +1570,22 @@
       done: [[523, 0, 0.14], [784, 0.13, 0.3]],
       finish: [[523, 0, 0.14], [659, 0.13, 0.14], [784, 0.26, 0.14], [1047, 0.39, 0.5]],
     };
+    // BP-026: the speaker button in the session header mutes them; the choice stays on this device.
+    let soundOn = localStorage.getItem("barpath.sound") !== "off";
+    function showSoundButton() {
+      const b = $("s-sound");
+      b.setAttribute("aria-pressed", String(soundOn));
+      b.classList.toggle("off", !soundOn);
+      b.querySelector("use").setAttribute("href", soundOn ? "#i-sound" : "#i-sound-off");
+    }
+    showSoundButton();
+    $("s-sound").onclick = () => {
+      soundOn = !soundOn;
+      localStorage.setItem("barpath.sound", soundOn ? "on" : "off");
+      showSoundButton();
+    };
     function playSound(name) {
-      if (!audio) return;
+      if (!audio || !soundOn) return;
       const t0 = audio.currentTime + 0.02;
       for (const [freq, at, len] of SOUNDS[name]) {
         const osc = audio.createOscillator(), gain = audio.createGain();
@@ -1646,7 +1663,10 @@
       $("s-clock").textContent = clock(Math.floor((Date.now() - S.startedAt) / 1000));
       if (S.phase === "rest") {
         S.restLeft -= 1;
-        if (S.restLeft <= 0) return showSet();
+        if (S.restLeft <= 0) {
+          navigator.vibrate?.(400); // BP-026: Android buzzes at the end of rest, even muted; iOS has no vibrate
+          return showSet();
+        }
         if (S.restLeft <= 3) playSound("tick");
         $("pr-left").textContent = clock(S.restLeft);
         $("pr-bar").style.width = `${100 - (S.restLeft / S.restTotal) * 100}%`;
