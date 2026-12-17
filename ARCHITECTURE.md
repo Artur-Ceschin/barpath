@@ -89,7 +89,7 @@ screens, the session cookie and the CSP stay ours. Its ids reach the Lambda as `
    (API Gateway sends cookies in `event.cookies`, not in the headers; `toReq()` puts them back, and `dev.ts` mimics it).
    CSRF guard first: a non-GET request whose `Origin` isn't this host, or whose `Sec-Fetch-Site` is
    `cross-site`/`same-site`, gets 403. Callers without those headers (Stripe, smoke checks) pass.
-2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, and `/_thumbs.js`, its list thumbnails, are app routes, and so are
+2. Static assets: `/_sdk.js`, `/_base.css`, `/_theme.css`. (`/_figure.js`, the 3D figure, `/_thumbs.js`, its list thumbnails, and `/_share.js`, the workout share card, are app routes, and so are
    the app icons and `/manifest.webmanifest`. Icons are the only binary responses: the route returns base64 with
    `base64: true`, the handler sets `isBase64Encoded`, and API Gateway sends the bytes.)
 3. The router matches the method and path. No match: `/api/*` → 404, any other `GET` → the page

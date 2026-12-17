@@ -409,6 +409,12 @@ describe("exercise library", () => {
     expect(r.raw).toContain("export{");
   });
 
+  it("serves the share card module as JavaScript", async () => {
+    const r = await call("GET", "/_share.js");
+    expect(r.status).toBe(200);
+    expect(r.raw).toContain("export{");
+  });
+
   it("serves a thumbnail for every exercise and ring version", async () => {
     const r = await call("GET", "/_thumbs.js");
     expect(r.status).toBe(200);

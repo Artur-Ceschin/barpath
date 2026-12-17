@@ -20,6 +20,11 @@ declare module "thumbs-bundle" {
   const content: string;
   export default content;
 }
+/** The workout share card's browser module as text (same file). */
+declare module "share-bundle" {
+  const content: string;
+  export default content;
+}
 /** The app icons as JSON text, { file name: base64 PNG } (same file). */
 declare module "icons-bundle" {
   const content: string;

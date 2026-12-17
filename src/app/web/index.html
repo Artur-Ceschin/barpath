@@ -27,6 +27,7 @@
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
     <symbol id="i-chevron" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
     <symbol id="i-bar" viewBox="0 0 24 24"><path d="M3 6h18M6 6v13M18 6v13" /></symbol>
     <symbol id="i-dips" viewBox="0 0 24 24"><path d="M2 9h7M15 9h7M4 9v11M20 9v11" /></symbol>
@@ -481,7 +482,7 @@
         </div>
         <div class="coach hidden" id="pd-next" role="status"><span class="kicker kicker-sm">Next time</span><ul id="pd-next-list"></ul></div>
       </div>
-      <div class="s-col s-foot"><button type="button" class="btn-primary-lg" id="pd-save">Save workout</button></div>
+      <div class="s-col s-foot"><button type="button" class="btn btn-outline s-share" id="pd-share"><svg class="ico"><use href="#i-share" /></svg>Share</button><button type="button" class="btn-primary-lg" id="pd-save">Save workout</button></div>
     </div>
   </section>
 
@@ -1594,6 +1595,7 @@
     const planRun = () => ({
       items: today.day.items, done,
       startedAt: today.progress ? Date.parse(today.progress.startedAt) : Date.now(),
+      title: today.day.name,
       kicker: `${today.day.name} · Week ${today.week.number}, Day ${today.dayIndex + 1}`,
       back: "Back to Today",
       save: (body) => App.api(`/api/workouts?${tz()}`, { body: { day: today.dayIndex, ...body } }),
@@ -1602,6 +1604,7 @@
     });
     const routineRun = (r) => ({
       items: r.items, done: r.items.map(() => []), startedAt: Date.now(),
+      title: r.name,
       kicker: `Routine · ${r.name}`,
       back: "Back to Routines",
       save: (body) => App.api(`/api/routines/${encodeURIComponent(r.id)}/workouts?${tz()}`, { body }),
@@ -1721,7 +1724,33 @@
       $("pd-save").textContent = "Save workout";
       setEffort(S.effort);
       $("pd-save").focus();
+      prepareShare();
     }
+
+    // BP-028: the share card is drawn as soon as Done shows, so the Share tap opens the share sheet right away
+    // (phones only allow it straight after a tap). share.js (/_share.js) draws it in the browser; nothing is uploaded.
+    let shareCard = null;
+    function prepareShare() {
+      const stats = today?.stats;
+      const data = {
+        title: S.run.title, items: items(), done: S.run.done, date: new Date(),
+        durationSec: (Date.now() - S.startedAt) / 1000,
+        streak: stats?.streak ?? 0, trainedThisWeek: stats?.lastWeeks.at(-1) ?? false,
+      };
+      shareCard = import("/_share.js").then(async (m) => ({ m, file: await m.cardFile(m.cardData(data)) }));
+      shareCard.catch(() => {}); // reported on tap
+    }
+    $("pd-share").onclick = async () => {
+      const btn = $("pd-share");
+      btn.setAttribute("aria-busy", "true");
+      try {
+        const { m, file } = await shareCard;
+        await m.shareFile(file);
+      } catch {
+        App.toast("We couldn't make the card. Try again.", "error");
+        prepareShare();
+      } finally { btn.removeAttribute("aria-busy"); }
+    };
 
     function setEffort(v) {
       if (S) S.effort = v;

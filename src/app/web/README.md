@@ -10,6 +10,7 @@ the server's frames, the stand-in while the 3D figure loads or without WebGL), `
 `/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views),
 `liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure for exercises with a `guide`,
 SVG until `/_figure.js` loads or when WebGL is missing). The 3D figure lives in `figure/` (own README).
+`share.js` is the workout share card (served as `/_share.js`, see Guided session).
 Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `designs/brand-app-icon-*.png`) is in
 `icons/`, PNGs exported from Paper; the 1024px master for an App Store listing is `designs/brand-app-icon-1024.png`. Only external host: `fonts.bunny.net`.
 
@@ -101,6 +102,12 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
   tones, no files; Start workout unlocks audio. They follow the phone's volume and silent switch.
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume
   the same day, `POST /api/workouts?tz=` on finish) or a routine (`routineRun`: saved only at the end).
+- **Share (BP-028):** on Done, "Share" next to Save workout. When Done opens, `prepareShare()` loads
+  `/_share.js` and draws a 1080×1350 PNG on a canvas (`share.js`: `cardData()` is pure and tested, then fonts,
+  `cardFile()`): the day and date, each exercise with sets × reps (up to 5 lines, then "+N more"), the week streak
+  counting this workout, the time and the BarPath mark. No name or email, nothing uploaded. The tap opens the share
+  sheet (`navigator.share` with the file); without file sharing (most desktops) the PNG downloads.
+  Design: `designs/session-done-share-mobile.png`, `designs/share-card.png`.
 - **Screen stays on (BP-043):** a Wake Lock while the session is open, asked for again when the page comes
   back into view, released on close. Browsers without it (or that refuse it) just behave as before.
 
