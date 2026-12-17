@@ -92,7 +92,7 @@ export async function cardFile(d) {
 }
 
 /** Opens the share sheet with the card, or downloads it where sharing files isn't supported (most desktops).
- *  Returns false when the user closed the sheet. */
+ *  A failed share also downloads it. Returns false when the user closed the sheet. */
 export async function shareFile(file) {
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -100,7 +100,7 @@ export async function shareFile(file) {
       return true;
     } catch (e) {
       if (e.name === "AbortError") return false;
-      throw e;
+      // Anything else (no permission, the tap "expired", a share target that failed): download instead.
     }
   }
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: file.name });
