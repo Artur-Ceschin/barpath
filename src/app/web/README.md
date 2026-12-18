@@ -92,13 +92,16 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
 ## Guided session (`#session`, full-screen dialog)
 
 - **Goal:** one step at a time so the user never has to think during a workout.
-- **Design:** `designs/session-start-mobile.png`, `session-set-*.png`, `session-rest-mobile.png`, `session-done-mobile.png`.
+- **Design:** `designs/session-start-mobile.png`, `session-set-*.png`, `session-rest-mobile.png`, `session-done-mobile.png`,
+  `session-rest-sound-mobile.png`, `session-header-sound-off-mobile.png` (sound toggle).
 - **Phases:** Set (exercise figure: 3D for push-up, Australian row and pull-up, drag to turn it;
   stopped when the set ends, set X of Y, big target, cue, reps stepper, Set done) → Rest
   (countdown, +15s, Skip, what's next) → Done (summary, effort easy / ok / hard, what changes next time).
 - **Sounds (BP-042):** a long high beep when a set starts (first set, end of rest, Skip rest), short ticks in the
   last 3 seconds of rest, a two-note chime on Set done and a rising four-note one on the last set. Web Audio
   tones, no files; Start workout unlocks audio. They follow the phone's volume and silent switch.
+- **Sound toggle (BP-026):** the speaker button next to ✕ mutes those sounds; the choice is kept on the device
+  (`localStorage` `barpath.sound`). Android also vibrates when a rest runs out (even muted); iOS has no vibration.
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume
   the same day, `POST /api/workouts?tz=` on finish) or a routine (`routineRun`: saved only at the end).
 - **Screen stays on (BP-043):** a Wake Lock while the session is open, asked for again when the page comes
