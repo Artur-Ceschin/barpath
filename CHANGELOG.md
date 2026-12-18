@@ -2,6 +2,11 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.11.0 — 2026-12-18
+
+- Share your workout: after a session, Share makes an image of what you did (exercises, sets, time and streak) to post or send. Where your browser can't share, it downloads the image (BP-028).
+- Turn sound on or off from the session header; it stays the way you left it. Your phone also buzzes when rest ends (BP-026).
+
 ## 0.10.0 — 2026-12-16
 
 - Sounds during a workout: a beep when a set starts, a chime when it ends, a countdown in the last 3 seconds of rest, and a short run when the workout is done (BP-042).
