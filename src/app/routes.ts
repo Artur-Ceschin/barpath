@@ -17,6 +17,7 @@ import {
 import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
 import figureJs from "figure-bundle";
+import shareJs from "share-bundle";
 import thumbsJs from "thumbs-bundle";
 import iconsJson from "icons-bundle";
 import { registerRoutineRoutes } from "./routines.js";
@@ -186,6 +187,9 @@ export function registerAppRoutes(r: Router) {
 
   // The 3D exercise figure (three.js + model, ~1.3 MB), imported by the page on demand.
   r.get("/_figure.js", () => asset(figureJs, "text/javascript; charset=utf-8"));
+
+  // The workout share card (BP-028), imported by the page when a session reaches Done.
+  r.get("/_share.js", () => asset(shareJs, "text/javascript; charset=utf-8"));
 
   // A still of that figure per exercise, for every list. The page asks with ?v=<version>, so a day in cache is safe.
   r.get("/_thumbs.js", () => ({

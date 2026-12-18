@@ -19,6 +19,15 @@ export async function bundleFigure() {
   return out.outputFiles[0].text;
 }
 
+/** The workout share card (../share.js, BP-028) as one small browser module, the "share-bundle" import (/_share.js). */
+export async function bundleShare() {
+  const out = await build({
+    entryPoints: [fileURLToPath(new URL("../share.js", import.meta.url))],
+    bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, write: false,
+  });
+  return out.outputFiles[0].text;
+}
+
 /** The list thumbnails (thumbs/*.webp, made by make_thumbs.mjs) as one module, { exercise id: data URL }, served
  *  at /_thumbs.js as the "thumbs-bundle" import. One text file: the Lambda sends no binary, and a list makes one request. */
 export function bundleThumbs() {
