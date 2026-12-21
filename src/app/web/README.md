@@ -101,6 +101,9 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
 - **Sounds (BP-042):** a long high beep when a set starts (first set, end of rest, Skip rest), short ticks in the
   last 3 seconds of rest, a two-note chime on Set done and a rising four-note one on the last set. Web Audio
   tones, no files; Start workout unlocks audio. They follow the phone's volume and silent switch.
+- **Finish early (BP-047):** the Finish button in the header (Set and Rest) asks to confirm, then shows Done with
+  the sets logged so far (none logged: the session just closes). The next set of an exercise targets the amount
+  last logged for it, not the plan's number.
 - **Sound toggle (BP-026):** the speaker button next to ✕ mutes those sounds; the choice is kept on the device
   (`localStorage` `barpath.sound`). Android also vibrates when a rest runs out (even muted); iOS has no vibration.
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume

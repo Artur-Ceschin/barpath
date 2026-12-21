@@ -431,7 +431,7 @@
         <span class="meta s-desk">Pause · resume today</span>
       </div>
       <b class="s-clock num" id="s-clock" role="timer" aria-label="Elapsed time">0:00</b>
-      <span class="s-count" id="s-count"></span>
+      <div class="s-bar-right"><span class="s-count" id="s-count"></span><button type="button" class="btn btn-outline s-finish" id="s-finish">Finish</button></div>
     </header>
     <div class="s-progress" id="s-progress" aria-hidden="true"></div>
 
@@ -1610,6 +1610,8 @@
     const runDone = () => S.run.done.reduce((a, d) => a + d.length, 0);
     const runTotal = () => items().reduce((a, it) => a + it.sets, 0);
     const nextIndex = () => items().findIndex((it, i) => S.run.done[i].length < it.sets);
+    // BP-047: the amount for the next set is the last one logged for that exercise (5 → 10 makes the rest 10).
+    const goal = (i) => S.run.done[i].at(-1) ?? items()[i].target;
 
     const planRun = () => ({
       items: today.day.items, done,
@@ -1654,6 +1656,7 @@
 
     function showPhase(phase) {
       for (const p of ["set", "rest", "done"]) $("ph-" + p).classList.toggle("hidden", p !== phase);
+      $("s-finish").classList.toggle("hidden", phase === "done");
       if (phase !== "set") stopFigure();
       S.phase = phase;
       $("s-count").textContent = `${runDone()}/${runTotal()}`;
@@ -1683,12 +1686,12 @@
       const it = items()[i];
       const s = S.run.done[i].length;
       const last = S.run.done[i][s - 1];
-      S.value = last ?? it.target;
+      S.value = goal(i);
       showPhase("set");
       playSound("go");
       $("ps-kicker").textContent = `Exercise ${i + 1} of ${items().length} · Set ${s + 1} of ${it.sets}`;
       $("ps-name").textContent = it.name;
-      $("ps-target").textContent = it.target;
+      $("ps-target").textContent = goal(i);
       $("ps-unit").textContent = it.unit === "s" ? "sec hold" : "reps";
       $("ps-last").textContent = last != null ? `Last set: ${amount(it, last)}` : "per set";
       $("ps-log-label").textContent = it.unit === "s" ? "Seconds held" : "Reps done";
@@ -1728,9 +1731,22 @@
       $("pr-left").textContent = clock(S.restLeft);
       $("pr-bar").style.width = "0%";
       $("pr-name").textContent = it.name;
-      $("pr-info").textContent = `Set ${S.run.done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${it.target}s hold` : `${it.target} reps`}`;
+      $("pr-info").textContent = `Set ${S.run.done[i].length + 1} of ${it.sets} · ${it.unit === "s" ? `${goal(i)}s hold` : `${goal(i)} reps`}`;
       $("pr-thumb").replaceChildren(thumbnail(it.exerciseId));
       $("pr-skip").focus();
+    }
+
+    // BP-047: end before the last set. With sets logged it goes to Done (rate it, save what was done);
+    // with none there is nothing to save, so it just closes.
+    function finishEarly() {
+      const n = runDone();
+      if (!n) {
+        if (confirm("End this workout? You haven't logged a set yet, so nothing is saved.")) closeSession();
+        return;
+      }
+      if (!confirm(`Finish the workout now? You've done ${n} of ${runTotal()} sets. Rate it and save on the next screen.`)) return;
+      playSound("finish");
+      showDone();
     }
 
     function showDone() {
@@ -1802,6 +1818,7 @@
 
     $("t-start").onclick = () => openSession(planRun());
     $("s-close").onclick = () => (S?.saved ? (closeSession(), loadToday()) : closeSession());
+    $("s-finish").onclick = finishEarly;
     $("ps-minus").onclick = () => step(-1);
     $("ps-plus").onclick = () => step(1);
     $("ps-done").onclick = setDone;
