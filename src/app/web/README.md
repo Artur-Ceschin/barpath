@@ -46,7 +46,7 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
 - **States** (from `today.status`):
   - `today` — the session's exercises with figures, sets done so far, Start / Resume workout.
   - `catch-up` — same list; kicker says "Catching up <weekday>".
-  - `rest` — "Rest day", week strip (done / today / next / later / rest), card with the next
+  - `rest` — "Rest day" (or "Done for today" after a plan workout was saved today; lead "Nice work. Next one is <weekday>."), week strip (done / today / next / later / rest), card with the next
     session, secondary "Train now" which shows the session today. A started session skips this.
   - `done` (no `day`) — "Week done." empty state.
 - **Side** (desktop): week streak card (opens Progress) and "Your chains" (current link per chain). Free users see the Pro upsell.

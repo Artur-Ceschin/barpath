@@ -220,11 +220,24 @@ export const SCHEDULE: Record<number, number[]> = {
 };
 export const weekdayOf = (d: Date) => (d.getUTCDay() + 6) % 7;
 
-/** today = the next session is scheduled today; catch-up = it was due earlier this week; rest = it's due later. */
-export function sessionStatus(sessions: number, next: number, today: number) {
+export interface StatusContext {
+  /** A plan workout was already saved today: the next session waits for another day. */
+  doneToday?: boolean;
+  /** Weekday (0 = Monday) the account was created on, when that is this week: earlier sessions aren't "catch-up". */
+  signedUpOn?: number | null;
+}
+
+/**
+ * today = the next session is scheduled today; catch-up = it was due earlier this week; rest = it's due later.
+ * Week 1 is special: a session scheduled before the sign-up day is just today's session.
+ */
+export function sessionStatus(sessions: number, next: number, today: number, ctx: StatusContext = {}) {
   const due = (SCHEDULE[sessions] ?? SCHEDULE[3]!)[next];
   if (due === undefined) return { status: "done" as const, due: null };
-  return { status: due === today ? ("today" as const) : due < today ? ("catch-up" as const) : ("rest" as const), due };
+  if (ctx.doneToday) return { status: "rest" as const, due };
+  const firstWeek = ctx.signedUpOn != null && due < ctx.signedUpOn;
+  if (due === today || (firstWeek && due < today)) return { status: "today" as const, due };
+  return { status: due < today ? ("catch-up" as const) : ("rest" as const), due };
 }
 
 /** Estimated session length in minutes: ~3s per rep or the hold time, plus rest. */

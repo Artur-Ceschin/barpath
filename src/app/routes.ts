@@ -287,9 +287,15 @@ export function registerAppRoutes(r: Router) {
       const week = weekStart(t);
       const plan = (await db().get<Week>(pk(u), `WEEK#${week}`)) ?? (await generateWeek(u, p, week));
       const workouts = await workoutsOf(u);
-      const doneThisWeek = planWorkouts(workouts, week).length;
+      const planDone = planWorkouts(workouts, week).reverse(); // oldest first: planDone[i] is session i
+      const doneThisWeek = planDone.length;
       const weeks = new Set(workouts.map((w) => w.week));
       const dayIndex = Math.min(doneThisWeek, plan.days.length);
+      // The user's local calendar day of a UTC timestamp (t is already shifted by their ?tz=).
+      const shift = Date.now() - t.getTime();
+      const localDay = (iso: string) => new Date(Date.parse(iso) - shift);
+      const dayKey = (d: Date) => d.toISOString().slice(0, 10);
+      const doneToday = planDone.some((w) => dayKey(localDay(w.createdAt)) === dayKey(t));
       const weekdays = SCHEDULE[plan.days.length] ?? [];
       const session = await db().get(pk(u), sessionKey(week, dayIndex));
       const levels = planLevels(u, p, plan);
@@ -301,11 +307,16 @@ export function registerAppRoutes(r: Router) {
         assumedBaseline: p.assumed,
         week: { number: weeksBetween(p.firstWeek, week) + 1, start: week, days: plan.days.length },
         weekday: weekdayOf(t),
-        ...sessionStatus(plan.days.length, dayIndex, weekdayOf(t)),
+        doneToday,
+        ...sessionStatus(plan.days.length, dayIndex, weekdayOf(t), {
+          doneToday,
+          signedUpOn: weekStart(localDay(u.createdAt)) === week ? weekdayOf(localDay(u.createdAt)) : null,
+        }),
         schedule: plan.days.map((d, i) => {
           const r = resolveDay(d, levels, p.baseline);
           return {
-            name: d.name, weekday: weekdays[i] ?? null, done: i < doneThisWeek, minutes: r.minutes,
+            name: d.name, weekday: weekdays[i] ?? null, done: i < doneThisWeek,
+            doneOn: i < doneThisWeek ? weekdayOf(localDay(planDone[i]!.createdAt)) : null, minutes: r.minutes,
             items: r.items.map(({ exerciseId, name, sets, target, unit }) => ({ exerciseId, name, sets, target, unit })),
           };
         }),

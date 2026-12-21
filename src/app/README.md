@@ -28,7 +28,11 @@ Update this file in the same change whenever a module, route or stored item chan
    Pro users get the AI to rebalance sets (2–5) on that template; it can't pick exercises. Its prompt gets
    the focus and, when given, the gender (gender never changes the rules).
 3. **Days.** `SCHEDULE` spreads sessions over fixed weekdays. `sessionStatus` says if the next
-   session is today, a catch-up (due earlier this week) or later (rest day).
+   session is today, a catch-up (due earlier this week) or later (rest day). Once a plan workout is saved
+   today (the user's local day), it says rest, so one day never offers two sessions (`doneToday` in
+   `/api/today`; "Train now" still works). In the week the account was created, sessions scheduled before
+   the sign-up weekday count as today's, not catch-up. `schedule[i].doneOn` is the weekday a done session
+   was actually saved on (0 = Monday).
 4. **Exercises.** A plan stores chains, not exercises. `exerciseFor(chain, step, baseline)` resolves
    the link, swapping in the ring version when the user has rings.
 5. **Progression.** After a session, "easy" twice in a row with every rep done moves up a link;
