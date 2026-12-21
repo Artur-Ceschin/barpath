@@ -1611,7 +1611,7 @@
     const runTotal = () => items().reduce((a, it) => a + it.sets, 0);
     const nextIndex = () => items().findIndex((it, i) => S.run.done[i].length < it.sets);
     // BP-047: the amount for the next set is the last one logged for that exercise (5 → 10 makes the rest 10).
-    const goal = (i) => S.run.done[i].at(-1) ?? items()[i].target;
+    const goal = (i) => S.run.done[i].at(-1) || items()[i].target; // a logged 0 (skipped set) is not a target
 
     const planRun = () => ({
       items: today.day.items, done,
