@@ -956,11 +956,14 @@
       const { day, week, stats } = today;
       const next = DAYS[today.due];
       $("t-kicker").textContent = `${short ? weekday.slice(0, 3) : weekday} · Week ${week.number}`;
-      $("t-title").textContent = "Rest day";
+      $("t-title").textContent = today.doneToday ? "Done for today" : "Rest day";
       $("t-sets").textContent = `${stats.thisWeek}/${week.days}`;
       $("t-sets-label").textContent = "workouts done";
       $("t-min").textContent = day.minutes;
-      $("t-rest-lead").replaceChildren("Muscles grow between sessions. Next one is ", el("strong", "", next), ".");
+      if (!today.doneToday) $("t-rest-lead").replaceChildren("Muscles grow between sessions. Next one is ", el("strong", "", next), ".");
+      else if (today.due === today.weekday + 1) $("t-rest-lead").replaceChildren("Nice work. Next one is ", el("strong", "", "tomorrow"), ".");
+      else if (today.due > today.weekday) $("t-rest-lead").replaceChildren("Nice work. Next one is ", el("strong", "", next), ".");
+      else $("t-rest-lead").textContent = "Nice work. The next session is ready whenever you are.";
       // Week strip: done sessions, today, the next session, later sessions, rest days.
       const planned = new Map(today.schedule.map((d, i) => [d.weekday, { ...d, i }]));
       $("t-strip").replaceChildren(...DAYS.map((name, wd) => {
@@ -983,7 +986,7 @@
         li.append(thumb, el("strong", "", it.name), el("span", "meta num", `${it.sets} × ${amount(it, it.target)}`));
         return li;
       }));
-      $("t-train-note").textContent = `Feeling fresh? Do ${next}'s session today.`;
+      $("t-train-note").textContent = today.due > today.weekday ? `Feeling fresh? Do ${next}'s session today.` : "Feeling fresh? Do the next session today.";
     }
 
     // ---------------------------------------------------------------- exercise library
@@ -1129,7 +1132,7 @@
       if (next) info.append(el("span", "wday-kicker", "Next session"));
       if (!s) info.append(el("span", "meta", restNote || "Rest day"));
       else info.append(el("strong", "", `${s.name} · Session ${s.i + 1}`));
-      if (s && !next) info.append(el("span", "meta", s.done ? "Done" : `${s.items.length} exercises · ~${s.minutes} min`));
+      if (s && !next) info.append(el("span", "meta", s.done ? (s.doneOn !== s.weekday ? `Done ${DAYS[s.doneOn].slice(0, 3)}` : "Done") : `${s.items.length} exercises · ~${s.minutes} min`));
       head.append(el("span", "wday-name", name.slice(0, 3)), mark, info);
       if (wd === today.weekday) head.append(el("span", "pill", "Today"));
       if (next) head.append(el("span", "wday-min num", `~${s.minutes} min`));

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setPlan } from "../src/core/auth.js";
 import { db } from "../src/core/db.js";
 import {
@@ -342,6 +342,15 @@ describe("coach helpers", () => {
     expect(sessionStatus(3, 3, 4)).toEqual({ status: "done", due: null });
   });
 
+  it("a session done today waits for another day; week 1 has no catch-up before the sign-up day", () => {
+    expect(sessionStatus(3, 1, 0, { doneToday: true })).toEqual({ status: "rest", due: 2 });
+    expect(sessionStatus(3, 1, 3, { doneToday: true })).toEqual({ status: "rest", due: 2 }); // next is already due: still rest
+    expect(sessionStatus(3, 0, 3, { signedUpOn: 3 })).toEqual({ status: "today", due: 0 }); // joined Thursday
+    expect(sessionStatus(3, 1, 4, { signedUpOn: 3 })).toEqual({ status: "today", due: 2 });
+    expect(sessionStatus(3, 1, 4, { signedUpOn: 1 })).toEqual({ status: "catch-up", due: 2 }); // missed after joining
+    expect(sessionStatus(3, 0, 3, { signedUpOn: null })).toEqual({ status: "catch-up", due: 0 }); // later weeks
+  });
+
   it("AI sets with the wrong shape are rejected", () => {
     const template = rulePlan(DEFAULT_BASELINE, startingLevels(DEFAULT_BASELINE), false);
     expect(validateAiPlan({ days: [{ sets: [3, 3, 3] }] }, template)).toBeUndefined();
@@ -483,5 +492,54 @@ describe("ui polish", () => {
     const home = (await call("GET", "/")).raw;
     expect(home).toContain(`class="btn btn-outline" id="a-delete"`);
     expect(home).not.toContain("btn-danger");
+  });
+});
+
+
+describe("plan days (BP-045)", () => {
+  afterEach(() => vi.useRealTimers());
+  const at = (iso: string) => vi.setSystemTime(new Date(iso));
+  const todayOf = async (token: string) => (await call("GET", "/api/today", { token })).body;
+
+  it("Done for today after saving a plan workout; the next day offers the next session; Train now saves it", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T09:00:00Z"), toFake: ["Date"] }); // Monday
+    const { token } = await signup();
+    expect((await todayOf(token)).status).toBe("today");
+    expect((await finishToday(token)).status).toBe(201);
+    expect(await todayOf(token)).toMatchObject({ status: "rest", due: 2, doneToday: true, dayIndex: 1 });
+    expect((await finishToday(token)).status).toBe(201); // Train now from that screen
+    expect((await todayOf(token)).stats.thisWeek).toBe(2);
+    at("2026-12-22T09:00:00Z"); // Tuesday
+    expect(await todayOf(token)).toMatchObject({ status: "rest", doneToday: false });
+    at("2026-12-25T09:00:00Z"); // Friday: the third session is due
+    expect(await todayOf(token)).toMatchObject({ status: "today", dayIndex: 2 });
+  });
+
+  it("counts the user's local day, not UTC", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T23:30:00Z"), toFake: ["Date"] });
+    const { token } = await signup();
+    await call("GET", "/api/today?tz=0", { token });
+    await finishToday(token);
+    at("2026-12-22T00:30:00Z"); // Tuesday in UTC, still Monday in New York (tz=300)
+    expect((await call("GET", "/api/today?tz=300", { token })).body.doneToday).toBe(true);
+    expect((await call("GET", "/api/today?tz=0", { token })).body.doneToday).toBe(false);
+  });
+
+  it("a Thursday sign-up starts with Day 1 today, not catch-up; later weeks still catch up", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T09:00:00Z"), toFake: ["Date"] }); // Thursday
+    const { token } = await signup();
+    expect(await todayOf(token)).toMatchObject({ status: "today", dayIndex: 0, weekday: 3 });
+    at("2026-12-30T09:00:00Z"); // Wednesday of week 2: Monday's session was missed
+    expect(await todayOf(token)).toMatchObject({ status: "catch-up", due: 0 });
+  });
+
+  it("This week says the weekday a session was really done on", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-21T09:00:00Z"), toFake: ["Date"] });
+    const { token } = await signup();
+    at("2026-12-24T09:00:00Z"); // Thursday: Monday's session is done late
+    await finishToday(token);
+    const { schedule } = await todayOf(token);
+    expect(schedule[0]).toMatchObject({ weekday: 0, done: true, doneOn: 3 });
+    expect(schedule[1]).toMatchObject({ done: false, doneOn: null });
   });
 });

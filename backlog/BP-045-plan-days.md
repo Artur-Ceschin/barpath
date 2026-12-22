@@ -1,5 +1,5 @@
 ---
-status: ready
+status: done
 priority: 1
 depends_on: []
 design: [designs/app-today-rest-mobile.png]   # existing Rest day layout, new copy only
@@ -24,13 +24,13 @@ is told they're "Catching up Monday" on day one, then sees Thursday's workout li
 - Pure logic in `coach.ts` (`sessionStatus` gets the extra inputs), unit tested.
 
 ## Acceptance criteria
-- [ ] After saving today's plan workout, Today shows "Done for today" with the next session's day and Train now;
+- [x] After saving today's plan workout, Today shows "Done for today" with the next session's day and Train now;
       the next day it shows the next session as usual.
-- [ ] Train now from that screen starts the next session and saves it normally.
-- [ ] A user who signs up on Thursday (3-day plan) sees Day 1 as today's session, no "Catching up".
-- [ ] Missed sessions in later weeks still say "Catching up <day>" (unchanged).
-- [ ] This week shows "Done Thu" for a session planned Monday but done Thursday.
-- [ ] Tests in `tests/app.test.ts` with a fixed clock for each case above.
+- [x] Train now from that screen starts the next session and saves it normally.
+- [x] A user who signs up on Thursday (3-day plan) sees Day 1 as today's session, no "Catching up".
+- [x] Missed sessions in later weeks still say "Catching up <day>" (unchanged).
+- [x] This week shows "Done Thu" for a session planned Monday but done Thursday.
+- [x] Tests in `tests/app.test.ts` with a fixed clock for each case above.
 
 ## Validation
 - Standard, plus a browser run: sign up, finish a workout, check Today and This week at 390px.
@@ -43,4 +43,13 @@ is told they're "Catching up Monday" on day one, then sees Thursday's workout li
   "Done for today", move this to `needs-design` first.
 
 ## Build log
-_Filled in by the agent in the PR._
+- `coach.ts`: `sessionStatus` takes `{ doneToday, signedUpOn }`. Done today → `rest`; in the sign-up week a session
+  due before the sign-up weekday is `today`, not `catch-up`.
+- `routes.ts` (`/api/today`): local day via `?tz=`; adds `doneToday` and `schedule[i].doneOn`.
+- `index.html`: "Done for today" title and lead on the existing Rest day view; "Done Thu" in This week.
+- Validation: unit test for `sessionStatus`; four route tests with a fixed clock (done today / next day / Train now,
+  local-day boundary, Thursday sign-up and week-2 catch-up, `doneOn`). Lint, typecheck and tests pass.
+- Not run: the browser check at 390px (no browser session in this run); the markup change is copy only on the
+  existing Rest day layout.
+- Follow-up: when the next session was already due earlier (e.g. catch-up), the lead says "The next session is ready
+  whenever you are." instead of a weekday.
