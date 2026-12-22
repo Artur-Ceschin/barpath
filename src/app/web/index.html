@@ -27,6 +27,7 @@
     <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5" /></symbol>
     <symbol id="i-chevron" viewBox="0 0 20 20"><path d="M5 8l5 5 5-5" /></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5 5 15" /></symbol>
+    <symbol id="i-swap" viewBox="0 0 20 20"><path d="M4 7h12l-3.5-3.5M16 13H4l3.5 3.5" /></symbol>
     <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></symbol>
     <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path d="M16 9.5l5 5M21 9.5l-5 5" /></symbol>
     <symbol id="i-floor" viewBox="0 0 24 24"><path d="M3 17h18M5 13h14" /></symbol>
@@ -195,6 +196,18 @@
     <h2 id="picker-title">Add exercise</h2>
     <div class="lib-filters" id="pk-filters" role="radiogroup" aria-label="Show chain"></div>
     <ul class="pk-list" id="pk-list"></ul>
+  </dialog>
+
+  <!-- BP-049: swap the current exercise mid-session (designs/session-swap-sheet-mobile.png) -->
+  <dialog id="swap" class="sheet" aria-labelledby="sw-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 id="sw-title"></h2><p class="muted" id="sw-lead"></p></div>
+    <section class="sw-sec" id="sw-same-sec"><span class="kicker kicker-sm" id="sw-same-label"></span><ul class="sw-list" id="sw-same" aria-labelledby="sw-same-label"></ul></section>
+    <section class="sw-sec">
+      <span class="kicker kicker-sm" id="sw-else-label">Something else</span>
+      <div class="sw-chains" id="sw-chains" role="radiogroup" aria-labelledby="sw-else-label"></div>
+      <ul class="sw-list" id="sw-other" aria-labelledby="sw-else-label"></ul>
+    </section>
   </dialog>
 
   <!-- ================================================================ APP -->
@@ -436,7 +449,7 @@
     <div class="s-progress" id="s-progress" aria-hidden="true"></div>
 
     <div class="s-phase s-set" id="ph-set">
-      <div class="s-head"><span class="kicker" id="ps-kicker"></span><h2 class="s-name" id="ps-name"></h2></div>
+      <div class="s-head"><div class="s-kick-row"><span class="kicker" id="ps-kicker"></span><button type="button" class="btn btn-outline s-swap" id="ps-swap"><svg class="ico" aria-hidden="true"><use href="#i-swap" /></svg>Swap</button></div><h2 class="s-name" id="ps-name"></h2></div>
       <div class="s-target"><b class="num" id="ps-target"></b><div><span class="s-unit" id="ps-unit"></span><span class="meta" id="ps-last"></span></div></div>
       <div class="s-fig" id="ps-fig"><span class="kicker kicker-sm s-tempo" id="ps-tempo"></span></div>
       <div class="s-cue"><span class="kicker kicker-sm">Form</span><p id="ps-cue"></p></div>
@@ -867,6 +880,7 @@
     const doneSets = () => done.reduce((a, d) => a + d.length, 0);
     const amount = (it, n) => (it.unit === "s" ? `${n}s` : `${n}`);
     let done = []; // reps logged per exercise for today's session
+let swaps = []; // BP-049: exercises swapped in during today's session ({ item, from, exerciseId })
 
     function exerciseMeta(it) {
       const amt = it.unit === "s" ? `${it.target}s hold` : `${it.target}`;
@@ -1092,7 +1106,9 @@
       pastWorkouts = null; // a new workout may have been logged
       if (today.day) {
         const saved = today.progress?.sets;
-        done = saved && saved.length === today.day.items.length ? saved : today.day.items.map(() => []);
+        const resume = saved && saved.length === today.day.items.length;
+        done = resume ? saved : today.day.items.map(() => []);
+        swaps = resume ? today.progress.swaps ?? [] : [];
       }
       renderToday();
       renderEquipment();
@@ -1613,21 +1629,39 @@
     const runDone = () => S.run.done.reduce((a, d) => a + d.length, 0);
     const runTotal = () => items().reduce((a, it) => a + it.sets, 0);
     const nextIndex = () => items().findIndex((it, i) => S.run.done[i].length < it.sets);
+    // BP-049: a swap replaces an item's exercise from set `from` on, at the library's starting target.
+    const swapsOf = (i) => S.run.swaps.filter((s) => s.item === i);
+    const fromOf = (i) => swapsOf(i).at(-1)?.from ?? 0;
+    const asItem = (it, e) => ({ ...it, exerciseId: e.id, name: e.name, chain: e.chain, unit: e.unit, rest: e.rest, cue: e.cue, note: e.note ?? null, target: e.base });
+    const cur = (i) => { const s = swapsOf(i).at(-1); return s ? asItem(items()[i], LIB[s.exerciseId]) : items()[i]; };
     // BP-047: the amount for the next set is the last one logged for that exercise (5 → 10 makes the rest 10).
-    const goal = (i) => S.run.done[i].at(-1) || items()[i].target; // a logged 0 (skipped set) is not a target
+    // A logged 0 (skipped set) is not a target; sets before a swap were another exercise.
+    const goal = (i) => S.run.done[i].slice(fromOf(i)).at(-1) || cur(i).target;
+    // What was done, one row per exercise: a swapped item splits like the server's doneItems (swaps.ts).
+    function doneRows() {
+      return items().flatMap((it, i) => {
+        const own = swapsOf(i), reps = S.run.done[i];
+        if (!own.length) return [{ it, reps }];
+        const cuts = [...own.map((s) => s.from), it.sets];
+        const parts = own.map((s, n) => ({ it: asItem(it, LIB[s.exerciseId]), reps: reps.slice(s.from, cuts[n + 1]) }));
+        return [{ it, reps: reps.slice(0, cuts[0]) }, ...parts].filter((r) => r.reps.length);
+      });
+    }
 
     const planRun = () => ({
-      items: today.day.items, done,
+      items: today.day.items, done, swaps,
+      keeps: "Your plan stays the same.",
       startedAt: today.progress ? Date.parse(today.progress.startedAt) : Date.now(),
       title: today.day.name,
       kicker: `${today.day.name} · Week ${today.week.number}, Day ${today.dayIndex + 1}`,
       back: "Back to Today",
       save: (body) => App.api(`/api/workouts?${tz()}`, { body: { day: today.dayIndex, ...body } }),
-      saveProgress: () => App.api(`/api/session?${tz()}`, { method: "PUT", body: { day: today.dayIndex, sets: done } })
+      saveProgress: () => App.api(`/api/session?${tz()}`, { method: "PUT", body: { day: today.dayIndex, sets: done, swaps } })
         .then((r) => { if (S) S.startedAt = Date.parse(r.startedAt); }),
     });
     const routineRun = (r) => ({
-      items: r.items, done: r.items.map(() => []), startedAt: Date.now(),
+      items: r.items, done: r.items.map(() => []), swaps: [], startedAt: Date.now(),
+      keeps: "Your routine stays the same.",
       title: r.name,
       kicker: `Routine · ${r.name}`,
       back: "Back to Routines",
@@ -1684,14 +1718,14 @@
       }
     }
 
-    function showSet() {
+    function showSet(quiet) {
       const i = nextIndex();
-      const it = items()[i];
+      const it = cur(i);
       const s = S.run.done[i].length;
-      const last = S.run.done[i][s - 1];
+      const last = s > fromOf(i) ? S.run.done[i][s - 1] : undefined;
       S.value = goal(i);
       showPhase("set");
-      playSound("go");
+      if (!quiet) playSound("go");
       $("ps-kicker").textContent = `Exercise ${i + 1} of ${items().length} · Set ${s + 1} of ${it.sets}`;
       $("ps-name").textContent = it.name;
       $("ps-target").textContent = goal(i);
@@ -1707,14 +1741,14 @@
 
     function renderValue() { $("ps-value").textContent = S.value; }
     function step(dir) {
-      const it = items()[nextIndex()];
+      const it = cur(nextIndex());
       S.value = Math.max(0, Math.min(999, S.value + dir * (it.unit === "s" ? 5 : 1)));
       renderValue();
     }
 
     function setDone() {
       const i = nextIndex();
-      const it = items()[i];
+      const it = cur(i);
       S.run.done[i].push(S.value);
       saveProgress();
       playSound(nextIndex() === -1 ? "finish" : "done");
@@ -1730,7 +1764,7 @@
     function showRest() {
       showPhase("rest");
       const i = nextIndex();
-      const it = items()[i];
+      const it = cur(i);
       $("pr-left").textContent = clock(S.restLeft);
       $("pr-bar").style.width = "0%";
       $("pr-name").textContent = it.name;
@@ -1754,7 +1788,7 @@
 
     function showDone() {
       showPhase("done");
-      const sum = (unit) => items().reduce((a, it, i) => a + (it.unit === unit ? S.run.done[i].reduce((x, y) => x + y, 0) : 0), 0);
+      const sum = (unit) => doneRows().reduce((a, r) => a + (r.it.unit === unit ? r.reps.reduce((x, y) => x + y, 0) : 0), 0);
       const held = sum("s");
       $("pd-kicker").textContent = S.run.kicker;
       $("pd-sets").textContent = runDone();
@@ -1773,8 +1807,9 @@
     let shareCard = null;
     function prepareShare() {
       const stats = today?.stats;
+      const rows = doneRows();
       const data = {
-        title: S.run.title, items: items(), done: S.run.done, date: new Date(),
+        title: S.run.title, items: rows.map((r) => r.it), done: rows.map((r) => r.reps), date: new Date(),
         durationSec: (Date.now() - S.startedAt) / 1000,
         streak: stats?.streak ?? 0, trainedThisWeek: stats?.lastWeeks.at(-1) ?? false,
       };
@@ -1804,7 +1839,7 @@
       btn.setAttribute("aria-busy", "true");
       try {
         const r = await S.run.save({
-          sets: S.run.done, effort: S.effort,
+          sets: S.run.done, swaps: S.run.swaps, effort: S.effort,
           durationSec: Math.min(6 * 3600, Math.floor((Date.now() - S.startedAt) / 1000)),
         });
         S.saved = true;
@@ -1828,8 +1863,89 @@
     $("pr-more").onclick = () => { S.restLeft += 15; S.restTotal += 15; $("pr-left").textContent = clock(S.restLeft); };
     $("pr-skip").onclick = showSet;
     $("pd-save").onclick = saveWorkout;
+    $("ps-swap").onclick = openSwap;
     document.querySelectorAll("[data-effort]").forEach((c) => (c.onclick = () => setEffort(c.dataset.effort)));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S) $("s-close").click(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S && !$("swap").open) $("s-close").click(); });
+
+    // ---------------------------------------------------------------- session swap
+    // BP-049: swap the current exercise for this set and the ones left. "Same muscles" lists the closest links
+    // of the same chain (ring versions included); "Something else" lists any other chain. Only what the
+    // user's equipment allows; skills only on Pro (no checkout mid-workout). Plan levels don't change.
+    let swapChain = null;
+    function canDo(e) {
+      const eq = today?.equipment ?? [], rings = eq.includes("rings");
+      if (e.skill && me.plan !== "pro") return false;
+      if (e.variantOf) return rings;
+      if (e.needsBar && !rings && !eq.includes("pullup-bar")) return false;
+      return !e.needsDips || rings || eq.includes("parallel-bars");
+    }
+    const chainExercises = (chain) =>
+      (CHAIN_LIST.find((c) => c.chain === chain)?.exercises ?? []).flatMap((e) => (e.rings ? [e, LIB[e.rings]] : [e])).filter(canDo);
+    const equipOf = (e) => (e.variantOf ? "Rings" : e.needsBar ? "Pull-up bar" : e.needsDips ? "Dip bars" : "Floor");
+    function stepNote(d) {
+      if (!d) return "same step";
+      const n = `${["one", "two", "three", "four", "five"][Math.abs(d) - 1] ?? Math.abs(d)} step${Math.abs(d) > 1 ? "s" : ""}`;
+      return `${n} ${d > 0 ? "harder" : "easier"}`;
+    }
+
+    function openSwap() {
+      const i = nextIndex(), it = cur(i), now = LIB[it.exerciseId];
+      const left = it.sets - S.run.done[i].length;
+      $("sw-title").textContent = `Swap ${it.name}`;
+      $("sw-lead").textContent = `This set and the ones left: ${left} × ${amount(it, goal(i))}. ${S.run.keeps}`;
+      const same = chainExercises(it.chain).filter((e) => e.id !== it.exerciseId)
+        .sort((a, b) => Math.abs(a.step - now.step) - Math.abs(b.step - now.step)).slice(0, 3);
+      const muscles = now.guide?.muscles[0]?.toLowerCase() ?? chainLabel(it.chain).toLowerCase();
+      $("sw-same-label").textContent = `Same muscles · ${muscles}`;
+      $("sw-same").replaceChildren(...same.map((e) => swapRow(e, `${equipOf(e)} · ${stepNote(e.step - now.step)}`)));
+      $("sw-same-sec").classList.toggle("hidden", !same.length);
+      swapChain = null;
+      renderSwapOther(it.chain);
+      $("swap").showModal();
+    }
+
+    function renderSwapOther(current) {
+      $("sw-chains").replaceChildren(...CHAIN_LIST.filter((c) => c.chain !== current && chainExercises(c.chain).length).map((c) => {
+        const b = el("button", "chip", c.label);
+        b.type = "button";
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", String(c.chain === swapChain));
+        b.onclick = () => { swapChain = c.chain; renderSwapOther(current); };
+        return b;
+      }));
+      const list = swapChain ? chainExercises(swapChain) : [];
+      $("sw-other").replaceChildren(...list.map((e) => swapRow(e, `${equipOf(e)} · ${e.unit === "s" ? `${e.base}s hold` : `${e.base} reps`}`)));
+    }
+
+    function swapRow(e, note) {
+      const li = el("li");
+      const b = el("button", "sw-row");
+      b.type = "button";
+      const thumb = el("div", "ex-thumb");
+      thumb.append(thumbnail(e.id));
+      const info = el("div", "b-info");
+      info.append(el("strong", "", e.name), el("span", "meta", note));
+      const chev = svgUse("i-chevron", "ico sw-chev");
+      b.append(thumb, info, chev);
+      b.onclick = () => swapTo(e);
+      li.append(b);
+      return li;
+    }
+
+    function swapTo(e) {
+      const i = nextIndex(), from = S.run.done[i].length, sw = S.run.swaps;
+      const last = sw.findLastIndex((s) => s.item === i);
+      if (last >= 0 && sw[last].from === from) sw.splice(last, 1); // swapped again before a set: replace it
+      if (e.id !== cur(i).exerciseId) sw.push({ item: i, from, exerciseId: e.id });
+      $("swap").close();
+      saveProgress();
+      showSet(true);
+    }
+    // A tap on the dim area outside the sheet closes it (the dialog element covers its own padding too).
+    $("swap").addEventListener("click", (ev) => {
+      const r = $("swap").getBoundingClientRect();
+      if (ev.clientY < r.top || ev.clientY > r.bottom || ev.clientX < r.left || ev.clientX > r.right) $("swap").close();
+    });
 
     // ---------------------------------------------------------------- screen awake
     // BP-043: the screen stays on during a session, so the rest countdown keeps running and the phone doesn't

@@ -104,6 +104,12 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
 - **Finish early (BP-047):** the Finish button in the header (Set and Rest) asks to confirm, then shows Done with
   the sets logged so far (none logged: the session just closes). The next set of an exercise targets the amount
   last logged for it, not the plan's number.
+- **Swap (BP-049, `designs/session-set-swap-mobile.png`, `session-swap-sheet-mobile.png`):** Swap next to the Set
+  kicker opens a bottom sheet: "Same muscles" (the 3 closest links of the same chain, ring versions included) and
+  "Something else" (chain chips, then that chain's exercises). Only what the user's equipment allows; skills only on
+  Pro. The pick replaces the exercise for this set and the ones left, at its library starting target. Swaps go to
+  the server with the sets (`PUT /api/session`, the save) so a resumed workout keeps them; Done and the share card
+  show what was actually done. The plan and the replaced exercise's level don't change.
 - **Sound toggle (BP-026):** the speaker button next to ✕ mutes those sounds; the choice is kept on the device
   (`localStorage` `barpath.sound`). Android also vibrates when a rest runs out (even muted); iOS has no vibration.
 - **Plays a "run":** today's plan (`planRun`: `PUT /api/session?tz=` after each set so it can resume

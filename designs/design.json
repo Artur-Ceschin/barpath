@@ -117,8 +117,16 @@
     {
       "name": "session-header-sound-off-mobile",
       "width": 390
+    },
+    {
+      "name": "session-set-swap-mobile",
+      "width": 390
+    },
+    {
+      "name": "session-swap-sheet-mobile",
+      "width": 390
     }
   ],
   "status": "draft",
-  "exportedAt": "2026-12-17"
+  "exportedAt": "2026-12-22"
 }

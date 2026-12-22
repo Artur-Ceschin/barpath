@@ -3,7 +3,7 @@
 //   WEEK#<monday>           the week's plan (structure only; exercises resolve from levels)
 //   WORKOUT#<iso ts>#<id>   a finished session (plan day, or a custom routine when it has routineId)
 //   ROUTINE#<id>            a custom routine (see routines.ts)
-//   SESSION#<monday>#<day>  an unfinished session (reps so far); expires via DynamoDB TTL
+//   SESSION#<monday>#<day>  an unfinished session (reps and swaps so far); expires via DynamoDB TTL
 import { completeJson } from "../core/ai.js";
 import { db, id, now, type Item } from "../core/db.js";
 import { rateLimit } from "../core/ratelimit.js";
@@ -21,6 +21,7 @@ import shareJs from "share-bundle";
 import thumbsJs from "thumbs-bundle";
 import iconsJson from "icons-bundle";
 import { registerRoutineRoutes } from "./routines.js";
+import { doneItems, parseSwaps, swappedItems, type Swap } from "./swaps.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
 import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf } from "./library.js";
@@ -322,7 +323,7 @@ export function registerAppRoutes(r: Router) {
         }),
         dayIndex,
         day: dayIndex < plan.days.length ? resolveDay(plan.days[dayIndex]!, levels, p.baseline) : null,
-        progress: session ? { sets: session.sets, startedAt: session.startedAt } : null,
+        progress: session ? { sets: session.sets, swaps: session.swaps ?? [], startedAt: session.startedAt } : null,
         goal: await goalSummary(u, p.levels, p.baseline, workouts),
         stats: {
           streak: streak(weeks, week),
@@ -367,9 +368,10 @@ export function registerAppRoutes(r: Router) {
       const sets = parseSets(body.sets, day);
       const key = sessionKey(week, index);
       const prev = await db().get(pk(u), key);
+      const swaps = parseSwaps(req.body.swaps, day.items, u, (prev?.swaps as Swap[] | undefined) ?? []);
       const startedAt = (prev?.startedAt as string) ?? now();
-      await db().put({ pk: pk(u), sk: key, sets, startedAt, ttl: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC });
-      return json({ sets, startedAt });
+      await db().put({ pk: pk(u), sk: key, sets, swaps, startedAt, ttl: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC });
+      return json({ sets, swaps, startedAt });
     },
     "user",
   );
@@ -385,17 +387,22 @@ export function registerAppRoutes(r: Router) {
 
       const { p, week, index, day } = await currentDay(u, body.day, localNow(req));
       const sets = parseSets(body.sets, day);
-      const items = day.items.map((it, i) => ({
-        exerciseId: it.exerciseId, chain: it.chain, sets: it.sets, target: it.target, unit: it.unit, reps: sets[i]!,
-      }));
+      const saved = await db().get(pk(u), sessionKey(week, index));
+      const swaps = parseSwaps(req.body.swaps, day.items, u, (saved?.swaps as Swap[] | undefined) ?? []);
+      const items = doneItems(day.items, sets, swaps);
       if (!items.some((i) => i.reps.length)) throw new HttpError(400, "Log at least one set before you finish.", "bad_request");
 
       const createdAt = now();
       const workout: Workout = { pk: pk(u), sk: `WORKOUT#${createdAt}#${id()}`, week, day: index, name: day.name, effort, durationSec, createdAt, items };
       // Progression only counts each chain's main exercise at the current level (not skill practice,
-      // and not a Free plan that lags behind the live level).
-      const logged = items.filter((i, n) => day.items[n]!.role === "main" && i.exerciseId === exerciseFor(i.chain, p.levels[i.chain].step, p.baseline).id);
+      // and not a Free plan that lags behind the live level). A swapped item keeps its level (BP-049): the
+      // coach has no fair way to judge a different exercise, nor to read leaving one as a failed session.
+      const swapped = swappedItems(swaps);
+      const logged = day.items
+        .map((it, n) => ({ ...it, reps: sets[n]! }))
+        .filter((it, n) => it.role === "main" && !swapped.has(n) && it.exerciseId === exerciseFor(it.chain, p.levels[it.chain].step, p.baseline).id);
       const { levels, notes } = progress(p.levels, logged, effort, p.baseline, isPro(u));
+      for (const n of swapped) notes.push(`${day.items[n]!.name}: swapped this time, so its level stays.`);
       await Promise.all([
         db().put(workout),
         db().patch(pk(u), "BASELINE", { levels }),
