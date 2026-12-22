@@ -11,8 +11,11 @@ type DoneItem = Workout["items"][number];
 
 const MAX_SWAPS = 24;
 
-/** Validates swaps against the planned items. Optional: older pages send none. Skills are Pro (402). */
-export function parseSwaps(raw: unknown, items: Planned[], u: User): Swap[] {
+/**
+ * Validates swaps against the planned items. Optional: older pages send none. New skill swaps are Pro (402);
+ * `saved` are the session's stored swaps, which stay valid if the user lapses from Pro mid-workout.
+ */
+export function parseSwaps(raw: unknown, items: Planned[], u: User, saved: Swap[] = []): Swap[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw) || raw.length > MAX_SWAPS) throw new HttpError(400, "Invalid swaps.", "bad_request");
   const swaps = raw.map((s: Record<string, unknown>) => {
@@ -20,7 +23,8 @@ export function parseSwaps(raw: unknown, items: Planned[], u: User): Swap[] {
     const from = int(s?.from, 0, items[item]!.sets - 1, "Swap set");
     const ex = byId.get(String(s?.exerciseId));
     if (!ex) throw new HttpError(400, "Pick a swap from the library.", "bad_request");
-    if (ex.skill && !isPro(u)) throw new HttpError(402, `${ex.name} is a Pro skill. Go Pro to swap in skills.`, "payment_required");
+    const isSaved = saved.some((p) => p.item === item && p.from === from && p.exerciseId === ex.id);
+    if (ex.skill && !isPro(u) && !isSaved) throw new HttpError(402, `${ex.name} is a Pro skill. Go Pro to swap in skills.`, "payment_required");
     return { item, from, exerciseId: ex.id };
   });
   // A later swap of the same item must start at a later set, or the split below would overlap.

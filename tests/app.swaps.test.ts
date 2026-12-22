@@ -77,6 +77,20 @@ describe("swap an exercise (BP-049)", () => {
     expect((await put([{ item: 0, from: 0, exerciseId: "muscle-up" }])).status).toBe(200);
   });
 
+  it("keeps a skill swap saved while Pro after the user lapses, but not a new one", async () => {
+    const { token, user } = await signup();
+    const today = await todayOf(token);
+    const swaps = [{ item: 0, from: 0, exerciseId: "muscle-up" }];
+    await setPlan(user.id, "pro");
+    await call("PUT", "/api/session", { token, body: { day: 0, sets: today.day.items.map(() => []), swaps } });
+    await setPlan(user.id, "free");
+    const sets = full(today.day.items);
+    expect((await call("PUT", "/api/session", { token, body: { day: 0, sets: today.day.items.map(() => []), swaps } })).status).toBe(200);
+    const other = [{ item: 1, from: 0, exerciseId: "muscle-up" }];
+    expect((await call("PUT", "/api/session", { token, body: { day: 0, sets, swaps: other } })).status).toBe(402);
+    expect((await call("POST", "/api/workouts", { token, body: { day: today.dayIndex, sets, effort: "ok", swaps } })).status).toBe(201);
+  });
+
   it("splits a swapped routine item the same way", async () => {
     const { token, user } = await signup();
     const routine = (await call("POST", "/api/routines", { token, body: { name: "Arms", items: [{ exerciseId: "pushup", sets: 3, target: 10 }] } })).body.routine;

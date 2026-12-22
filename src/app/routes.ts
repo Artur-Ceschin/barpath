@@ -21,7 +21,7 @@ import shareJs from "share-bundle";
 import thumbsJs from "thumbs-bundle";
 import iconsJson from "icons-bundle";
 import { registerRoutineRoutes } from "./routines.js";
-import { doneItems, parseSwaps, swappedItems } from "./swaps.js";
+import { doneItems, parseSwaps, swappedItems, type Swap } from "./swaps.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
 import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf } from "./library.js";
@@ -366,9 +366,9 @@ export function registerAppRoutes(r: Router) {
       const body = requireFields(req.body, { day: "number", sets: "array" });
       const { week, index, day } = await currentDay(u, body.day, localNow(req));
       const sets = parseSets(body.sets, day);
-      const swaps = parseSwaps(req.body.swaps, day.items, u);
       const key = sessionKey(week, index);
       const prev = await db().get(pk(u), key);
+      const swaps = parseSwaps(req.body.swaps, day.items, u, (prev?.swaps as Swap[] | undefined) ?? []);
       const startedAt = (prev?.startedAt as string) ?? now();
       await db().put({ pk: pk(u), sk: key, sets, swaps, startedAt, ttl: Math.floor(Date.now() / 1000) + SESSION_TTL_SEC });
       return json({ sets, swaps, startedAt });
@@ -387,7 +387,8 @@ export function registerAppRoutes(r: Router) {
 
       const { p, week, index, day } = await currentDay(u, body.day, localNow(req));
       const sets = parseSets(body.sets, day);
-      const swaps = parseSwaps(req.body.swaps, day.items, u);
+      const saved = await db().get(pk(u), sessionKey(week, index));
+      const swaps = parseSwaps(req.body.swaps, day.items, u, (saved?.swaps as Swap[] | undefined) ?? []);
       const items = doneItems(day.items, sets, swaps);
       if (!items.some((i) => i.reps.length)) throw new HttpError(400, "Log at least one set before you finish.", "bad_request");
 
