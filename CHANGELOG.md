@@ -2,8 +2,12 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
-## 0.11.0 — 2026-12-18
+## 0.11.0 — 2026-12-22
 
+- Finish a workout early: Finish in the session header asks to confirm, then you rate and save the sets you did (BP-047).
+- Change a set's reps and the next set of that exercise follows the new number (BP-047).
+- One workout a day: after saving today's workout, Today says "Done for today" and names your next session; Train now is still there (BP-045).
+- Your first week starts the day you sign up, so it no longer says you're catching up on days before you joined. This week shows the day you actually trained ("Done Thu") (BP-045).
 - Share your workout: after a session, Share makes an image of what you did (exercises, sets, time and streak) to post or send. Where your browser can't share, it downloads the image (BP-028).
 - Turn sound on or off from the session header; it stays the way you left it. Your phone also buzzes when rest ends (BP-026).
 
