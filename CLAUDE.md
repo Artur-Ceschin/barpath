@@ -74,6 +74,7 @@ everything, identical icon-card rows.
 pnpm install
 pnpm lint && pnpm typecheck && pnpm test
 pnpm dev        # http://localhost:3000, in-memory DB, stub AI, any password logs in
+pnpm e2e        # browser tests (tests/e2e, Playwright) at 390 and 1440 on their own dev server
 ```
 
 ## Status

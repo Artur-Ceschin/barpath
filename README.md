@@ -23,7 +23,7 @@ pnpm lint && pnpm typecheck && pnpm test
 
 ## Agents
 
-Three Claude agents build the backlog in a loop. You stay in it at two gates: you mark tickets `ready`,
+Four Claude agents build and check the backlog in a loop. You stay in it at two gates: you mark tickets `ready`,
 and you merge every PR. Each agent is one Markdown file in `.claude/agents/` (Claude Code subagent format),
 used both by the automation below and by local Claude Code sessions.
 
@@ -31,6 +31,8 @@ used both by the automation below and by local Claude Code sessions.
 flowchart LR
   R[you: ticket → ready] --> B[builder<br/>opens PR]
   B --> V[reviewer<br/>comments findings]
+  B --> Q[qa<br/>tests it in a browser<br/>comments QA: Pass/Fail]
+  Q --> M
   V -->|findings| F[fixer<br/>small: fixes on PR<br/>big: draft ticket PR]
   V -->|none| M
   F --> M[you: merge]
@@ -42,6 +44,10 @@ flowchart LR
 | builder | `.claude/agents/builder.md` | cloud scheduled task "BarPath: build next backlog ticket": weekdays 08:00 (São Paulo) and after every merge to `main` | its own `claude/BP-*` branch |
 | reviewer | `.claude/agents/reviewer.md` | `review` job in `.github/workflows/review.yml`, when a PR opens | no, comments only |
 | fixer | `.claude/agents/fixer.md` | `fix` job in the same workflow, when the review has findings | the PR branch, and new ticket branches |
+| qa | `.claude/agents/qa.md` | `.github/workflows/qa.yml`, when a PR that changes `src/` opens: browser tests at 390 and 1440 against the ticket's criteria and designs; screenshots in the run's `qa-report` artifact | no, comments only |
+
+Run one locally from any Claude Code session in this repo, e.g. "use the qa agent on PR 83". It runs in the
+background and reports back. Browser tests without an agent: `pnpm e2e` (`tests/e2e/`, also a CI job on every PR).
 
 The loop stops by itself: the builder does nothing when no ticket is `ready` or 3 `claude/*` PRs are open.
 
