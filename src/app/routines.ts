@@ -7,6 +7,7 @@ import { HttpError, json, requireFields, type Router, type User } from "../core/
 import { byId } from "./library.js";
 import { int, isPro, localNow, parseEffort, pk, type Workout } from "./store.js";
 import { estimateMinutes, weekStart } from "./coach.js";
+import { doneItems, parseSwaps } from "./swaps.js";
 
 export const FREE_ROUTINES = 1;
 const MAX_ITEMS = 12;
@@ -108,11 +109,12 @@ export function registerRoutineRoutes(r: Router) {
       const durationSec = req.body.durationSec === undefined ? 0 : int(req.body.durationSec, 0, 6 * 3600, "Duration");
       const routine = view(await routineOf(u, req.params.id!));
       if (body.sets.length !== routine.items.length) throw new HttpError(400, "Sets don't match the routine.", "bad_request");
-      const items = routine.items.map((it, i) => {
-        const reps = body.sets[i];
-        if (!Array.isArray(reps) || reps.length > it.sets) throw new HttpError(400, `Too many sets for ${it.name}.`, "bad_request");
-        return { exerciseId: it.exerciseId, chain: it.chain, sets: it.sets, target: it.target, unit: it.unit, reps: reps.map((n) => int(n, 0, 999, "Reps")) };
+      const reps = routine.items.map((it, i) => {
+        const r = body.sets[i];
+        if (!Array.isArray(r) || r.length > it.sets) throw new HttpError(400, `Too many sets for ${it.name}.`, "bad_request");
+        return r.map((n) => int(n, 0, 999, "Reps"));
       });
+      const items = doneItems(routine.items, reps, parseSwaps(req.body.swaps, routine.items, u));
       if (!items.some((i) => i.reps.length)) throw new HttpError(400, "Log at least one set before you finish.", "bad_request");
 
       const createdAt = now();

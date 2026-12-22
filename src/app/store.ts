@@ -11,7 +11,11 @@ export type Workout = Item & {
   /** Set when the workout came from a custom routine (it doesn't advance the weekly plan). */
   routineId?: string;
   name: string; effort: Effort; durationSec: number; createdAt: string;
-  items: { exerciseId: string; chain: Chain; sets: number; target: number; unit: string; reps: number[] }[];
+  items: {
+    exerciseId: string; chain: Chain; sets: number; target: number; unit: string; reps: number[];
+    /** BP-049: swapped in mid-session for this planned exercise (never counts for progression). */
+    swappedFor?: string;
+  }[];
 };
 
 export const pk = (u: User) => `USER#${u.id}`;

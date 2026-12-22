@@ -72,7 +72,9 @@ Update this file in the same change whenever a module, route or stored item chan
 
 - `BASELINE` — baseline answers + current level per chain.
 - `WEEK#<monday>` — the week's plan (chains and sets; exercises resolve from levels).
-- `WORKOUT#<iso ts>#<id>` — a finished session (plan day, or a routine when it has `routineId`).
+- `WORKOUT#<iso ts>#<id>` — a finished session (plan day, or a routine when it has `routineId`). Items are what was
+  done: an exercise swapped in mid-session (BP-049, `swaps.ts`) is its own item with `swappedFor` and never counts
+  for progression; the replaced exercise keeps its level.
 - `GOALS` — `{ active: [goalId] }`.
 - `ROUTINE#<id>` — a custom routine: name and items `{ exerciseId, sets, target }`.
-- `SESSION#<monday>#<day>` — an unfinished session; expires via TTL.
+- `SESSION#<monday>#<day>` — an unfinished session (`sets`, `swaps`); expires via TTL.
