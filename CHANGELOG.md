@@ -4,6 +4,7 @@ User-facing changes per release. How releases work: `README.md` → Releases.
 
 ## 0.11.0 — 2026-12-22
 
+- Swap an exercise mid-workout: Swap on the set screen offers exercises for the same muscles or anything else your equipment allows. The rest of that exercise's sets use the new one, and your plan and levels stay the same (BP-049).
 - Finish a workout early: Finish in the session header asks to confirm, then you rate and save the sets you did (BP-047).
 - Change a set's reps and the next set of that exercise follows the new number (BP-047).
 - One workout a day: after saving today's workout, Today says "Done for today" and names your next session; Train now is still there (BP-045).
