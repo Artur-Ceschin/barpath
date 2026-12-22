@@ -1,0 +1,68 @@
+# The QA agent (.claude/agents/qa.md) tests every PR that changes app code in a real browser, at 390 and 1440,
+# against its ticket's acceptance criteria, and comments a "QA: Pass/Fail" table. Same CLAUDE_CODE_OAUTH_TOKEN
+# secret as the reviewer (owner's Claude subscription); without it the job passes with a notice.
+# Screenshots and the Playwright report are kept as the run's "qa-report" artifact for 14 days.
+name: QA
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+    paths: ["src/**", "tests/e2e/**"]
+
+concurrency:
+  group: qa-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::QA skipped. Add the CLAUDE_CODE_OAUTH_TOKEN repo secret to turn it on."
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - if: env.HAS_TOKEN == 'true'
+        uses: pnpm/action-setup@v4
+      - if: env.HAS_TOKEN == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: env.HAS_TOKEN == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - if: env.HAS_TOKEN == 'true'
+        uses: anthropics/claude-code-action@v1
+        env:
+          CI: "true"
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Test this pull request. Follow .claude/agents/qa.md exactly.
+          claude_args: |
+            --model claude-sonnet-5-5 --max-turns 40
+            --allowedTools "Read,Glob,Grep,Write(tests/e2e/qa-*),Edit(tests/e2e/qa-*),Bash(pnpm e2e:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(ls:*)"
+      - if: always() && env.HAS_TOKEN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore

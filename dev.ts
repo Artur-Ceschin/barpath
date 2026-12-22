@@ -1,4 +1,4 @@
-// Local dev server: bundles the Lambda and serves it on http://localhost:3000 with an in-memory DB.
+// Local dev server: bundles the Lambda and serves it on http://localhost:3000 (or $PORT) with an in-memory DB.
 import { execSync } from "node:child_process";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 
@@ -25,6 +25,7 @@ const call = (method: string, url: URL, { cookie, ...headers }: IncomingHttpHead
 // Local only (this file is never deployed): any password works, and logging in with an email that
 // doesn't exist yet creates it, since the in-memory DB empties on every restart.
 const DEV_PASSWORD = "local-dev-password";
+const PORT = Number(process.env.PORT) || 3000; // the browser tests (playwright.config.ts) use their own port
 async function devAuth(url: URL, headers: IncomingHttpHeaders, raw: string): Promise<Out> {
   let body: { email?: string; password?: string };
   try { body = JSON.parse(raw); } catch { return call("POST", url, headers, raw); }
@@ -44,4 +45,4 @@ createServer(async (req, res) => {
   const out = isAuth ? await devAuth(url, req.headers, body) : await call(req.method ?? "GET", url, req.headers, body);
   res.writeHead(out.statusCode, out.headers);
   res.end(out.isBase64Encoded ? Buffer.from(out.body, "base64") : out.body);
-}).listen(3000, () => console.log("dev server on http://localhost:3000 (any password works locally)"));
+}).listen(PORT, () => console.log(`dev server on http://localhost:${PORT} (any password works locally)`));

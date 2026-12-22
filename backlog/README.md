@@ -38,6 +38,7 @@ PR, big ones arrive as `draft` tickets in their own `BP-<n>: … (ticket)` PR fo
 ## Validation (every ticket)
 
 - `pnpm install && pnpm lint && pnpm typecheck && pnpm test` pass.
+- UI changes: `pnpm e2e` passes; add or update a test in `tests/e2e/` for a new screen or flow.
 - Every acceptance criterion has evidence: a test in `tests/app*.test.ts` (preferred), or for
   visual criteria a written check of the markup against the design frame in the PR description.
 - New or changed routes have tests: happy path, 401, ownership, 402/pro where it applies.
