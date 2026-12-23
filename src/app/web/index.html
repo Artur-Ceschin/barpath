@@ -712,13 +712,51 @@
 
     // ---------------------------------------------------------------- views
     const VIEWS = ["today", "week", "routines", "builder", "goals", "progress", "exercises", "exercise", "account"];
-    function show(view) {
+
+    // BP-050: the phone's Back gesture. A screen opened above its parent (detail, Goals, Progress, builder, session)
+    // adds one history entry; Back runs `onBack`, the same thing its in-page back control does. Top-level screens
+    // add none, so Back on Today leaves the app as usual. Closing a layer in the page drops its entry again; that
+    // pop is async, so a layer opened meanwhile waits for it (`pending`) instead of racing it.
+    let onBack = null, skipPop = false, pending = null;
+    function layer(fn) {
+      if (skipPop) { pending = fn; return; }
+      if (!onBack) history.pushState({ bp: 1 }, "");
+      onBack = fn;
+    }
+    function unlayer() {
+      pending = null;
+      if (!onBack) return;
+      onBack = null;
+      if (history.state?.bp) { skipPop = true; history.back(); }
+    }
+    /** In-page back controls: same as the gesture. */
+    function back() { const f = onBack; unlayer(); f?.(); }
+    addEventListener("popstate", () => {
+      if (skipPop) {
+        skipPop = false;
+        if (pending) { const f = pending; pending = null; layer(f); }
+        return;
+      }
+      const f = onBack;
+      onBack = null;
+      const sheet = document.querySelector("dialog[open]");
+      if (sheet && f) { sheet.close(); layer(f); return; } // Back closes an open sheet first, like Escape
+      f?.();
+    });
+    let libScroll = null; // Exercises scroll position to restore when coming back from a detail page
+
+    /** `back`: for a screen above its parent, what Back does (see layer). */
+    function show(view, back) {
+      if (back) layer(back); else unlayer();
       for (const v of VIEWS) $("view-" + v).classList.toggle("hidden", v !== view);
       if (view === "week") renderWeek();
       if (view === "routines") loadRoutines();
       if (view === "goals") loadGoals();
       if (view === "progress") renderProgress();
-      if (view === "exercises") loadLibrary().then(renderLibrary).catch((e) => App.toast(e.message, "error"));
+      if (view === "exercises") loadLibrary().then(renderLibrary).then(() => {
+        if (libScroll != null) window.scrollTo(0, libScroll);
+        libScroll = null;
+      }).catch((e) => App.toast(e.message, "error"));
       const nav = { builder: "routines", goals: "today", progress: "today", exercise: "exercises" }[view] ?? view; // sub-pages light up their parent tab
       document.querySelectorAll("[data-view]").forEach((b) => {
         if (b.dataset.view === nav) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -1065,7 +1103,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
     // ---------------------------------------------------------------- exercise detail
     // Exercises with a guide get a how-to page; its step pictures are stills of the 3D figure.
     const STILLS = {}; // exercise id → { aspect, urls }, rendered once per page load
-    $("xd-back").onclick = () => show("exercises");
+    $("xd-back").onclick = back;
 
     function openExercise(e) {
       const c = CHAIN_LIST.find((x) => x.chain === e.chain);
@@ -1086,7 +1124,8 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
         li.append(el("span", "xd-x", "×"), el("span", "", m));
         return li;
       }));
-      show("exercise");
+      const scroll = window.scrollY;
+      show("exercise", () => { libScroll = scroll; show("exercises"); });
       load3d()
         .then((m) => (STILLS[e.id] ??= m.stills(e.id, 240)))
         .then(({ aspect, urls }) => shots.forEach((d, i) => {
@@ -1252,7 +1291,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
       $("b-title").textContent = r ? "Edit routine" : "New routine";
       $("b-name").value = r?.name ?? "";
       $("b-delete").classList.toggle("hidden", !r);
-      show("builder");
+      show("builder", () => show("routines"));
       renderBuilder();
       if (!r) $("b-name").focus();
     }
@@ -1311,7 +1350,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
     const chainLabel = (chain) => CHAIN_LIST.find((c) => c.chain === chain)?.label ?? chain;
     const routineUrl = () => `/api/routines/${encodeURIComponent(B.id)}`;
 
-    $("b-cancel").onclick = () => show("routines");
+    $("b-cancel").onclick = back;
     $("b-add").onclick = () => openPicker();
     $("b-save").onclick = async () => {
       const name = $("b-name").value.trim();
@@ -1382,8 +1421,8 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
       $("t-goal-meta").textContent = !g ? "Pick one. Your plan already trains it." : g.reached ? "Pick the next one" : `${g.toGo} link${g.toGo === 1 ? "" : "s"} to go`;
       $("t-goal-step").textContent = g ? `${g.step}/${g.of}` : "";
     }
-    $("t-goal").onclick = () => show("goals");
-    $("g-back").onclick = () => show("today");
+    $("t-goal").onclick = () => show("goals", () => show("today"));
+    $("g-back").onclick = back;
 
     let GOALS = null; // { goals, active, limit }
     async function loadGoals() {
@@ -1481,9 +1520,11 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
 
     // ---------------------------------------------------------------- progress
     // Built from /api/today (streak, totals, chain levels). History is Pro: GET /api/history, newest first.
-    $("t-progress").onclick = () => show("progress");
-    $("a-progress").onclick = () => show("progress");
-    $("p-back").onclick = () => show("today");
+    // Progress opens from Today or Account; its back link names and returns to the one it came from.
+    const openProgress = (from, label) => { $("p-back").lastChild.textContent = label; show("progress", () => show(from)); };
+    $("t-progress").onclick = () => openProgress("today", "Today");
+    $("a-progress").onclick = () => openProgress("account", "Account");
+    $("p-back").onclick = back;
     $("p-start").onclick = () => { show("today"); openSession(planRun()); };
     const HISTORY_PAGE = 20;
     let pastWorkouts = null, historyShown = HISTORY_PAGE, historyMore = false, historyNext = null, historyLoading = false;
@@ -1671,6 +1712,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
       document.body.classList.add("in-session");
       $("session").classList.remove("hidden");
       S.tick = setInterval(tick, 1000);
+      layer(() => $("s-close").click()); // Back pauses, like the x
       keepAwake();
       tick();
       nextIndex() === -1 ? showDone() : showSet();
@@ -1678,6 +1720,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
 
     function closeSession() {
       if (!S) return;
+      unlayer();
       clearInterval(S.tick);
       stopFigure();
       S = null;
