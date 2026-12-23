@@ -840,16 +840,15 @@
       CHAIN_LIST = r.chains;
       for (const e of [...r.chains.flatMap((c) => c.exercises), ...r.variants]) LIB[e.id] = e;
     }));
-    // The 3D figure (/_figure.js, ~1.3 MB) loads on first use, only for exercises with a guide.
-    // Until it arrives, and where WebGL is missing, the SVG figure stays.
+    // The 3D figure (/_figure.js, ~1.3 MB) loads on first use. Until it arrives, and where WebGL is missing, the
+    // box shows the same mannequin as a still (the list thumbnail), never another drawing.
     let fig3d = null, stop3d = null, figTicket = 0;
     const load3d = () => (fig3d ??= import("/_figure.js"));
     function stopFigure() { figTicket++; stop3d?.(); stop3d = null; }
     function liveFigure(box, id, keep) {
       stopFigure();
       const ticket = figTicket;
-      box.replaceChildren(...keep, figure(id));
-      if (!LIB[id]?.guide) return;
+      box.replaceChildren(...keep, thumbnail(id, "fig-still"));
       load3d().then((m) => {
         if (ticket !== figTicket) return; // moved on before it loaded
         const stage = el("div", "fig-stage");
@@ -860,63 +859,13 @@
     // Lists show a still of the 3D figure, all in one file (/_thumbs.js). The box stays empty until it arrives.
     let thumbs = null;
     const loadThumbs = () => (thumbs ??= import("/_thumbs.js?v={{VERSION}}").then((m) => m.default).catch(() => { thumbs = null; return {}; }));
-    function thumbnail(id) {
-      const img = el("img", "thumb");
+    function thumbnail(id, cls = "thumb") {
+      const img = el("img", cls);
       img.alt = ""; // the exercise name is always next to it
       loadThumbs().then((t) => { if (t[id]) img.src = t[id]; });
       return img;
     }
     const tz = () => `tz=${new Date().getTimezoneOffset()}`; // so "today" is the user's weekday, not UTC's
-    const NS = "http://www.w3.org/2000/svg";
-    const svgEl = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
-    const pt = (f, j) => `${f[j * 2]} ${f[j * 2 + 1]}`;
-    const line = (...joints) => (f) => "M" + joints.map((j) => pt(f, j)).join("L");
-    const PARTS = [
-      // [class, path builder] in paint order: far limbs first (dimmer), then body, near leg, near arm.
-      ["fig-far fig-leg", line(4, 9, 10)],
-      ["fig-far fig-arm", line(1, 7, 8)],
-      ["fig-torso", line(1, 4)],
-      ["fig-leg", line(4, 5, 6)],
-      ["fig-arm", line(1, 2, 3)],
-    ];
-    const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    function figure(id) {
-      const f = LIB[id]?.figure;
-      const svg = svgEl("svg", { viewBox: `0 0 240 ${f?.h ?? 200}`, class: "fig", "aria-hidden": "true" });
-      if (!f) return svg;
-      if (f.floor) svg.append(svgEl("path", { d: `M8 ${f.h - 8}H232`, class: "fig-floor" }));
-      if (f.props) svg.append(svgEl("path", { d: f.props, class: "fig-prop" }));
-      const moving = !still();
-      const frame = moving ? f.frames[0] : f.frames[f.still];
-      const keyTimes = f.frames.map((_, i) => +(i / (f.frames.length - 1)).toFixed(4)).join(";");
-      const animate = (el, attr, fn) => moving && el.append(svgEl("animate", {
-        attributeName: attr, values: f.frames.map(fn).join(";"), keyTimes, dur: `${f.dur}s`, repeatCount: "indefinite",
-      }));
-      const dot = (j, r, cls) => {
-        const c = svgEl("circle", { cx: frame[j * 2], cy: frame[j * 2 + 1], r, class: cls });
-        animate(c, "cx", (fr) => fr[j * 2]);
-        animate(c, "cy", (fr) => fr[j * 2 + 1]);
-        return c;
-      };
-      // Reduced motion: the key position with a faint ghost of the start position.
-      if (!moving) {
-        const ghost = svgEl("g", { class: "fig-ghost" });
-        for (const [cls, fn] of PARTS) ghost.append(svgEl("path", { d: fn(f.frames[0]), class: cls }));
-        ghost.append(svgEl("circle", { cx: f.frames[0][0], cy: f.frames[0][1], r: 11, class: "fig-head" }));
-        svg.append(ghost);
-      }
-      for (const [cls, fn] of PARTS) {
-        const path = svgEl("path", { d: fn(frame), class: cls });
-        animate(path, "d", fn);
-        svg.append(path);
-      }
-      if (f.load) svg.append(dot(4, 8, "fig-load"));
-      svg.append(dot(0, 11, "fig-head"));
-      if (f.grip) svg.append(dot(3, 4.5, "fig-grip"));
-      return svg;
-    }
-
     // ---------------------------------------------------------------- today
     const totalSets = () => today.day.items.reduce((a, it) => a + it.sets, 0);
     const doneSets = () => done.reduce((a, d) => a + d.length, 0);
@@ -1139,7 +1088,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
           d.style.aspectRatio = String(aspect); // long bodies (push-up, row) get landscape frames
           d.replaceChildren(img);
         }))
-        .catch(() => shots.forEach((d) => d.replaceChildren(figure(e.id)))) // no WebGL: the drawn figure
+        .catch(() => shots.forEach((d) => d.replaceChildren(thumbnail(e.id, "fig-still")))) // no WebGL: the mannequin still
         .finally(() => shots.forEach((d) => d.classList.remove("skeleton")));
     }
 
