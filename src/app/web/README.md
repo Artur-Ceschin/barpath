@@ -102,10 +102,14 @@ leaves the app. A reload on a layered screen steps off its entry, so the first B
 
 - **Goal:** one step at a time so the user never has to think during a workout.
 - **Design:** `designs/session-start-mobile.png`, `session-set-*.png`, `session-rest-mobile.png`, `session-done-mobile.png`,
-  `session-rest-sound-mobile.png`, `session-header-sound-off-mobile.png` (sound toggle).
+  `session-rest-sound-mobile.png`, `session-header-sound-off-mobile.png` (sound toggle), thumb zone (BP-051):
+  `session-set-thumb-mobile.png`, `session-rest-thumb-mobile.png`.
 - **Phases:** Set (exercise figure: 3D for push-up, Australian row and pull-up, drag to turn it;
   stopped when the set ends, set X of Y, big target, cue, reps stepper, Set done) → Rest
-  (countdown, +15s, Skip, what's next) → Done (summary, effort easy / ok / hard, what changes next time).
+  (countdown, what's next, then +15s and Skip rest at the bottom) → Done (summary, effort easy / ok / hard, what changes next time).
+- **Thumb zone (BP-051):** on phones the reps stepper (`.s-stepper`, not the builder's `.stepper`) has 64px Less/More
+  at the two ends of the bottom bar with the value between them, and the rest screen's +15s / Skip rest (primary) sit in
+  a sticky bottom bar. Finish stays in the header so it isn't hit by accident.
 - **Sounds (BP-042):** a long high beep when a set starts (first set, end of rest, Skip rest), short ticks in the
   last 3 seconds of rest, a two-note chime on Set done and a rising four-note one on the last set. Web Audio
   tones, no files; Start workout unlocks audio. They follow the phone's volume and silent switch.

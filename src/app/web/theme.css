@@ -305,18 +305,21 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .s-log { grid-area: log; align-self: end; display: flex; align-items: center; gap: 16px; }
 .s-log .btn-primary-lg { flex: 1; min-height: 62px; border-radius: 14px; font-size: 17px; }
 .s-mob { display: none; }
-.stepper { display: flex; align-items: center; gap: 8px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 999px; }
-.stepper button { width: 52px; min-height: 52px; padding: 0; border-radius: 999px; --btn-bg: var(--tint-1); --btn-fg: var(--color-text); box-shadow: none; }
-.stepper button:hover { --btn-bg: var(--tint-2); box-shadow: none; }
-.stepper output { width: 56px; text-align: center; font-family: var(--font-display); font-size: 36px; line-height: 36px; font-weight: 700; }
+/* Its own class: the builder's .stepper (sets and reps rows) is 40px and would win otherwise. */
+.s-stepper { display: flex; align-items: center; gap: 8px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 999px; }
+.s-stepper button { width: 52px; min-height: 52px; padding: 0; border-radius: 999px; --btn-bg: var(--tint-1); --btn-fg: var(--color-text); box-shadow: none; }
+.s-stepper button:hover { --btn-bg: var(--tint-2); box-shadow: none; }
+.s-stepper-value { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.s-stepper output { width: 56px; text-align: center; font-family: var(--font-display); font-size: 36px; line-height: 36px; font-weight: 700; }
 
 .s-rest, .s-done { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
 .s-col { width: 100%; max-width: 560px; margin-inline: auto; display: grid; gap: 20px; align-content: start; }
 .s-countdown { font-family: var(--font-display); font-weight: 800; font-size: 168px; line-height: 136px; }
 .s-restbar { height: 6px; overflow: hidden; border-radius: 3px; background: var(--tint-2); }
 .s-restbar i { display: block; width: 0; height: 100%; background: var(--color-accent); transition: width 1s linear; }
-.s-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.s-pair .btn { min-height: 52px; border-radius: 999px; font-size: 15px; }
+.s-rest { justify-content: flex-start; }
+.s-pair { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: auto; }
+.s-pair .btn, .s-pair .btn-primary-lg { min-height: 60px; border-radius: 14px; font-size: 17px; }
 .s-next { gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
 .s-next-row { display: flex; align-items: center; gap: 16px; }
 .s-next-row strong { display: block; font-size: 17px; }
@@ -406,11 +409,15 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
   .s-cue { padding: 16px 18px; border-radius: 12px; }
   .s-log { position: sticky; bottom: 0; flex-wrap: wrap; justify-content: space-between; margin-inline: -20px; padding: 16px 20px 28px; border-top: 1px solid var(--line); background: var(--color-bg); }
   .s-mob { display: inline; }
-  .stepper { padding: 0; border: 0; }
-  .stepper button { --btn-bg: transparent; --btn-border: var(--line-strong); }
+  /* BP-051 (designs/session-set-thumb-mobile.png): Less/More 64px at the two ends, the value between them. */
+  .s-stepper { flex-basis: 100%; justify-content: space-between; padding: 0; border: 0; }
+  .s-stepper button { width: 64px; min-height: 64px; --btn-bg: var(--tint-1); --btn-border: var(--line-strong); }
+  .s-stepper output { width: auto; font-size: 48px; line-height: 48px; }
   .s-log .btn-primary-lg { flex-basis: 100%; min-height: 60px; }
   .s-rest, .s-done { gap: 24px; }
-  .s-next, .s-foot { width: auto; max-width: none; margin-inline: -20px; padding: 20px 20px 32px; }
+  .s-next { padding-top: 16px; border-top: 0; }
+  .s-pair { position: sticky; bottom: 0; width: auto; max-width: none; margin-inline: -20px; padding: 16px 20px 28px; border-top: 1px solid var(--line); background: var(--color-bg); }
+  .s-foot { width: auto; max-width: none; margin-inline: -20px; padding: 20px 20px 32px; }
   .s-foot { position: sticky; bottom: 0; background: var(--color-bg); }
   .s-summary { gap: 24px; }
   .aside { display: none; } /* mobile mockup: streak and chains live in the Progress tab */
