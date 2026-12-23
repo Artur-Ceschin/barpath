@@ -4,3 +4,4 @@ dist
 *.offloaded
 test-results
 playwright-report
+ux-report/

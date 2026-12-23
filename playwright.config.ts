@@ -6,7 +6,8 @@ const PORT = 3100; // not 3000, so a `pnpm dev` you already have open doesn't ge
 
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: "*.e2e.ts", // not *.spec.ts: Vitest would pick those up too
+  // Not *.spec.ts: Vitest would pick those up too. UX=1 (`pnpm ux`) runs only the UX tour (tour.ux.ts).
+  testMatch: process.env.UX ? "*.ux.ts" : "*.e2e.ts",
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
