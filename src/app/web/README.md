@@ -43,7 +43,7 @@ The phone's Back gesture (browser Back) does what the in-page back control does.
 one history entry (`layer()` in the views section): exercise detail → Exercises (same filter and scroll), Goals →
 Today, Progress → Today or Account (its back link names which), routine builder → Routines, session → paused, like
 the ×. Back closes an open sheet (Swap, the exercise picker) first. Tabs add no entry, so Back on a top-level screen
-leaves the app. No URLs per screen.
+leaves the app. A reload on a layered screen steps off its entry, so the first Back still works. No URLs per screen.
 
 ## Today (`#view-today`)
 

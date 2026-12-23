@@ -744,6 +744,9 @@
       if (sheet) { sheet.close(); layer(f); return; } // Back closes an open sheet first, like Escape
       f();
     });
+    // A reload on a layered screen keeps its history entry, but the page starts on a top-level screen with no layer:
+    // step off it now, or the user's first Back would do nothing visible.
+    if (history.state?.bp) { skipPop = true; history.back(); }
     let libScroll = null; // Exercises scroll position to restore when coming back from a detail page
 
     /** `back`: for a screen above its parent, what Back does (see layer). */
