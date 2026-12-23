@@ -11,6 +11,9 @@ User-facing changes per release. How releases work: `README.md` → Releases.
 - Your first week starts the day you sign up, so it no longer says you're catching up on days before you joined. This week shows the day you actually trained ("Done Thu") (BP-045).
 - Share your workout: after a session, Share makes an image of what you did (exercises, sets, time and streak) to post or send. Where your browser can't share, it downloads the image (BP-028).
 - Turn sound on or off from the session header; it stays the way you left it. Your phone also buzzes when rest ends (BP-026).
+- Fix: a new message replaces the one on screen instead of stacking, and on phones it sits above the tab bar (BP-046).
+- Fix: the exercise list, the set screen and the how-to page show the same tempo (BP-046).
+- Fix: footer links and "Send a new one" / "Change email" are easier to tap; Progress counts "since" your sign-up date; the sign-up summary says "up to N minutes each" (BP-046).
 
 ## 0.10.0 — 2026-12-16
 
