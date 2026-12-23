@@ -11,6 +11,7 @@
     "dev": "DB_DRIVER=memory AI_DRIVER=stub node --import tsx dev.ts",
     "smoke": "node --import tsx smoke.ts",
     "e2e": "playwright test",
+    "ux": "UX=1 playwright test",
     "deploy": "sh -c 'pnpm build && osls deploy --stage \"$1\" && pnpm smoke \"$1\"' deploy"
   },
   "dependencies": {

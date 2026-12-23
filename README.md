@@ -23,7 +23,7 @@ pnpm lint && pnpm typecheck && pnpm test
 
 ## Agents
 
-Four Claude agents build and check the backlog in a loop. You stay in it at two gates: you mark tickets `ready`,
+Five Claude agents build and check the backlog in a loop. You stay in it at two gates: you mark tickets `ready`,
 and you merge every PR. Each agent is one Markdown file in `.claude/agents/` (Claude Code subagent format),
 used both by the automation below and by local Claude Code sessions.
 
@@ -33,6 +33,9 @@ flowchart LR
   B --> V[reviewer<br/>comments findings]
   B --> Q[qa<br/>tests it in a browser<br/>comments QA: Pass/Fail]
   Q --> M
+  B --> U[ux<br/>mobile UX notes<br/>and ideas]
+  U --> M
+  W[weekly ux audit] -->|draft idea tickets| R
   V -->|findings| F[fixer<br/>small: fixes on PR<br/>big: draft ticket PR]
   V -->|none| M
   F --> M[you: merge]
@@ -45,9 +48,12 @@ flowchart LR
 | reviewer | `.claude/agents/reviewer.md` | `review` job in `.github/workflows/review.yml`, when a PR opens | no, comments only |
 | fixer | `.claude/agents/fixer.md` | `fix` job in the same workflow, when the review has findings | the PR branch, and new ticket branches |
 | qa | `.claude/agents/qa.md` | `.github/workflows/qa.yml`, when a PR that changes `src/` opens: browser tests at 390 and 1440 against the ticket's criteria and designs; screenshots in the run's `qa-report` artifact | no, comments only |
+| ux | `.claude/agents/ux.md` | `.github/workflows/ux.yml`: on a PR that changes `src/`, a "UX: N notes, M ideas" comment judging the changed screens at 390 (reach, flow, glanceable session, clarity, feel); Mondays 08:00 (São Paulo) or Actions → UX → Run workflow, a whole-app audit that opens one PR of `draft` idea tickets; screenshots in the run's `ux-report` artifact | audit only: its own `claude/ux-audit-*` branch |
 
 Run one locally from any Claude Code session in this repo, e.g. "use the qa agent on PR 83". It runs in the
-background and reports back. Browser tests without an agent: `pnpm e2e` (`tests/e2e/`, also a CI job on every PR).
+background and reports back. Browser tests without an agent: `pnpm e2e` (`tests/e2e/`, also a CI job on every PR). The UX tour without
+an agent: `pnpm ux` (screenshots of every screen and `tour.json` in `ux-report/`). A UX audit now: "use the ux
+agent to audit".
 
 The loop stops by itself: the builder does nothing when no ticket is `ready` or 3 `claude/*` PRs are open.
 
