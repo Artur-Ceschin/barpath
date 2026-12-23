@@ -454,10 +454,9 @@
       <div class="s-fig" id="ps-fig"><span class="kicker kicker-sm s-tempo" id="ps-tempo"></span></div>
       <div class="s-cue"><span class="kicker kicker-sm">Form</span><p id="ps-cue"></p></div>
       <div class="s-log">
-        <span class="muted s-mob" id="ps-log-label">Reps done</span>
-        <div class="stepper" role="group" aria-labelledby="ps-log-label">
+        <div class="s-stepper" role="group" aria-labelledby="ps-log-label">
           <button type="button" id="ps-minus" aria-label="Less"><svg class="ico"><use href="#i-minus" /></svg></button>
-          <output class="num" id="ps-value" aria-live="polite"></output>
+          <div class="s-stepper-value"><output class="num" id="ps-value" aria-live="polite"></output><span class="kicker kicker-sm s-mob" id="ps-log-label">Reps done</span></div>
           <button type="button" id="ps-plus" aria-label="More"><svg class="ico"><use href="#i-plus" /></svg></button>
         </div>
         <button type="button" class="btn-primary-lg" id="ps-done">Set done</button>
@@ -469,14 +468,15 @@
         <span class="kicker kicker-sm">Rest · breathe through your nose</span>
         <b class="s-countdown num" id="pr-left" role="timer">0:00</b>
         <div class="s-restbar"><i id="pr-bar"></i></div>
-        <div class="s-pair">
-          <button type="button" class="btn btn-outline" id="pr-more">+15s</button>
-          <button type="button" class="btn btn-outline" id="pr-skip">Skip rest</button>
-        </div>
       </div>
       <div class="s-next s-col">
         <span class="kicker kicker-sm">Up next</span>
         <div class="s-next-row"><div class="s-thumb" id="pr-thumb"></div><div><strong id="pr-name"></strong><span class="meta" id="pr-info"></span></div></div>
+      </div>
+      <!-- BP-051: the two rest actions sit at the bottom, where the thumb is (designs/session-rest-thumb-mobile.png) -->
+      <div class="s-pair s-col">
+        <button type="button" class="btn btn-outline" id="pr-more">+15s</button>
+        <button type="button" class="btn-primary-lg" id="pr-skip">Skip rest</button>
       </div>
     </div>
 
