@@ -1491,10 +1491,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
     function renderProgress() {
       const { stats, week, day, chains } = today;
       const fresh = stats.total === 0;
-      // The plan's first week: this week's Monday minus the weeks since sign-up.
-      const first = new Date(`${week.start}T00:00:00Z`);
-      first.setUTCDate(first.getUTCDate() - (week.number - 1) * 7);
-      const since = first.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+      const since = new Date(me.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
       $("p-kicker").textContent = fresh ? "Week 1 · your starting point"
         : `${stats.total} workout${stats.total === 1 ? "" : "s"} since ${since}`;
       $("p-streak").textContent = stats.streak;
@@ -2163,7 +2160,7 @@ let swaps = []; // BP-049: exercises swapped in during today's session ({ item, 
         body.append(r);
       }
       obFrame({ summary: true, title: "Here's where you begin.", body, label: "Start my plan",
-        lead: `${OB.days} full-body sessions a week, about ${OB.minutes} minutes. Two easy sessions in a row and you move up.`,
+        lead: `${OB.days} full-body sessions a week, up to ${OB.minutes} minutes each. Two easy sessions in a row and you move up.`,
         next: async () => { await loadToday().catch(() => {}); obClose(); } });
     }
 
