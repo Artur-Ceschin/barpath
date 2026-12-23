@@ -412,6 +412,11 @@ describe("exercise library", () => {
     }
   });
 
+  it("shows the guide's tempo wherever an exercise has a guide, so the Set screen and the exercise page agree", async () => {
+    const body = (await call("GET", "/api/exercises")).body;
+    for (const e of [...body.chains.flatMap((c: any) => c.exercises), ...body.variants]) expect(e.tempo, e.id).toBe(e.guide.tempo);
+  });
+
   it("serves the 3D figure bundle as JavaScript", async () => {
     const r = await call("GET", "/_figure.js");
     expect(r.status).toBe(200);

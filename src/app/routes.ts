@@ -24,7 +24,7 @@ import { registerRoutineRoutes } from "./routines.js";
 import { doneItems, parseSwaps, swappedItems, type Swap } from "./swaps.js";
 import { getProfile, int, isPro, localNow, parseEffort, pk, planWorkouts, workoutsOf, type Profile, type Workout } from "./store.js";
 import { goalSummary, registerGoalRoutes } from "./goals.js";
-import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf } from "./library.js";
+import { CHAIN_LABEL, CHAINS, chainOf, LIBRARY, skillOf, type Exercise } from "./library.js";
 
 type Week = Item & { week: string; days: PlanDay[]; levels: Partial<Levels>; source: "ai" | "rules"; generatedAt: string }
 
@@ -135,15 +135,20 @@ const SESSION_TTL_SEC = 2 * 86_400; // DynamoDB deletes abandoned sessions after
 
 // The library never changes at runtime, so build the JSON (with animation frames) once per Lambda container.
 let exercisesJson: string | undefined;
+// The guide's tempo wins over the library's short cue, so the list, the Set screen and the exercise page agree.
+const withGuide = (e: Exercise) => {
+  const guide = guideFor(e.id);
+  return { ...e, tempo: guide?.tempo ?? e.tempo, figure: figureFor(e.id), guide };
+};
 function libraryJson() {
   exercisesJson ??= JSON.stringify({
     chains: CHAINS.map((c) => ({
       chain: c,
       label: CHAIN_LABEL[c],
-      exercises: chainOf(c).map((e) => ({ ...e, figure: figureFor(e.id), guide: guideFor(e.id) })),
+      exercises: chainOf(c).map(withGuide),
     })),
     // Ring versions: swapped in for users with rings (each names the link it replaces in `variantOf`).
-    variants: LIBRARY.filter((e) => e.variantOf).map((e) => ({ ...e, figure: figureFor(e.id), guide: guideFor(e.id) })),
+    variants: LIBRARY.filter((e) => e.variantOf).map(withGuide),
   });
   return exercisesJson;
 }
