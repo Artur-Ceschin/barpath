@@ -5,11 +5,11 @@ tokens and every app style. Approved designs are in `/designs` (Paper file "Scra
 **Update the page's section here in the same change whenever you touch that page.**
 
 Shared pieces in the script: `$`/`el`/`svgUse` (DOM via `textContent`, never `innerHTML` with
-data), `thumbnail(id)` (still of the 3D figure for every list, from `/_thumbs.js`), `figure(id)` (animated SVG from
-the server's frames, the stand-in while the 3D figure loads or without WebGL), `loadLibrary()` (fetches
+data), `thumbnail(id, cls)` (still of the 3D figure for every list, from `/_thumbs.js`; also the stand-in while the 3D
+figure loads or without WebGL, BP-055: no other drawing of the body), `loadLibrary()` (fetches
 `/api/exercises` once), `tz()` (local timezone for date-aware calls), `show(view)` (switches views),
-`liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure for exercises with a `guide`,
-SVG until `/_figure.js` loads or when WebGL is missing). The 3D figure lives in `figure/` (own README).
+`liveFigure(box, id, keep)` / `stopFigure()` (plays the 3D figure; its still until `/_figure.js` loads or when
+WebGL is missing). The 3D figure lives in `figure/` (own README).
 `share.js` is the workout share card (served as `/_share.js`, see Guided session).
 Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `designs/brand-app-icon-*.png`) is in
 `icons/`, PNGs exported from Paper; the 1024px master for an App Store listing is `designs/brand-app-icon-1024.png`. Only external host: `fonts.bunny.net`.
@@ -153,7 +153,7 @@ leaves the app. A reload on a layered screen steps off its entry, so the first B
 - **API:** none of its own; uses the exercise's `guide` from `GET /api/exercises`.
 - **Details:** kicker "Pull chain · Link 4 of 6", name, legend (orange = main muscles, peach =
   helpers, matching the figure), tempo; "How to": 2×2 steps, each a still of the 3D figure
-  (`stills()` from `/_figure.js`, rendered once per page load; skeleton while loading, SVG figure
+  (`stills()` from `/_figure.js`, rendered once per page load; skeleton while loading, the mannequin still
   without WebGL); "Watch out": the mistakes.
 
 ## Progress (`#view-progress`, opened from the Today streak card or Account; the Today tab stays lit)

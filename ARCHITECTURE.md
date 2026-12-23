@@ -132,7 +132,7 @@ src/core/      template code shared with other apps (change only when needed, an
   web/         base.css (design tokens), sdk.txt (served as /_sdk.js: App.api, auth, checkout)
 src/app/       BarPath itself
   routes.ts    API routes and I/O; coach.ts / library.ts pure logic; goals.ts, routines.ts, store.ts
-  figures.ts   stick-figure animation data; guides.ts how-to text; manifest.ts smoke checks
+  guides.ts    how-to text; manifest.ts smoke checks
   web/         index.html (the whole UI, one section per view), theme.css, figure/ (three.js 3D figure)
 tests/         vitest, in-process against the router with the memory DB and stub AI
 ```

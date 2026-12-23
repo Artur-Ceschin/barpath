@@ -4,7 +4,6 @@ import { db } from "../src/core/db.js";
 import {
   capLevels, exerciseFor, maxStep, progress, rulePlan, sessionStatus, startingLevels, streak, tier, validateAiPlan, weekStart, withAllChains, addWeeks, DEFAULT_BASELINE,
 } from "../src/app/coach.js";
-import { figureFor } from "../src/app/figures.js";
 import { LIBRARY } from "../src/app/library.js";
 import pkg from "../package.json";
 import { call, resetDb, signup } from "./helpers.js";
@@ -400,7 +399,9 @@ describe("exercise library", () => {
     expect(r.body.chains.map((c: any) => c.chain)).toEqual(["pull", "push", "dip", "legs", "biceps", "triceps", "core"]);
     expect(all).toHaveLength(LIBRARY.filter((e) => !e.variantOf).length);
     expect(all.find((e: any) => e.id === "chin-up")).toMatchObject({ name: "Chin-up", chain: "pull" });
-    expect(r.body.variants.find((e: any) => e.id === "ring-dip")).toMatchObject({ variantOf: "dip", figure: expect.any(Object) });
+    expect(r.body.variants.find((e: any) => e.id === "ring-dip")).toMatchObject({ variantOf: "dip" });
+    // BP-055: only the 3D mannequin is drawn, so the API no longer ships stick-figure frames.
+    for (const e of [...all, ...r.body.variants]) expect(e, e.id).not.toHaveProperty("figure");
   });
 
   it("gives every exercise and ring version a how-to guide with one step per figure still", async () => {
@@ -435,20 +436,6 @@ describe("exercise library", () => {
     const thumbs = JSON.parse(r.raw.replace(/^export default /, "").replace(/;$/, ""));
     expect(Object.keys(thumbs).sort()).toEqual(LIBRARY.map((e) => e.id).sort());
     for (const [id, url] of Object.entries(thumbs)) expect(url, id).toMatch(/^data:image\/webp;base64,UklGR/);
-  });
-
-  it("animations keep bone lengths fixed in every frame", () => {
-    const len = (f: number[], a: number, b: number) => Math.hypot(f[a * 2]! - f[b * 2]!, f[a * 2 + 1]! - f[b * 2 + 1]!);
-    for (const e of LIBRARY) {
-      const fig = figureFor(e.id);
-      expect(fig, e.id).not.toBeNull();
-      for (const f of fig!.frames) {
-        expect(len(f, 1, 4), `${e.id} torso`).toBeCloseTo(46, 0);
-        expect(len(f, 4, 5), `${e.id} thigh`).toBeCloseTo(40, 0);
-        expect(len(f, 5, 6), `${e.id} shin`).toBeCloseTo(40, 0);
-        expect(len(f, 1, 2), `${e.id} upper arm`).toBeCloseTo(26, 0);
-      }
-    }
   });
 });
 

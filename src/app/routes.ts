@@ -14,7 +14,6 @@ import {
   SCHEDULE, tier, validateAiPlan, weekdayOf, weeksBetween, weekStart, addWeeks,
   type Baseline, type Focus, type Gender, type Levels, type PlanDay,
 } from "./coach.js";
-import { figureFor } from "./figures.js";
 import { guideFor } from "./guides.js";
 import figureJs from "figure-bundle";
 import shareJs from "share-bundle";
@@ -138,7 +137,7 @@ let exercisesJson: string | undefined;
 // The guide's tempo wins over the library's short cue, so the list, the Set screen and the exercise page agree.
 const withGuide = (e: Exercise) => {
   const guide = guideFor(e.id);
-  return { ...e, tempo: guide?.tempo ?? e.tempo, figure: figureFor(e.id), guide };
+  return { ...e, tempo: guide?.tempo ?? e.tempo, guide };
 };
 function libraryJson() {
   exercisesJson ??= JSON.stringify({

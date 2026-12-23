@@ -9,8 +9,8 @@ bench and low-bar triceps extension), and the core (dead bug, hollow body hold, 
 lever), and the legs (assisted squat, squat, split squat, Bulgarian split squat, pistol squat), and the skills
 (muscle-up, pike push-up, wall handstand, with a wall prop), and every ring version
 (gymnastic rings on straps in place of the bar). Every list (Today, library, builder, picker,
-next set) shows a still of it (`thumbnail(id)` in `index.html`). The SVG figures (`figure(id)`) only stand in for the
-3D one while it loads or when WebGL is missing.
+next set) shows a still of it (`thumbnail(id)` in `index.html`). While it loads, or when WebGL is missing, that
+same still stands in: the mannequin is the only body the app draws (BP-055).
 
 | File | Goal |
 | --- | --- |

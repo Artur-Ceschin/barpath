@@ -231,20 +231,6 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .chip[aria-checked="true"] { background: var(--tint-1); border-color: var(--color-text); font-weight: 600; }
 .chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
-/* exercise figures (inline SVG, animated with <animate>) */
-.fig { display: block; width: 100%; height: 100%; overflow: visible; }
-.fig-floor { stroke: var(--line-strong); stroke-width: 2; fill: none; }
-.fig-prop { stroke: var(--color-muted); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.fig-torso, .fig-arm, .fig-leg { stroke: var(--color-text); fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.fig-torso { stroke-width: 12; }
-.fig-arm { stroke-width: 7; }
-.fig-leg { stroke-width: 10; }
-.fig-far { opacity: 0.35; }
-.fig-load { fill: var(--color-muted); }
-.fig-head { fill: var(--color-text); }
-.fig-grip { fill: var(--color-primary); }
-.fig-ghost { opacity: 0.2; }
-
 /* guided session (Paper: Session Set / Rest / Done) */
 .in-session { overflow: hidden; }
 .session { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 64px 40px; background: var(--color-bg); animation: fade-in var(--dur-slow) var(--ease-out) both; }
@@ -298,7 +284,8 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; text-
 .s-target div { display: grid; gap: 2px; padding-bottom: 12px; }
 .s-unit { font-size: 20px; font-weight: 600; }
 .s-fig { grid-area: fig; position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; /* one definite cell, so tall figures (dips) scale down to fit */ min-height: 360px; padding: 56px 40px 24px; border-radius: 20px; background: var(--color-surface); }
-.s-fig .fig { max-width: 560px; max-height: 420px; }
+/* The mannequin still while the 3D figure loads (or without WebGL), same box as the live one. */
+.fig-still { display: block; width: 100%; height: 100%; max-width: 560px; max-height: 420px; object-fit: contain; }
 .s-tempo { position: absolute; left: 24px; top: 22px; margin: 0; }
 .s-cue { grid-area: cue; display: grid; gap: 6px; padding: 20px 24px; border-left: 3px solid var(--color-primary); border-radius: 14px; background: var(--color-surface); }
 .s-cue p { margin: 0; font-size: 16px; line-height: 24px; }
@@ -521,7 +508,7 @@ input.switch:disabled { opacity: 0.6; cursor: wait; }
 .xd-step { display: grid; gap: 10px; align-content: start; }
 .xd-step p { margin: 0; font-size: 14px; line-height: 20px; }
 .xd-shot { aspect-ratio: 168 / 331; border-radius: 12px; overflow: hidden; }
-.xd-shot img, .xd-shot .fig { display: block; width: 100%; height: 100%; object-fit: contain; }
+.xd-shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .xd-step-head { display: flex; align-items: baseline; gap: 8px; }
 .xd-step-head h3 { margin: 0; font-size: 22px; line-height: 24px; text-transform: uppercase; }
 .xd-n { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 30px; color: var(--color-accent); }
