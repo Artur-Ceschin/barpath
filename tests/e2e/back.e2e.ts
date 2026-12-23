@@ -94,3 +94,13 @@ test("starting a workout from Progress: Back pauses it (one layer closes as the 
   await expect(page.locator("#session")).toBeHidden();
   await expect(page.locator("#view-today")).toBeVisible();
 });
+
+test("a reload mid-workout leaves no dead Back press behind", async ({ page }) => {
+  await signIn(page);
+  await page.click("#t-start");
+  await expect(page.locator("#session")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#t-start")).toBeVisible();
+  // Without the fix the reloaded page still sits on the session's { bp } entry with no layer open.
+  await expect.poll(() => page.evaluate(() => history.state?.bp ?? null)).toBe(null);
+});
