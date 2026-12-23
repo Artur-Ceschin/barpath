@@ -2,6 +2,12 @@
 
 User-facing changes per release. How releases work: `README.md` → Releases.
 
+## 0.12.0 — 2026-12-23
+
+- Your phone's Back gesture stays in the app: it closes an exercise page (back to the list, same filter and scroll), Goals, Progress and the routine builder, and pauses a workout like ×. Back on a main tab still leaves the app (BP-050).
+- Easier to use mid-set: bigger Less/More buttons at the bottom of the set screen, and +15s and Skip rest at the bottom of the rest screen, right under your thumb (BP-051).
+- The yellow mannequin is the only figure you see: it shows as a still while the moving one loads, or on phones that can't play it (BP-055).
+
 ## 0.11.0 — 2026-12-22
 
 - Swap an exercise mid-workout: Swap on the set screen offers exercises for the same muscles or anything else your equipment allows. The rest of that exercise's sets use the new one, and your plan and levels stay the same (BP-049).
