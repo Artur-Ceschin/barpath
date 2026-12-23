@@ -37,6 +37,14 @@ Icons are `<symbol>`s at the top of `index.html`. The app icon (lime "B", `desig
 - **Summary:** one row per chain from the response (`label`, `exercise`, `target` + `unit`); "Edit answers" returns to step 1 with answers kept.
 - **States:** submit disables the button and toasts the server message on error. Steppers can't leave their limits.
 
+## Back (BP-050)
+
+The phone's Back gesture (browser Back) does what the in-page back control does. A screen opened above its parent adds
+one history entry (`layer()` in the views section): exercise detail → Exercises (same filter and scroll), Goals →
+Today, Progress → Today or Account (its back link names which), routine builder → Routines, session → paused, like
+the ×. Back closes an open sheet (Swap, the exercise picker) first. Tabs add no entry, so Back on a top-level screen
+leaves the app. No URLs per screen.
+
 ## Today (`#view-today`)
 
 - **Goal:** show exactly what to do today and start it in one tap.
