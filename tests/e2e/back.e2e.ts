@@ -78,6 +78,10 @@ test("tabs add no history, so Back on a top-level screen leaves the app", async 
   await expect(page.locator("#view-exercises")).toBeVisible();
   await expect.poll(() => page.evaluate(() => history.length)).toBe(start + 1); // the detail's entry, now forward
   await expect.poll(() => page.evaluate(() => history.state?.bp ?? null)).toBe(null);
+  // Forward lands on the stale entry; the app steps back over it instead of leaving a dead press
+  await page.goForward();
+  await expect.poll(() => page.evaluate(() => history.state?.bp ?? null)).toBe(null);
+  await expect(page.locator("#view-exercises")).toBeVisible();
 });
 
 test("starting a workout from Progress: Back pauses it (one layer closes as the next opens)", async ({ page }) => {

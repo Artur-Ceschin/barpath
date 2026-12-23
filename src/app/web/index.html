@@ -739,9 +739,10 @@
       }
       const f = onBack;
       onBack = null;
+      if (!f) { if (history.state?.bp) history.back(); return; } // Forward onto an entry an in-page close left behind: skip it
       const sheet = document.querySelector("dialog[open]");
-      if (sheet && f) { sheet.close(); layer(f); return; } // Back closes an open sheet first, like Escape
-      f?.();
+      if (sheet) { sheet.close(); layer(f); return; } // Back closes an open sheet first, like Escape
+      f();
     });
     let libScroll = null; // Exercises scroll position to restore when coming back from a detail page
 
